@@ -584,6 +584,8 @@ function renderHoofdweergave() {
     // Pas na de opbouw van tabel en schuifbalken is de volledige breedte bekend.
     container.scrollLeft = naarLaatsteKolom ? container.scrollWidth : vorigeScrollLeft;
     container.scrollTop = naarLaatsteKolom ? 0 : vorigeScrollTop;
+    window.__fixedScrollUpdate?.();
+    bindTabelActies();
     laatsteTabelWeergave = weergave;
   } catch (e) {
     console.error(e);
@@ -668,7 +670,7 @@ function renderTabelWeek() {
     </table>`;
     ensureFixedBottomScroller(); 
     if (window.__fixedScrollUpdate) window.__fixedScrollUpdate();
-    setupBottomHScroll();
+
 }
 
 
@@ -725,7 +727,7 @@ function renderTabelDag() {
     </table>`;
     ensureFixedBottomScroller(); 
     if (window.__fixedScrollUpdate) window.__fixedScrollUpdate();
-    setupBottomHScroll();
+
 }
 
 // --- HULP FUNCTIES ---
@@ -1344,301 +1346,56 @@ async function genereerBulkPdf() {
   pdf.save(`Rapporten Periode ${periode}.pdf`);
   container.innerHTML = '';
 }
-function setupBottomHScroll(){
-  const container = document.getElementById('tabelContainer');
-  if (!container) return;
-
-  // 1) Zorg voor een wrapper rond de table
-  let content = container.querySelector('.grid-content');
-  let table   = container.querySelector('table');
-  if (!content){
-    if (!table) return; // nog niets gerenderd
-    container.innerHTML = `<div class="grid-content"></div>`;
-    content = container.querySelector('.grid-content');
-    content.appendChild(table);
-  }else{
-    table = content.querySelector('table');
-    if (!table) return;
-  }
-
-  // 2) Maak of hergebruik de sticky onderbalk
-  let bar = container.querySelector('.fake-hscroll');
-  if (!bar){
-    bar = document.createElement('div');
-    bar.className = 'fake-hscroll';
-    bar.innerHTML = `<div class="hscroll-inner"></div>`;
-    container.appendChild(bar);
-  }
-  const inner = bar.querySelector('.hscroll-inner');
-
-  // 3) Breedte + sync
-  const syncWidths = () => {
-    inner.style.width = table.scrollWidth + 'px';
-    bar.scrollLeft = container.scrollLeft;
-  };
-
-  let lock = false;
-  bar.addEventListener('scroll', () => {
-    if (lock) return; lock = true;
-    container.scrollLeft = bar.scrollLeft;
-    lock = false;
-  });
-  container.addEventListener('scroll', () => {
-    if (lock) return; lock = true;
-    bar.scrollLeft = container.scrollLeft;
-    lock = false;
-  });
-
-  // 4) Reageren op maatwijzigingen
-  if (!table.__roAttached){
-    new ResizeObserver(syncWidths).observe(table);
-    table.__roAttached = true;
-  }
-  window.addEventListener('resize', syncWidths);
-
-  // 5) Init + extra ticks
-  syncWidths();
-  setTimeout(syncWidths, 50);
-  setTimeout(syncWidths, 300);
-}
-
-// --- ALTIJD ZICHTBARE HORIZONTALE SCROLLER (vast op body) ---
+// Eén schuifbalk voor de tabel; nooit nieuwe listeners bij iedere render.
 function ensureFixedBottomScroller() {
   const container = document.getElementById('tabelContainer');
-  if (!container) return;
+  if (!container || window.__fixedScrollUpdate) return;
+  const bar = document.createElement('div');
+  bar.id = 'fixedBottomScroll';
+  bar.style.cssText = 'position:fixed;bottom:0;height:20px;overflow-x:auto;overflow-y:hidden;background:white;border-top:1px solid #ccc;z-index:1000';
+  const inner = document.createElement('div');
+  inner.style.height = '1px';
+  bar.appendChild(inner);
+  document.body.appendChild(bar);
+  let gesynchroniseerdePositie = 0;
+  let volgRechterkant = false;
 
-  // balk aanmaken of hergebruiken
-  let bar = document.getElementById('fixedBottomScroll');
-  if (!bar) {
-    bar = document.createElement('div');
-    bar.id = 'fixedBottomScroll';
-    bar.style.cssText = [
-      'position:fixed','left:0','bottom:0','width:100%','height:20px',
-      'overflow-x:auto','overflow-y:hidden',
-      'background:rgba(255,255,255,0.96)','border-top:1px solid #ccc',
-      'box-shadow:0 -2px 6px rgba(0,0,0,.06)','z-index:2147483647'
-    ].join(';');
-    const inner = document.createElement('div');
-    inner.className = 'hscroll-inner';
-    bar.appendChild(inner);
-    document.body.appendChild(bar);
-  }
-  const inner = bar.querySelector('.hscroll-inner');
-
-  // meten + sync
   function sync() {
-    const tbl = container.querySelector('table');
-    const total = (tbl ? tbl.scrollWidth : container.scrollWidth) || 0;
-    // Gebruik dezelfde zichtbare breedte, zodat beide balken even ver kunnen scrollen.
-    bar.style.left = container.getBoundingClientRect().left + 'px';
+    const rect = container.getBoundingClientRect();
+    bar.style.left = rect.left + 'px';
     bar.style.width = container.clientWidth + 'px';
-    inner.style.width = total + 'px';
+    inner.style.width = container.scrollWidth + 'px';
+    bar.style.display = container.clientWidth && container.scrollWidth > container.clientWidth ? 'block' : 'none';
     bar.scrollLeft = container.scrollLeft;
+    gesynchroniseerdePositie = bar.scrollLeft;
+    volgRechterkant = container.scrollWidth - container.clientWidth - container.scrollLeft <= 1;
   }
-
-  // 2-weg synchronisatie
-  let lock = false;
-  bar.onscroll = () => { if (lock) return; lock = true; container.scrollLeft = bar.scrollLeft; lock = false; };
-  container.addEventListener('scroll', () => { if (lock) return; lock = true; bar.scrollLeft = container.scrollLeft; lock = false; });
-
-  // updates bij render/resize
-  new MutationObserver(sync).observe(container, { childList:true, subtree:true });
-  new ResizeObserver(sync).observe(container);
+  bar.addEventListener('scroll', () => {
+    // Scroll-events komen later aan: een synchrone lock voorkomt terugveren niet.
+    if (bar.scrollLeft === gesynchroniseerdePositie) return;
+    container.scrollLeft = bar.scrollLeft;
+    sync();
+  });
+  container.addEventListener('scroll', sync);
+  new ResizeObserver(() => {
+    if (volgRechterkant) container.scrollLeft = container.scrollWidth;
+    sync();
+  }).observe(container);
   window.addEventListener('resize', sync);
-
-  // eerste metingen + late ticks
-  sync(); setTimeout(sync, 50); setTimeout(sync, 300);
+  window.__fixedScrollUpdate = sync;
+  sync();
 }
-// --- FAB (zwevende +) na elke render opnieuw plaatsen en koppelen ---
-function ensureFab() {
-  const c = document.getElementById('tabelContainer');
-  if (!c) return;
-  let fab = document.getElementById('fabDagToevoegen');
-  if (!fab) {
-    fab = document.createElement('button');
-    fab.id = 'fabDagToevoegen';
-    fab.className = 'fab';
-    fab.title = 'Dag toevoegen';
-    fab.setAttribute('aria-label', 'Dag toevoegen');
-    fab.textContent = '+';
-    c.appendChild(fab);
+
+function bindTabelActies() {
+  const periode = document.getElementById('rapportperiode').value;
+  const dag = document.getElementById('btnDagToevoegen');
+  const week = document.getElementById('btnWeekToevoegen');
+  if (dag) {
+    dag.style.display = huidigeModus === 'dag' ? 'inline-block' : 'none';
+    dag.onclick = () => window.openDagToevoegen(periode);
   }
-  fab.onclick = () => {
-    // na toevoegen willen we naar de nieuwste (rechter) kolom kunnen kijken
-    window.__scrollToEndOnce = true;
-    if (typeof openDagToevoegen === 'function') {
-      openDagToevoegen();
-    } else if (typeof voegDagKolomToe === 'function') {
-      voegDagKolomToe();
-    } else {
-      alert('Functie om dag toe te voegen niet gevonden.');
-    }
-  };
-}
-
-function scrollToEndIfNeeded(){
-  if (!window.__scrollToEndOnce) return;
-  const c = document.getElementById('tabelContainer');
-  if (c) c.scrollLeft = c.scrollWidth;
-  window.__scrollToEndOnce = false;
-}
-
-// Hook: roep na elke (her)render aan
-const _origRenderDagTabel  = typeof renderDagTabel  === 'function' ? renderDagTabel  : null;
-const _origRenderWeekTabel = typeof renderWeekTabel === 'function' ? renderWeekTabel : null;
-
-if (_origRenderDagTabel) {
-  window.renderDagTabel = function(...args){
-    const res = _origRenderDagTabel.apply(this, args);
-    ensureFab();        // FAB terugzetten
-    scrollToEndIfNeeded();
-    return res;
-  };
-}
-if (_origRenderWeekTabel) {
-  window.renderWeekTabel = function(...args){
-    const res = _origRenderWeekTabel.apply(this, args);
-    ensureFab();
-    scrollToEndIfNeeded();
-    return res;
-  };
-}
-
-// Eerste binding (voor het geval er al content staat)
-document.addEventListener('DOMContentLoaded', ensureFab);
-// --- Knoppen naast de titel: click-gedrag + zichtbaar per modus ---
-function __bindTitelKnoppen(){
-  const btnDag  = document.getElementById('btnDagToevoegen');
-  const btnWeek = document.getElementById('btnWeekToevoegen');
-
-  if (btnDag) {
-    btnDag.onclick = () => {
-      window.__scrollToEndOnce = true;
-      if (typeof openDagToevoegen === 'function')      openDagToevoegen(document.getElementById("rapportperiode").value);
-      else if (typeof voegDagKolomToe === 'function')  voegDagKolomToe(new Date().toISOString().split('T')[0], document.getElementById("rapportperiode").value);
-      else alert('Dag toevoegen: functie niet gevonden.');
-    };
-  }
-  if (btnWeek) {
-    btnWeek.onclick = () => {
-      window.__scrollToEndOnce = true;
-      if (typeof openWeekToevoegen === 'function')      openWeekToevoegen(document.getElementById("rapportperiode").value);
-      else if (typeof voegWeekKolomToe === 'function')  voegWeekKolomToe(document.getElementById("rapportperiode").value);
-      else alert('Week toevoegen: functie niet gevonden.');
-    };
+  if (week) {
+    week.style.display = huidigeModus === 'week' ? 'inline-block' : 'none';
+    week.onclick = () => window.voegWeekKolomToe(periode);
   }
 }
-
-function __scrollToEndIfNeeded(){
-  if (!window.__scrollToEndOnce) return;
-  const c = document.getElementById('tabelContainer');
-  if (c) c.scrollLeft = c.scrollWidth;
-  window.__scrollToEndOnce = false;
-}
-
-function __updateTitelActiesVisibility(){
-  const modus = window.huidigeModus || 'dag';
-  const btnDag  = document.getElementById('btnDagToevoegen');
-  const btnWeek = document.getElementById('btnWeekToevoegen');
-  if (btnDag)  btnDag.style.display  = (modus === 'dag')  ? 'inline-block' : 'none';
-  if (btnWeek) btnWeek.style.display = (modus === 'week') ? 'inline-block' : 'none';
-}
-
-// Hooks na render: knoppen binden, zichtbaar maken en evt. autoscroll
-const __origRenderDagTabel  = (typeof renderTabelDag  === 'function') ? renderTabelDag  : null;
-const __origRenderWeekTabel = (typeof renderTabelWeek === 'function') ? renderTabelWeek : null;
-
-if (__origRenderDagTabel) {
-  window.renderTabelDag = function(...args){
-    const r = __origRenderDagTabel.apply(this, args);
-    __bindTitelKnoppen(); __updateTitelActiesVisibility(); __scrollToEndIfNeeded();
-    return r;
-  };
-}
-if (__origRenderWeekTabel) {
-  window.renderTabelWeek = function(...args){
-    const r = __origRenderWeekTabel.apply(this, args);
-    __bindTitelKnoppen(); __updateTitelActiesVisibility(); __scrollToEndIfNeeded();
-    return r;
-  };
-}
-
-// Bij moduswissel & bij eerste load
-document.getElementById('wisselModusBtn')?.addEventListener('click', () => {
-  setTimeout(() => { __bindTitelKnoppen(); __updateTitelActiesVisibility(); }, 0);
-});
-document.addEventListener('DOMContentLoaded', () => {
-  __bindTitelKnoppen();
-  __updateTitelActiesVisibility();
-});
-// --- Titelknoppen: binden, modus detecteren op basis van titel, en zichtbaar maken ---
-(function(){
-  function bindTitelKnoppen(){
-    const btnDag  = document.getElementById('btnDagToevoegen');
-    const btnWeek = document.getElementById('btnWeekToevoegen');
-
-    if (btnDag && !btnDag.__bound) {
-      btnDag.__bound = true;
-      btnDag.addEventListener('click', () => {
-        window.__scrollToEndOnce = true;
-        if (typeof openDagToevoegen === 'function')      openDagToevoegen(document.getElementById("rapportperiode").value);
-        else if (typeof voegDagKolomToe === 'function')  voegDagKolomToe(new Date().toISOString().split('T')[0], document.getElementById("rapportperiode").value);
-        else alert('Dag toevoegen: functie niet gevonden.');
-      });
-    }
-    if (btnWeek && !btnWeek.__bound) {
-      btnWeek.__bound = true;
-      btnWeek.addEventListener('click', () => {
-        window.__scrollToEndOnce = true;
-        if (typeof openWeekToevoegen === 'function')      openWeekToevoegen(document.getElementById("rapportperiode").value);
-        else if (typeof voegWeekKolomToe === 'function')  voegWeekKolomToe(document.getElementById("rapportperiode").value);
-        else alert('Week toevoegen: functie niet gevonden.');
-      });
-    }
-  }
-
-  function detectModusViaTitel(){
-    const h2 = document.getElementById('weergave-titel');
-    const txt = (h2?.textContent || '').toLowerCase();
-    // Voorbeelden die uw app toont: "Huistakenoverzicht per week" / "… per dag"
-    if (txt.includes('per week')) return 'week';
-    if (txt.includes('per dag'))  return 'dag';
-    // fallback: kijk naar selectie-knop (indien aanwezig)
-    return (window.huidigeModus || 'dag');
-  }
-
-  function updateKnoppenVisibility(){
-    const modus = detectModusViaTitel();
-    const btnDag  = document.getElementById('btnDagToevoegen');
-    const btnWeek = document.getElementById('btnWeekToevoegen');
-    if (btnDag)  btnDag.style.display  = (modus === 'dag')  ? 'inline-block' : 'none';
-    if (btnWeek) btnWeek.style.display = (modus === 'week') ? 'inline-block' : 'none';
-  }
-
-  function scrollToEndIfNeeded(){
-    if (!window.__scrollToEndOnce) return;
-    const c = document.getElementById('tabelContainer');
-    if (c) c.scrollLeft = c.scrollWidth;
-    window.__scrollToEndOnce = false;
-  }
-
-  // Veranderingen in titel/tabel detecteren en knoppen bijwerken
-  const titel = document.getElementById('weergave-titel');
-  const container = document.getElementById('tabelContainer');
-  const obs = new MutationObserver(() => {
-    bindTitelKnoppen();
-    updateKnoppenVisibility();
-    scrollToEndIfNeeded();
-  });
-  if (titel)     obs.observe(titel,     { childList: true, characterData: true, subtree: true });
-  if (container) obs.observe(container, { childList: true, subtree: true });
-
-  // Bij moduswisselknop en bij de eerste load ook bijwerken
-  document.getElementById('wisselModusBtn')?.addEventListener('click', () => {
-    setTimeout(() => { bindTitelKnoppen(); updateKnoppenVisibility(); }, 0);
-  });
-  document.addEventListener('DOMContentLoaded', () => {
-    bindTitelKnoppen();
-    updateKnoppenVisibility();
-  });
-})();
