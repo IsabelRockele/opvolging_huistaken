@@ -936,10 +936,29 @@ function toonMiniBar(el){
     return el; // de contenteditable zelf als fallback
   }
 
+  function legeMededelingenRegel(){
+    const block = getCaretBlock();
+    if (!block || block.id === 'notesBody' || !block.closest('#notesBody')) return null;
+    if (block.textContent.replace(/[\s\u200B]/g, '') || block.querySelector('img, svg, table, .picto-inline, .picto-free')) return null;
+    return block;
+  }
+
   function applyFontSizePt(pt){
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return;
-    if (sel.isCollapsed) return;
+    if (sel.isCollapsed){
+      const regel = legeMededelingenRegel();
+      if (!regel) return;
+      // Verklein het lege alineavak zelf, niet alleen een onzichtbare tekstselectie.
+      regel.style.fontSize = pt + 'pt';
+      regel.style.lineHeight = '1.28';
+      regel.style.marginBlock = '0';
+      regel.querySelectorAll('*').forEach(el => {
+        el.style.fontSize = 'inherit';
+        el.style.lineHeight = 'inherit';
+      });
+      return;
+    }
     const range = sel.getRangeAt(0);
     const span = document.createElement('span');
     span.style.fontSize = pt + 'pt';
@@ -969,7 +988,8 @@ function toonMiniBar(el){
   }
   function syncFontSizeControlsFromSelection(){
     const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0 || sel.isCollapsed || !inEditable(sel.anchorNode)) return;
+    if (!sel || sel.rangeCount === 0 || !inEditable(sel.anchorNode)) return;
+    if (sel.isCollapsed && !legeMededelingenRegel()) return;
     updateFontsizeSelect();
     const ptValue = getSelectionFontSize() + 'pt';
     const bestaatBovenaan = [...planFS.options].some(opt => opt.value === ptValue);
