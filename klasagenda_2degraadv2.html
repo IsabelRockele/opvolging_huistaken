@@ -791,6 +791,9 @@ requestAnimationFrame(() => {
 function toonMiniBar(el){
   miniBarTarget = el;
   miniBarInPanel = (el.id === 'notesPanel' || el.id === 'notesBody');
+  for (const optie of document.getElementById('mt-lineheight').options){
+    optie.disabled = miniBarInPanel && Number(optie.value) < 1.15;
+  }
 
   let rect;
 
@@ -1002,7 +1005,9 @@ function toonMiniBar(el){
 
   // Regelafstand op cursor-positie of selectie
   document.getElementById('mt-lineheight').addEventListener('change', e=>{
-    const lh = e.target.value;
+    restoreSelection();
+    const lh = miniBarInPanel && Number(e.target.value) < 1.15 ? '1.28' : e.target.value;
+    e.target.value = lh;
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return;
     if (sel.isCollapsed){
@@ -2197,7 +2202,8 @@ upgradeWeekendToEditable();
   window.addEventListener('beforeprint', ()=>{
     const a = document.activeElement;
     if (a && typeof a.blur === 'function') a.blur();
-    $$('.day').forEach(d => d.style.outline = 'none');
+    $('.day').forEach(d => d.style.outline = 'none');
+    herstelMededelingenRegelhoogte();
     equalizePlanHeights();
     // equalizeBringHeights(); // indien ook Ik denk aan gelijk
     syncNotesToWeekend();
@@ -2292,8 +2298,24 @@ function syncNotesToWeekend(){
     });
   }
 
+  // Ook oude/geplakte opmaak kan een vaste of te kleine regelhoogte bevatten.
+  function herstelMededelingenRegelhoogte(){
+    const tekst = document.getElementById('notesBody');
+    if (!tekst) return;
+    const elementen = [tekst, ...tekst.querySelectorAll('p, div, span, font, li, b, strong, i, em, u')];
+    for (const element of elementen){
+      const stijl = getComputedStyle(element);
+      const lettergrootte = parseFloat(stijl.fontSize);
+      const regelhoogte = parseFloat(stijl.lineHeight);
+      if (Number.isFinite(regelhoogte) && regelhoogte < lettergrootte * 1.15 - 0.1){
+        element.style.lineHeight = '1.28';
+      }
+    }
+  }
+
   function scheduleLayoutSync(){
     requestAnimationFrame(()=>{
+      herstelMededelingenRegelhoogte();
       equalizePlanHeights();
       syncNotesToWeekend();
       checkOverflow();
