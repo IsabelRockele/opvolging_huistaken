@@ -1,4 +1,4 @@
-import { periodeStart, periodeDagen, periodeEind, periodes, periodeRecord, magBevestigen } from "./refter-periodes.js?v=20260929-1";
+import { periodeStart, periodeDagen, periodeEind, periodes, periodeRecord, magBevestigen } from "./refter-periodes.js?v=20261130-1";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signOut, updatePassword, updateEmail, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";

@@ -565,13 +565,26 @@ function initializeerDataStructuur() {
   }
 }
 
+let laatsteTabelWeergave = '';
+
 function renderHoofdweergave() {
   if (!huidigeModus) return;
+  const container = document.getElementById('tabelContainer');
+  const periode = document.getElementById('rapportperiode').value;
+  const kolommen = huidigeModus === 'week' ? getWeekKolommenArray(periode) : getDagKolommenArray(periode);
+  const weergave = JSON.stringify([getDocRef().path, huidigeModus, periode, kolommen]);
+  const naarLaatsteKolom = weergave !== laatsteTabelWeergave;
+  const vorigeScrollLeft = container.scrollLeft;
+  const vorigeScrollTop = container.scrollTop;
   prepareDataForDetailPages();
   document.getElementById('weergave-titel').textContent = `Huistakenoverzicht per ${huidigeModus}`;
   try {
     if (huidigeModus === 'week') renderTabelWeek();
     else renderTabelDag();
+    // Pas na de opbouw van tabel en schuifbalken is de volledige breedte bekend.
+    container.scrollLeft = naarLaatsteKolom ? container.scrollWidth : vorigeScrollLeft;
+    container.scrollTop = naarLaatsteKolom ? 0 : vorigeScrollTop;
+    laatsteTabelWeergave = weergave;
   } catch (e) {
     console.error(e);
     document.getElementById("tabelContainer").innerHTML =
@@ -1416,6 +1429,9 @@ function ensureFixedBottomScroller() {
   function sync() {
     const tbl = container.querySelector('table');
     const total = (tbl ? tbl.scrollWidth : container.scrollWidth) || 0;
+    // Gebruik dezelfde zichtbare breedte, zodat beide balken even ver kunnen scrollen.
+    bar.style.left = container.getBoundingClientRect().left + 'px';
+    bar.style.width = container.clientWidth + 'px';
     inner.style.width = total + 'px';
     bar.scrollLeft = container.scrollLeft;
   }
