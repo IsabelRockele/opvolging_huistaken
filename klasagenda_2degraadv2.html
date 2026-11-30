@@ -938,18 +938,71 @@ function toonMiniBar(el){
     return el; // de contenteditable zelf als fallback
   }
 
-  function legeMededelingenRegel(){
+  function legeMededelingenRegel(maakLos = false){
     const block = getCaretBlock();
-    if (!block || block.id === 'notesBody' || !block.closest('#notesBody')) return null;
-    if (block.textContent.replace(/[\s\u200B]/g, '') || block.querySelector('img, svg, table, .picto-inline, .picto-free')) return null;
-    return block;
+    if (!block || !block.closest('#notesBody')) return null;
+    if (block.id !== 'notesBody' && !block.textContent.replace(/[\s\u200B]/g, '') && !block.querySelector('img, svg, table, .picto-inline, .picto-free')) return block;
+
+    // Archieftekst kan lege regels bewaren als <br><br> of als regeleinden
+    // in één tekstnode, zonder afzonderlijke lege alinea.
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !sel.isCollapsed) return null;
+    const cursor = sel.getRangeAt(0);
+    const tekens = [];
+    function lees(node){
+      if (node.nodeType === 3){
+        for (let i=0; i<node.data.length; i++) tekens.push({teken:node.data[i], node, start:i, eind:i+1});
+      } else if (node.nodeType === 1){
+        const index = Array.prototype.indexOf.call(node.parentNode.childNodes, node);
+        if (node.tagName === 'BR') tekens.push({teken:'\n', node:node.parentNode, start:index, eind:index+1});
+        else if (/^(IMG|SVG|TABLE)$/.test(node.tagName) || (node !== block && getComputedStyle(node).display !== 'inline')) {
+          tekens.push({teken:'\uFFFC', node:node.parentNode, start:index, eind:index+1});
+        } else Array.from(node.childNodes).forEach(lees);
+      }
+    }
+    Array.from(block.childNodes).forEach(lees);
+    const positie = tekens.filter(t => cursor.comparePoint(t.node,t.eind) <= 0).length;
+    const tekst = tekens.map(t=>t.teken).join('');
+    const begin = tekst.lastIndexOf('\n',positie-1);
+    const einde = tekst.indexOf('\n',positie);
+    if (begin < 0 || einde < 0 || tekst.slice(begin+1,einde).replace(/[\s\u200B]/g,'')) return null;
+    if (!maakLos) return block;
+
+    const leeg = document.createElement('div');
+    leeg.appendChild(document.createElement('br'));
+    const gat = document.createRange();
+    gat.setStart(tekens[begin].node,tekens[begin].start);
+    gat.setEnd(tekens[einde].node,tekens[einde].eind);
+    if (block.id === 'notesBody'){
+      gat.deleteContents();
+      gat.insertNode(leeg);
+    } else {
+      // Splits ook een bestaande alinea geldig, met behoud van opmaak aan beide kanten.
+      const voor = document.createRange();
+      voor.selectNodeContents(block);
+      voor.setEnd(gat.startContainer,gat.startOffset);
+      const na = document.createRange();
+      na.selectNodeContents(block);
+      na.setStart(gat.endContainer,gat.endOffset);
+      const boven = block.cloneNode(false), onder = block.cloneNode(false);
+      onder.removeAttribute('id');
+      boven.appendChild(voor.cloneContents());
+      onder.appendChild(na.cloneContents());
+      block.replaceWith(boven,leeg,onder);
+    }
+    const nieuweCursor = document.createRange();
+    nieuweCursor.setStart(leeg,0);
+    nieuweCursor.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(nieuweCursor);
+    return leeg;
   }
 
   function applyFontSizePt(pt){
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return;
     if (sel.isCollapsed){
-      const regel = legeMededelingenRegel();
+      const regel = legeMededelingenRegel(true);
       if (!regel) return;
       // Verklein het lege alineavak zelf, niet alleen een onzichtbare tekstselectie.
       regel.style.fontSize = pt + 'pt';
@@ -1430,7 +1483,7 @@ function toonMiniBar(el){
     if (ed){
       lastTextRange = sel.getRangeAt(0).cloneRange();
       lastTextRangeAt = Date.now();
-      if (!sel.isCollapsed) syncFontSizeControlsFromSelection();
+      syncFontSizeControlsFromSelection();
     }
   });
 
