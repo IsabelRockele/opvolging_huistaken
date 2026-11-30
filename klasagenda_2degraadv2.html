@@ -1303,6 +1303,19 @@ function toonMiniBar(el){
     if (pt && pt.textContent.trim() === '' && pt.innerHTML !== '') pt.innerHTML = '';
   }
 
+  // Meet de tekst zelf: scrollHeight telt ook lege onderpadding mee.
+  function weekendTekstLooptOver(vak){
+    const selectie = document.createRange();
+    selectie.selectNodeContents(vak);
+    const regels = Array.from(selectie.getClientRects()).filter(r => r.height > 0);
+    if (!regels.length) return false;
+    const kader = vak.getBoundingClientRect();
+    const schaal = vak.offsetHeight ? kader.height / vak.offsetHeight : 1;
+    const onderkant = kader.top + (vak.clientTop + vak.clientHeight) * schaal;
+    const tekstOnderkant = Math.max(...regels.map(r => r.bottom)) + vak.scrollTop * schaal;
+    return tekstOnderkant > onderkant + 2 * schaal;
+  }
+
   function upgradeWeekendToEditable(){
   ['5','6'].forEach(i=>{
     const planBox = document.querySelector(`[data-key="d${i}.plan"]`);
@@ -1317,7 +1330,7 @@ function toonMiniBar(el){
       div.addEventListener('input', ()=>{
         scheduleLayoutSync();
 
-        if (div.scrollHeight > div.clientHeight + 2){
+        if (weekendTekstLooptOver(div)){
           if (!div.dataset.fullWarned){
             alert('Er is geen ruimte meer in dit weekendvak. Probeer eventueel een kleiner lettertype.');
             div.dataset.fullWarned = '1';
