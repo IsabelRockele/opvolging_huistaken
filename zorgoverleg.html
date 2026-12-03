@@ -22,7 +22,9 @@
     .titel-label{position:relative}.bewaarstatus-inline{position:absolute;left:2px;top:100%;display:block;min-height:16px;margin-top:4px;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
     .bewaarstatus-inline.dirty{color:#9a5a00}.bewaarstatus-inline.saving{color:#665a73}.bewaarstatus-inline.saved{color:#2f7430}.bewaarstatus-inline.error{color:#a82424}
     .save-toast{position:fixed;z-index:1000;left:50%;bottom:24px;transform:translateX(-50%);width:min(520px,calc(100% - 28px));padding:14px 18px;border:2px solid #58a977;border-radius:14px;background:#e6f7ec;color:#1f5f38;font-weight:900;text-align:center;box-shadow:0 10px 30px #0003}.save-toast.error{border-color:#c95b55;background:#fff0ef;color:#8a2924}
-    textarea{min-height:62px;resize:vertical}.toolbar{display:grid;grid-template-columns:150px 150px 180px 1fr auto auto;gap:10px;align-items:end;padding-bottom:16px}
+    textarea{min-height:62px;resize:vertical}.toolbar{display:grid;grid-template-columns:120px 100px 140px minmax(180px,1fr) auto auto;gap:10px;align-items:end;padding-bottom:16px}
+    .download-actions{display:grid;grid-template-columns:repeat(2,auto);gap:10px}.download-actions button{white-space:nowrap}
+    .export-help{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
     .leerling-card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;margin-bottom:12px}
     .leerling-head{background:#f7faf5;border:0;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;color:var(--text)}
     .leerling-card.open .leerling-head{border-bottom:1px solid var(--line)}
@@ -131,7 +133,8 @@
     #pdfWrap .pdf-value{padding:12px 14px;font-size:12.5px;white-space:pre-wrap;min-height:42px;overflow-wrap:anywhere}
     #pdfWrap .pdf-info-block{border:1px solid #e2d3ab;background:#fdf7ea;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px;line-height:1.5}
     #pdfWrap .pdf-info-block strong{color:#4b3b2d}
-    @media(max-width:900px){.toolbar,.grid,.grid2,.group-action,.timeline-grid,.fiche-grid,.zorgfase-card,.fasevragen-grid,.zorgoverdracht-grid{grid-template-columns:1fr}.fasevragen .breed{grid-column:auto}.student-tab{min-width:180px}}
+    @media(max-width:1100px){.toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}.toolbar .titel-label{grid-column:1/-1}.download-actions{grid-column:span 2}}
+    @media(max-width:900px){.toolbar,.grid,.grid2,.group-action,.timeline-grid,.fiche-grid,.zorgfase-card,.fasevragen-grid,.zorgoverdracht-grid{grid-template-columns:1fr}.download-actions{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr))}.download-actions button{white-space:normal}.fasevragen .breed{grid-column:auto}.student-tab{min-width:180px}}
   </style>
 </head>
 <body>
@@ -148,10 +151,12 @@
       <label>Maand<select id="maandSelect"></select></label>
       <label class="titel-label">Titel overleg<input id="titelInput" placeholder="bv. Zorgoverleg oktober"><span id="titelSaveStatus" class="bewaarstatus-inline"></span></label>
       <button class="secondary" id="saveBtn">Bewaren</button>
-      <button id="pdfBtn">PDF leerling</button>
-      <button id="zipBtn" onclick="zipKlas()">ZIP klas (pdf’s)</button>
-      <span class="muted">PDF en ZIP: alle maanden van het gekozen schooljaar; lege onderdelen worden weggelaten.</span>
+      <div class="download-actions">
+        <button id="pdfBtn">PDF leerling</button>
+        <button id="zipBtn" onclick="zipKlas()">ZIP klas (pdf’s)</button>
+      </div>
     </div>
+    <p class="export-help">PDF en ZIP bevatten alle ingevulde maanden van het gekozen schooljaar. Lege onderdelen worden weggelaten.</p>
   </section>
   <section class="panel group-panel" id="klasobservatiePanel" hidden>
     <button type="button" class="group-toggle" id="klasobservatieToggle" aria-expanded="false" aria-controls="klasobservatieBody">
@@ -724,7 +729,7 @@ async function pdfLogo(){
   return fetch("afbeeldingen/schoollogo.png").then(r=>{if(!r.ok)throw new Error("Logo niet beschikbaar");return r.blob();}).then(b=>new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(b);})).catch(()=>"");
 }
 async function maakLeerlingPdf(html,filename){
-  const holder=document.createElement("div");holder.style.cssText="position:absolute;left:0;top:0;width:640px;background:#fff;z-index:-1";holder.innerHTML=html;document.body.appendChild(holder);
+  const holder=document.createElement("div");holder.style.cssText="position:fixed;left:-10000px;top:0;width:640px;background:#fff;pointer-events:none";holder.setAttribute("aria-hidden","true");holder.innerHTML=html;document.body.appendChild(holder);
   try{
     return await html2pdf().set({margin:[14,16,14,16],filename,image:{type:"jpeg",quality:.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#fff",scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:[".pdf-cover"]}}).from(holder.querySelector("#pdfWrap")).outputPdf("blob");
   }finally{holder.remove();}
