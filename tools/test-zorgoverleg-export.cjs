@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync('zorgoverleg.html','utf8');
-const functionNames=['naam','key','naamKey','gokKenmerkenTekst','testmomentenTekst','iqTesten','iqBadges','leerlingInfoBlok','zorgfaseLabel','maandLabel','leesbareFaseWaarde','historiekVoor','laatsteWaarde','groupsForStudent','groupSummary','leerlingHeeftInvulling','eerdereNotitiesBadge','renderVolledigeFiche'];
+const functionNames=['naam','key','naamKey','gokKenmerkenTekst','testmomentenTekst','iqTesten','iqBadges','leerlingInfoBlok','zorgfaseLabel','maandLabel','leesbareFaseWaarde','historiekVoor','laatsteWaarde','groupsForStudent','groupSummary','leerlingHeeftInvulling','eerdereNotitiesBadge','renderVolledigeFiche','statusVoorBespreking','bespreekMaandLabel','bespreekNotitieLabel','openMaandenVoorVeld'];
 function extractFunction(name){
   const start=html.indexOf(`function ${name}(`);
   const next=html.indexOf('\nfunction ',start+1),close=html.indexOf('\n}',start+1);
@@ -11,7 +11,8 @@ function extractFunction(name){
 }
 const constants=html.slice(html.indexOf('const FIELD_TABS='),html.indexOf('function fieldLabel('));
 const exportsCode=html.slice(html.indexOf('function cell('),html.indexOf('Object.assign(window,'));
-const source=html.split('\n').find(line=>line.startsWith('const esc='))+'\n'+constants+'\n'+functionNames.map(extractFunction).join('\n')+'\n'+exportsCode;
+const bespreekCode=fs.readFileSync('zorgoverleg-bespreking.mjs','utf8').replace(/^export /gm,'');
+const source=bespreekCode+'\n'+html.split('\n').find(line=>line.startsWith('const esc='))+'\n'+constants+'\n'+functionNames.map(extractFunction).join('\n')+'\n'+exportsCode;
 const fixture=`
 let maand='2026-11',schooljaar='2026-2027',activeKlas='2A',activeStudentIndex=0;
 let exportOverlegContext='2026-2027|2A|2026-11';
@@ -27,7 +28,7 @@ const historyContext=vm.createContext({console});
 vm.runInContext(fixture+source+`;maand='2026-12';data={entries:{a:{nederlands:'Nieuwe decembernotitie'}},groupActions:[]};overlegHistoriek=[{maand:'2026-10',data:{entries:{a:{nederlands:'Oktober blijft zichtbaar'}}}},{maand:'2026-11',data:{entries:{a:{nederlands:'November blijft zichtbaar'}},groupActions:[{studentKeys:['a'],groep:'Rekenen',actie:'Actie van november'}]}},{maand:'2027-01',data:{entries:{a:{nederlands:'Toekomstige notitie'}}}}];`,historyContext);
 const fiche=vm.runInContext('renderVolledigeFiche("a")',historyContext);
 assert(fiche.includes('Oktober blijft zichtbaar')&&fiche.includes('November blijft zichtbaar'));
-assert(fiche.includes('nov 2026 · eerdere notitie')&&fiche.includes('Nieuwe aanvulling · dec 2026'));
+assert(fiche.includes('nov 2026 · Nog te bespreken')&&fiche.includes('Nieuwe aanvulling · dec 2026'));
 assert(!fiche.includes('Toekomstige notitie'));
 assert.equal(vm.runInContext('laatsteWaarde("a","nederlands")',historyContext),'November blijft zichtbaar');
 assert(vm.runInContext('groupSummary("a")',historyContext).includes('nov 2026 · Rekenen'));
