@@ -214,7 +214,7 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc as firestoreSetDoc, collection, getDocs, query, where, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { probeerVeiligheidskopie } from "./firebase-veiligheid.js";
-import { bespreekStatus, registreerBespreking, legEerdereBesprekingenVast } from "./zorgoverleg-bespreking.mjs";
+import { bespreekStatus, registreerBespreking, legEerdereBesprekingenVast, laatsteBespreking, zetBesprekingTerug } from "./zorgoverleg-bespreking.mjs?v=20261203-terugzetten";
 const firebaseConfig={apiKey:"AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",authDomain:"huiswerkapp-a311e.firebaseapp.com",projectId:"huiswerkapp-a311e",storageBucket:"huiswerkapp-a311e.appspot.com",messagingSenderId:"797169941164",appId:"1:797169941164:web:511d9618079f1378d0fd09"};
 const app=getApps().length?getApp():initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const DEFAULT_CLASSES=["K1","K2","K3","1A","2A","3A","4A","5A","6A"], $=id=>document.getElementById(id);
@@ -497,9 +497,28 @@ function renderBespreking(studentKey){
   const status=statusVoorBespreking(studentKey),open=status.open;
   const datums=[...new Set(status.maanden.filter(item=>item.besproken&&item.datum).map(item=>item.datum))].sort();
   const vandaag=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Brussels'}).format(new Date());
-  return `<section class="meeting-line"><div class="meeting-status"><strong>${open.length?'Nog te bespreken':'Geen openstaande bespreekpunten'}</strong> · ${open.length?esc(open.map(item=>bespreekMaandLabel(item.maand)).join(', ')):datums.length?'Besproken op '+esc(datums.map(d=>d.split('-').reverse().join('/')).join(', ')):status.maanden.length?'Eerder besproken':'Nog geen notities'}</div>${!isArchiefJaar()&&!window.inspectieAlleenLezen?`<label>Overlegdatum<input id="bespreekDatum" type="date" value="${vandaag}" max="${vandaag}"></label><button id="bespreekBtn" type="button" title="Bewaart je aanvullingen en markeert de openstaande notities als besproken" onclick="markeerBesproken()">Besproken tijdens zorgoverleg</button>`:''}</section>`;
+  return `<section class="meeting-line"><div class="meeting-status"><strong>${open.length?'Nog te bespreken':'Geen openstaande bespreekpunten'}</strong> · ${open.length?esc(open.map(item=>bespreekMaandLabel(item.maand)).join(', ')):datums.length?'Besproken op '+esc(datums.map(d=>d.split('-').reverse().join('/')).join(', ')):status.maanden.length?'Eerder besproken':'Nog geen notities'}</div>${!isArchiefJaar()&&!window.inspectieAlleenLezen?`<label>Overlegdatum<input id="bespreekDatum" type="date" value="${vandaag}" max="${vandaag}"></label><button id="bespreekBtn" type="button" title="Bewaart je aanvullingen en markeert de openstaande notities als besproken" onclick="markeerBesproken()">Besproken tijdens zorgoverleg</button>${laatsteBespreking(status).length?'<button id="terugBespreekBtn" class="white" type="button" title="Zet de laatst gemarkeerde bespreking terug; oudere besproken maanden blijven behouden" onclick="zetKindTerug()">Terugzetten naar nog te bespreken</button>':''}`:''}</section>`;
 }
 let besprekingBezig=false;
+async function zetKindTerug(){
+  if(besprekingBezig||isArchiefJaar()||window.inspectieAlleenLezen)return;
+  if(exportOverlegContext!==`${schooljaar}|${activeKlas}|${maand}`){alert('Wacht tot de klasgegevens volledig geladen zijn.');return;}
+  const student=leerlingen[activeStudentIndex];if(!student)return;
+  collect();
+  const studentKey=key(student),status=statusVoorBespreking(studentKey);
+  if(!laatsteBespreking(status).length){alert('Er is geen geregistreerde bespreking om terug te zetten.');return;}
+  const bron=data,ref=overlegRef(),payload=zorgoverlegBewaarPayload();
+  payload.besprekingen={...(bron.besprekingen||{}),[studentKey]:zetBesprekingTerug(bron.besprekingen?.[studentKey],status,new Date().toISOString())};
+  besprekingBezig=true;
+  for(const id of ['bespreekBtn','terugBespreekBtn'])if($(id))$(id).disabled=true;
+  try{
+    await setDoc(ref,payload,{merge:true});
+    bron.besprekingen=payload.besprekingen;
+    if(data===bron){render();zetBewaarstatus('Teruggezet naar nog te bespreken ✓','saved');}
+    toonBewaarmelding(`${naam(student)} staat opnieuw bij Nog te bespreken`);
+  }catch(err){alert('Terugzetten niet bewaard: '+err.message);}
+  finally{besprekingBezig=false;for(const id of ['bespreekBtn','terugBespreekBtn'])if($(id))$(id).disabled=false;}
+}
 async function markeerBesproken(){
   if(besprekingBezig||isArchiefJaar()||window.inspectieAlleenLezen)return;
   if(exportOverlegContext!==`${schooljaar}|${activeKlas}|${maand}`){alert('Wacht tot de klasgegevens volledig geladen zijn.');return;}
@@ -857,7 +876,7 @@ async function exportZorgPdf(alsZip=false){
 async function pdf(){await exportZorgPdf(false);}
 async function zipKlas(){await exportZorgPdf(true);}
 
-Object.assign(window,{markeerBesproken,zipKlas,openStudent,switchField,setFicheMode,save,pdf,goToStudent,saveAndGoNext,toggleZorgGeschiedenis,wisselZorgfase,onthoudFaseVragen,faseChecklistKeuze});
+Object.assign(window,{zetKindTerug,markeerBesproken,zipKlas,openStudent,switchField,setFicheMode,save,pdf,goToStudent,saveAndGoNext,toggleZorgGeschiedenis,wisselZorgfase,onthoudFaseVragen,faseChecklistKeuze});
 onAuthStateChanged(auth,async u=>{if(!u){location.href="index.html";return;}user=u;await loadRole();$("schooljaarSelect").innerHTML=schooljaarOpties().map(j=>`<option>${esc(j)}</option>`).join("");$("schooljaarSelect").value=schooljaar;$("schooljaarSelect").onchange=refreshSchooljaar;await loadClasses();$("klasSelect").innerHTML=classes.map(k=>`<option>${esc(k)}</option>`).join("");$("maandSelect").innerHTML=schoolMonths().map(m=>`<option>${esc(m)}</option>`).join("");$("maandSelect").value=schoolMonths().find(m=>m===new Date().toISOString().slice(0,7))||schoolMonths()[0];$("klasSelect").onchange=openOverleg;$("maandSelect").onchange=openOverleg;$("titelInput").oninput=()=>zetBewaarstatus("Titel nog niet bewaard","dirty");$("saveBtn").onclick=save;$("pdfBtn").onclick=pdf;$("groupToggle").onclick=toggleGroupPanel;$("addGroupActionBtn").onclick=()=>{if(isArchiefJaar()){alert("Dit is archief. Nieuwe groepsacties maak je in het huidige schooljaar.");return;}collectGroupActions();data.groupActions.push({groep:"",studentKeys:[],studentNames:[],actie:"",evaluatie:""});$("groupPanel")?.classList.add("open");renderGroupActions();};$("logoutBtn").onclick=()=>signOut(auth).then(()=>location.href="index.html");if(classes.length)openOverleg();else $("students").innerHTML=`<div class="panel empty">Je account is nog niet gekoppeld aan een klas.</div>`;});
 </script>
 <script src="tool-wegwijzer.js?v=20261203-compact"></script>

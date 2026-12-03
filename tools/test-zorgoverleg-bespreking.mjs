@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {bespreekStatus,registreerBespreking,legEerdereBesprekingenVast} from '../zorgoverleg-bespreking.mjs';
+import {bespreekStatus,registreerBespreking,legEerdereBesprekingenVast,laatsteBespreking,zetBesprekingTerug} from '../zorgoverleg-bespreking.mjs';
 const fields=['nederlands','wiskunde'];
 const months=[
   {maand:'2026-09',data:{entries:{a:{nederlands:'September'}}}},
@@ -35,3 +35,19 @@ months[3].data.besprekingen=legEerdereBesprekingenVast(months[3].data.bespreking
 months[1].data.entries.a.wiskunde='Aangepaste oktobernotitie';
 assert(status().open.some(item=>item.maand==='2026-10'));
 console.log('OK: september/oktober besproken, november/december open, markeren en herladen, nieuwe aanvulling per onderdeel, groepsactie en isolatie per kind.');
+const undoMonths=[{maand:'2026-10',data:{entries:{a:{nederlands:'Oktober'}}}},{maand:'2026-11',data:{entries:{a:{nederlands:'November'},b:{nederlands:'Andere leerling'}}}},{maand:'2026-12',data:{entries:{a:{wiskunde:'December'}}}},{maand:'2027-01',data:{entries:{}}}];
+const undoStatus=()=>bespreekStatus('a',undoMonths,'2027-01',fields);
+undoMonths[2].data.besprekingen={a:registreerBespreking({},undoStatus(),'2026-12-03','2026-12-03T10:00:00Z')};
+assert.equal(undoStatus().open.length,0);
+assert.equal(laatsteBespreking(undoStatus()).length,2);
+undoMonths[3].data.besprekingen={a:zetBesprekingTerug({},undoStatus(),'2027-01-03T10:00:00Z')};
+assert.deepEqual(undoStatus().open.map(x=>x.maand),['2026-11','2026-12']);
+assert.deepEqual(undoStatus().open.map(x=>x.openVelden),[['nederlands'],['wiskunde']]);
+assert(undoStatus().maanden[0].besproken);
+assert.equal(laatsteBespreking(undoStatus()).length,0);
+assert.equal(bespreekStatus('a',JSON.parse(JSON.stringify(undoMonths)),'2027-01',fields).open.length,2);
+assert.equal(undoMonths[1].data.entries.a.nederlands,'November');
+assert.equal(undoMonths[1].data.entries.b.nederlands,'Andere leerling');
+undoMonths[3].data.besprekingen.a=registreerBespreking(undoMonths[3].data.besprekingen.a,undoStatus(),'2027-01-03','2027-01-03T11:00:00Z');
+assert.equal(undoStatus().open.length,0);
+console.log('OK: laatste bespreking terugzetten over maandgrens, historiek en notities behouden, onderdelen heropenen, herladen en opnieuw bespreken.');

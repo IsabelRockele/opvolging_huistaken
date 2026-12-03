@@ -23,9 +23,20 @@ export function bespreekStatus(studentKey, months, selectedMonth, fields) {
     const waarden=inhoud?JSON.parse(inhoud).waarden:{};
     const vorigeWaarden=record?.inhoud?JSON.parse(record.inhoud).waarden:{};
     const openVelden=klaar?[]:Object.keys(waarden).filter(field=>waarden[field]!==vorigeWaarden[field]);
-    return {maand:item.maand,inhoud,besproken:klaar,datum:record?.datum||'',eerderBesproken,openVelden};
+    return {maand:item.maand,inhoud,besproken:klaar,datum:record?.datum||'',vastgelegdOp:record?.vastgelegdOp||'',eerderBesproken,openVelden};
   }).filter(item=>item.inhoud);
   return {maanden,open:maanden.filter(item=>!item.besproken)};
+}
+export function laatsteBespreking(status){
+  const geregistreerd=status.maanden.filter(item=>item.datum&&item.vastgelegdOp);
+  const laatste=geregistreerd.map(item=>item.vastgelegdOp).sort().at(-1);
+  return geregistreerd.filter(item=>item.vastgelegdOp===laatste);
+}
+export function zetBesprekingTerug(existing,status,vastgelegdOp){
+  const result={...(existing||{})};
+  // Een nieuw record overschrijft de status, ook als die in een vorige maand staat.
+  for(const item of laatsteBespreking(status))result[item.maand]={inhoud:'',datum:'',vastgelegdOp};
+  return result;
 }
 export function registreerBespreking(existing,status,datum,vastgelegdOp) {
   const result={...(existing||{})};
