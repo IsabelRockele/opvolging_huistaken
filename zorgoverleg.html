@@ -66,6 +66,7 @@
     .student-tab .naam{font-weight:900}
     .student-tab.opgevolgd .naam{color:#2f6f29}
     .naam-vink{display:inline-block;margin-right:5px;color:#2f7b32;font-weight:900}
+    .iq-tag{display:inline-block;background:#e8e2f5;color:#503b78;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800}
     .student-tab-info{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
     .besproken-picto{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#4f8f45;color:#fff;font-size:13px;font-weight:900}
     .fase-badge{display:inline-block;border-radius:999px;background:#e9e3f5;color:#51406e;padding:3px 8px;font-size:11px;font-weight:800;white-space:nowrap}
@@ -258,16 +259,24 @@ function gokKenmerkenTekst(s){
 function testmomentenTekst(s){
   const list=Array.isArray(s.testmomenten)?s.testmomenten:[];
   if(!list.length)return "";
-  return list.map(t=>[t.leerjaar,t.type,t.iq?`IQ ${t.iq}`:"",t.note].filter(Boolean).join(" · ")).join("<br>");
+  return list.map(t=>[t.leerjaar,t.type,String(t.iq??"").trim()?`IQ ${t.iq}`:"",t.note].filter(Boolean).join(" · ")).filter(t=>t.trim()).map(esc).join("<br>");
+}
+function iqTesten(s){
+  return (Array.isArray(s.testmomenten)?s.testmomenten:[]).filter(t=>/^iq[\s-]*test$/i.test(String(t.type||"").trim())||String(t.iq??"").trim());
+}
+function iqBadges(s){
+  return iqTesten(s).map(t=>{const score=String(t.iq??"").trim(),omschrijving=[t.leerjaar,t.type,score?`IQ ${score}`:"Resultaat niet ingevuld",t.note].filter(Boolean).join(" · ");return `<span class="tag iq-tag" title="${esc(omschrijving)}">${esc(score?`IQ ${score}`:"IQ-test")}</span>`;}).join("");
 }
 function leerlingInfoBlok(s){
   const isGok=s.gok==="ja";
-  const tm=testmomentenTekst(s);
-  if(!isGok && !tm) return "";
+  const iq=iqTesten(s),iqTekst=testmomentenTekst({testmomenten:iq});
+  const tm=testmomentenTekst({testmomenten:(Array.isArray(s.testmomenten)?s.testmomenten:[]).filter(t=>!iq.includes(t))});
+  if(!isGok && !tm && !iqTekst) return "";
   return `<div class="leerling-info">
     <h4>Vaste zorginfo (uit overgangsbespreking)</h4>
     ${isGok?`<div class="leerling-info-row"><span class="gok-tag">GOK</span>${esc(gokKenmerkenTekst(s))}</div>`:""}
-    ${tm?`<div class="leerling-info-row"><strong>Testmomenten:</strong><br>${tm}</div>`:`<div class="leerling-info-row geen">Geen testmomenten geregistreerd.</div>`}
+    ${iqTekst?`<div class="leerling-info-row"><strong>IQ-test / resultaat:</strong><br>${iqTekst}</div>`:""}
+    ${tm?`<div class="leerling-info-row"><strong>Andere testmomenten:</strong><br>${tm}</div>`:!iqTekst?`<div class="leerling-info-row geen">Geen testmomenten geregistreerd.</div>`:""}
   </div>`;
 }
 async function loadRole(){
@@ -455,7 +464,7 @@ function renderStudentTabs(){
   const status=leerlingen.map((s,i)=>({s,i,studentKey:key(s),ingevuld:leerlingHeeftInvulling(key(s))}));
   const ingevuld=status.filter(item=>item.ingevuld);
   const snelkeuze=ingevuld.length?`<div class="ingevulde-leerlingen"><strong>Ingevuld in ${esc(maandLabel(maand))}:</strong>${ingevuld.map(item=>`<button type="button" class="ingevulde-link" onclick="openStudent(${item.i})">✓ ${esc(naam(item.s))}</button>`).join("")}</div>`:"";
-  return `<div class="student-tabs-wrap">${snelkeuze}<div class="student-tabs">${status.map(({s,i,studentKey,ingevuld})=>{const fase=laatsteZorgfase(studentKey);return `<button type="button" class="student-tab ${i===activeStudentIndex?"active":""} ${ingevuld?"opgevolgd":""}" onclick="openStudent(${i})"><span class="naam">${ingevuld?'<span class="naam-vink" aria-label="Ingevuld">✓</span>':""}${esc(naam(s))}</span><span class="student-tab-info">${fase?`<span class="fase-badge fase-${esc(fase)}" title="${esc(zorgfaseLabel(fase))}">Fase ${esc(fase)}</span>`:""}${s.gok==="ja"?'<span class="tag">GOK</span>':""}</span></button>`;}).join("")}</div></div>`;
+  return `<div class="student-tabs-wrap">${snelkeuze}<div class="student-tabs">${status.map(({s,i,studentKey,ingevuld})=>{const fase=laatsteZorgfase(studentKey);return `<button type="button" class="student-tab ${i===activeStudentIndex?"active":""} ${ingevuld?"opgevolgd":""}" onclick="openStudent(${i})"><span class="naam">${ingevuld?'<span class="naam-vink" aria-label="Ingevuld">✓</span>':""}${esc(naam(s))}</span><span class="student-tab-info">${fase?`<span class="fase-badge fase-${esc(fase)}" title="${esc(zorgfaseLabel(fase))}">Fase ${esc(fase)}</span>`:""}${s.gok==="ja"?'<span class="tag">GOK</span>':""}${iqBadges(s)}</span></button>`;}).join("")}</div></div>`;
 }
 function renderZorgfase(studentKey){
   const current=data.entries?.[studentKey]?.zorgfase;
