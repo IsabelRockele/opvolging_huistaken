@@ -387,13 +387,13 @@ function collectGroupActions(){
     if(Object.values(item).some(v=>String(v||"").trim())) data.groupActions.push(item);
   });
 }
-function groupsForStudent(studentKey){
-  return (data.groupActions||[]).filter(g=>(g.studentKeys||[]).includes(studentKey));
+function groupsForStudent(studentKey,source=data){
+  return (source.groupActions||[]).filter(g=>(g.studentKeys||[]).includes(studentKey));
 }
 function groupSummary(studentKey){
-  const groups=groupsForStudent(studentKey);
+  const groups=[...overlegHistoriek,{maand,data}].filter(item=>item.maand<=maand).sort((a,b)=>a.maand.localeCompare(b.maand)).flatMap(item=>groupsForStudent(studentKey,item.data).filter(g=>[g.groep,g.actie,g.evaluatie].some(v=>String(v||"").trim())).map(g=>({...g,maand:item.maand})));
   if(!groups.length)return "";
-  return `<div class="group-summary"><h3>Gezamenlijke acties waar deze leerling in zit</h3>${groups.map(g=>`<div class="group-summary-item"><strong>${esc(g.groep||"Groepsactie")}</strong><br>${esc(g.actie||"Geen actie ingevuld.")}${g.evaluatie?`<br><em>Evaluatie: ${esc(g.evaluatie)}</em>`:""}</div>`).join("")}</div>`;
+  return `<div class="group-summary"><h3>Gezamenlijke acties waar deze leerling in zit</h3>${groups.map(g=>`<div class="group-summary-item"><strong>${esc(maandLabel(g.maand))} · ${esc(g.groep||"Groepsactie")}</strong><br>${esc(g.actie||"Geen actie ingevuld.")}${g.evaluatie?`<br><em>Evaluatie: ${esc(g.evaluatie)}</em>`:""}</div>`).join("")}</div>`;
 }
 const FIELD_TABS=[
   ["doel","Doel"],
@@ -436,7 +436,7 @@ function historiekVoor(studentKey, field){
   }).filter(Boolean);
 }
 function laatsteWaarde(studentKey, field){
-  const list=historiekVoor(studentKey, field).filter(x=>x.maand!==maand);
+  const list=historiekVoor(studentKey, field).filter(x=>x.maand<maand);
   return list.length?list[list.length-1].value:"";
 }
 function laatsteZorgfase(studentKey){
@@ -454,17 +454,21 @@ function zorgfaseHistoriekVoor(studentKey){
   });
   return regels;
 }
-function leerlingHeeftInvulling(studentKey){
-  const entry=data.entries?.[studentKey]||{};
+function leerlingHeeftInvulling(studentKey,source=data){
+  const entry=source.entries?.[studentKey]||{};
   const eigenNotitie=[...FIELD_TABS.map(([field])=>field),...FASE_VELDEN].some(field=>String(entry[field]||"").trim());
-  const groepsactie=groupsForStudent(studentKey).some(g=>String(g.groep||"").trim()||String(g.actie||"").trim()||String(g.evaluatie||"").trim());
+  const groepsactie=groupsForStudent(studentKey,source).some(g=>String(g.groep||"").trim()||String(g.actie||"").trim()||String(g.evaluatie||"").trim());
   return eigenNotitie||groepsactie;
+}
+function eerdereNotitiesBadge(studentKey){
+  const maanden=overlegHistoriek.filter(item=>item.maand<maand&&leerlingHeeftInvulling(studentKey,item.data)).map(item=>item.maand).sort();
+  return maanden.length?`<span class="tag" title="${esc(maanden.map(maandLabel).join(", "))}">Eerdere notities</span>`:"";
 }
 function renderStudentTabs(){
   const status=leerlingen.map((s,i)=>({s,i,studentKey:key(s),ingevuld:leerlingHeeftInvulling(key(s))}));
   const ingevuld=status.filter(item=>item.ingevuld);
   const snelkeuze=ingevuld.length?`<div class="ingevulde-leerlingen"><strong>Ingevuld in ${esc(maandLabel(maand))}:</strong>${ingevuld.map(item=>`<button type="button" class="ingevulde-link" onclick="openStudent(${item.i})">✓ ${esc(naam(item.s))}</button>`).join("")}</div>`:"";
-  return `<div class="student-tabs-wrap">${snelkeuze}<div class="student-tabs">${status.map(({s,i,studentKey,ingevuld})=>{const fase=laatsteZorgfase(studentKey);return `<button type="button" class="student-tab ${i===activeStudentIndex?"active":""} ${ingevuld?"opgevolgd":""}" onclick="openStudent(${i})"><span class="naam">${ingevuld?'<span class="naam-vink" aria-label="Ingevuld">✓</span>':""}${esc(naam(s))}</span><span class="student-tab-info">${fase?`<span class="fase-badge fase-${esc(fase)}" title="${esc(zorgfaseLabel(fase))}">Fase ${esc(fase)}</span>`:""}${s.gok==="ja"?'<span class="tag">GOK</span>':""}${iqBadges(s)}</span></button>`;}).join("")}</div></div>`;
+  return `<div class="student-tabs-wrap">${snelkeuze}<div class="student-tabs">${status.map(({s,i,studentKey,ingevuld})=>{const fase=laatsteZorgfase(studentKey);return `<button type="button" class="student-tab ${i===activeStudentIndex?"active":""} ${ingevuld?"opgevolgd":""}" onclick="openStudent(${i})"><span class="naam">${ingevuld?'<span class="naam-vink" aria-label="Ingevuld">✓</span>':""}${esc(naam(s))}</span><span class="student-tab-info">${fase?`<span class="fase-badge fase-${esc(fase)}" title="${esc(zorgfaseLabel(fase))}">Fase ${esc(fase)}</span>`:""}${s.gok==="ja"?'<span class="tag">GOK</span>':""}${iqBadges(s)}${eerdereNotitiesBadge(studentKey)}</span></button>`;}).join("")}</div></div>`;
 }
 function renderZorgfase(studentKey){
   const current=data.entries?.[studentKey]?.zorgfase;
@@ -546,15 +550,15 @@ function renderFicheModeTabs(){
 function renderVolledigeFiche(studentKey){
   const current=data.entries?.[studentKey]||{};
   return `<div class="fiche-grid">${FIELD_TABS.map(([field,label])=>{
-    const last=laatsteWaarde(studentKey,field);
-    return `<section class="fiche-field"><h3>${esc(label)}</h3><div class="fiche-field-body">${last?`<div class="mini-history"><strong>Laatste vorige notitie</strong>\n${esc(last)}</div>`:""}<textarea data-current-field="${esc(field)}" placeholder="Nieuwe bevinding voor ${esc(label)}...">${esc(current[field]||"")}</textarea></div></section>`;
+    const eerdere=historiekVoor(studentKey,field).filter(item=>item.maand<maand);
+    return `<section class="fiche-field"><h3>${esc(label)}</h3><div class="fiche-field-body">${eerdere.map(item=>`<div class="mini-history"><strong>${esc(maandLabel(item.maand))} · eerdere notitie</strong>\n${esc(item.value)}</div>`).join("")}<label>Nieuwe aanvulling · ${esc(maandLabel(maand))}<textarea data-current-field="${esc(field)}" placeholder="Nieuwe bevinding voor ${esc(label)}...">${esc(current[field]||"")}</textarea></label></div></section>`;
   }).join("")}</div><div class="timeline-actions"><button type="button" onclick="save()">Opslaan</button><button type="button" class="white" onclick="goToStudent(activeStudentIndex-1)" ${activeStudentIndex===0?"disabled":""}>Vorige leerling</button><button type="button" class="secondary" onclick="saveAndGoNext()">${activeStudentIndex===leerlingen.length-1?"Bewaren":"Opslaan + volgende leerling"}</button></div>`;
 }
 function render(){
   if(!leerlingen.length){$("students").innerHTML=`<div class="panel empty">Geen leerlingen in ${esc(activeKlas)}. Voeg eerst de klaslijst toe in Schoolbeheer.</div>`;return;}
   if(activeStudentIndex<0)activeStudentIndex=0;
   const student=leerlingen[activeStudentIndex], studentKey=key(student), current=data.entries?.[studentKey]?.[activeField]||"", last=laatsteWaarde(studentKey,activeField);
-  const entries=historiekVoor(studentKey, activeField).filter(x=>x.maand!==maand);
+  const entries=historiekVoor(studentKey, activeField).filter(x=>x.maand<maand);
   const archiveNotice=isArchiefJaar()?`<section class="notice"><strong>Archief:</strong> <span class="muted">Je bekijkt ${esc(schooljaar)}. Dit schooljaar is beschermd tegen per ongeluk aanpassen.</span></section>`:"";
   $("students").innerHTML=`${archiveNotice}${renderStudentTabs()}<section class="zorg-content" data-student="${esc(studentKey)}">
     <div class="zorg-head"><div><h2>${esc(naam(student))}</h2><div class="muted">${esc(activeKlas)} - gekozen overleg: ${esc(maandLabel(maand))}</div></div><div class="bar"><a class="white" style="display:inline-block;padding:10px 14px;border:1px solid #c5d5bc;border-radius:9px;color:#315b2b;text-decoration:none;font-weight:700" href="handelingsplan.html?${esc(new URLSearchParams({bron:'zorgoverleg',schooljaar,klas:activeKlas,leerlingId:String(student.id||'')}).toString())}" target="_blank" rel="noopener">Handelingsplan</a><button class="white" onclick="pdf()">PDF deze leerling</button></div></div>
