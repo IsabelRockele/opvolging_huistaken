@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Zorgoverleg – De Linde</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root{--bg:#f5f0e8;--card:#fff;--line:#d9cfc0;--text:#2c1f0e;--muted:#756855;--yellow:#f6d76b;--mint:#bfe8dc;--soft:#ede8df;--danger:#f5c2c7;--green:#dff3d8;--shadow:0 8px 24px rgba(34,48,68,.10)}
     *{box-sizing:border-box} body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
@@ -148,6 +149,8 @@
       <label class="titel-label">Titel overleg<input id="titelInput" placeholder="bv. Zorgoverleg oktober"><span id="titelSaveStatus" class="bewaarstatus-inline"></span></label>
       <button class="secondary" id="saveBtn">Bewaren</button>
       <button id="pdfBtn">PDF leerling</button>
+      <button id="zipBtn" onclick="zipKlas()">ZIP klas (pdf’s)</button>
+      <span class="muted">PDF en ZIP: alle maanden van het gekozen schooljaar; lege onderdelen worden weggelaten.</span>
     </div>
   </section>
   <section class="panel group-panel" id="klasobservatiePanel" hidden>
@@ -291,7 +294,9 @@ async function refreshSchooljaar(){
 }
 function overlegRef(){return doc(db,"zorgoverleggen",schooljaar,"klassen",activeKlas,"maanden",maand);}
 function overlegRefFor(monthId){return doc(db,"zorgoverleggen",schooljaar,"klassen",activeKlas,"maanden",monthId);}
+let exportOverlegContext="";
 async function openOverleg(){
+  exportOverlegContext="";
   $("klasobservatiePanel").hidden=true;
   activeKlas=$("klasSelect").value; maand=$("maandSelect").value; $("status").textContent=`${activeKlas} - ${maand}`;
   const klasSnap=await getDoc(doc(db,"schoolbeheer",schooljaar,"klassen",activeKlas));
@@ -314,6 +319,7 @@ async function openOverleg(){
   renderKlasobservatie();
   render();
   if(isArchiefJaar()) $("status").textContent=`Archief ${schooljaar} - alleen lezen`;
+  exportOverlegContext=`${schooljaar}|${activeKlas}|${maand}`;
 }
 function renderKlasobservatie(){
   const panel=$("klasobservatiePanel"), input=$("klasobservatieInput");
@@ -683,34 +689,85 @@ async function saveAndGoNext(){
     alert("Bewaren lukte niet: " + err.message);
   }
 }
-function cell(label,value){return `<div class="pdf-row"><div class="pdf-label">${esc(label)}</div><div class="pdf-value">${esc(value&&String(value).trim()?value:"-")}</div></div>`;}
-function safeFileName(value){return String(value||"leerling").replace(/[^a-z0-9_-]+/gi,"_").replace(/^_+|_+$/g,"");}
-function matchingGroups(studentKey, studentName){
-  const last=studentName.split(",")[0].trim().toLowerCase();
-  return (data.groupActions||[]).filter(g=>{
-    if((g.studentKeys||[]).includes(studentKey))return true;
-    const names=String(g.leerlingen||"").toLowerCase();
-    return names && last && names.includes(last);
-  }).filter(g=>Object.values(g).some(v=>String(v||"").trim()));
+function cell(label,value){return value!==undefined&&value!==null&&String(value).trim()?`<div class="pdf-row"><div class="pdf-label">${esc(label)}</div><div class="pdf-value">${String(value).split(/\r?\n/).map(line=>`<div style="break-inside:avoid;page-break-inside:avoid;min-height:1.55em">${esc(line)}</div>`).join("")}</div></div>`:"";}
+function safeFileName(value){return String(value||"leerling").replace(/[^a-z0-9_-]+/gi,"_").replace(/^_+|_+$/g,"")||"leerling";}
+const PDF_FASE_LABELS={lvsStatus:"Opgenomen in LVS",fase1Besluit:"Opschalen naar verhoogde zorg",zorgvraag:"Zorgvraag",zorgvraagSmartschoolStatus:"Zorgvraag ingevuld in Smartschool",zorgvraagSmartschoolDatum:"Datum zorgvraag",clbToestemming:"Toestemming ouders voor CLB",observatieStatus:"Observatie zorgcoördinator",observatieDatum:"Datum observatie",observatieAdvies:"Advies na observatie",fase2Besluit:"Uitbreiding van zorg",vvfStatus:"Vraagverhelderingsfiche",vvfDatum:"Datum vraagverhelderingsfiche",schooloverlegStatus:"Schooloverleg plaatsgevonden",schooloverlegDatum:"Datum schooloverleg",schooloverlegBespreking:"Bespreking schooloverleg",schooloverlegAdvies:"Advies schooloverleg",verslagenSmartschoolStatus:"Verslagen in Smartschool",inkluusBegeleider:"Begeleiding door Inkluus",inkluusAfspraken:"Afspraken Inkluus"};
+function matchingGroups(studentKey,studentName,source=data){
+  return (source.groupActions||[]).filter(g=>{
+    if(g.studentKeys?.length)return g.studentKeys.includes(studentKey);
+    if(g.studentNames?.length)return g.studentNames.some(n=>naamKey(n)===naamKey(studentName));
+    // Oude vrije tekst: alleen een volledige naam, nooit enkel een gedeelde achternaam.
+    return String(g.leerlingen||"").split(/[;\n]+/).some(n=>naamKey(n)===naamKey(studentName));
+  }).filter(g=>[g.groep,g.actie,g.evaluatie].some(v=>String(v||"").trim()));
 }
-async function pdf(){
+function pdfEntryRows(e){
+  const fase=e.zorgfase!==undefined&&e.zorgfase!==null&&String(e.zorgfase).trim()!==""?cell("Zorgfase",zorgfaseLabel(e.zorgfase)):"";
+  const events=(Array.isArray(e.zorgfaseHistoriek)?e.zorgfaseHistoriek:[]).filter(h=>h.naar!==undefined&&String(h.naar).trim()).map(h=>`${h.datum||""}: ${h.van!==undefined&&h.van!==""?zorgfaseLabel(h.van)+" → ":""}${zorgfaseLabel(h.naar)}`).join("\n");
+  return fase+cell("Fasehistoriek",events)+FIELD_TABS.map(([field,label])=>cell(label,e[field])).join("")+FASE_VELDEN.map(field=>cell(PDF_FASE_LABELS[field]||field,leesbareFaseWaarde(String(e[field]??"")))).join("");
+}
+function pdfGroupRows(groups){
+  return groups.map(g=>`<section class="pdf-student"><h2>Gezamenlijke klasactie</h2>${cell("Waarvoor?",g.groep)}${cell("Leerlingen",g.studentNames?.length?g.studentNames.join(", "):g.leerlingen)}${cell("Actie",g.actie)}${cell("Evaluatie",g.evaluatie)}</section>`).join("");
+}
+function pdfLeerlingInhoud(student){
+  const studentKey=key(student);
+  const maanden=[...overlegHistoriek,{maand,data}].sort((a,b)=>a.maand.localeCompare(b.maand)).map(item=>{
+    const rows=pdfEntryRows(item.data?.entries?.[studentKey]||{}),groups=pdfGroupRows(matchingGroups(studentKey,naam(student),item.data||{}));
+    return rows||groups?`<section class="pdf-student"><h2>${esc(maandLabel(item.maand))}</h2>${rows}${groups}</section>`:"";
+  }).join("");
+  const bron=zorgOverdracht?.[studentKey];
+  const overdracht=bron?pdfEntryRows(bron.waarden||{})+pdfGroupRows((bron.groepsacties||[]).filter(g=>[g.groep,g.actie,g.evaluatie].some(v=>String(v||"").trim()))):"";
+  const tm=(Array.isArray(student.testmomenten)?student.testmomenten:[]).map(t=>[t.leerjaar,t.type,t.iq?`IQ ${t.iq}`:"",t.note].filter(Boolean).join(" · ")).filter(t=>t.trim()).map(esc).join("<br>");
+  const info=(student.gok==="ja"||tm)?`<div class="pdf-info-block"><strong>Vaste zorginfo</strong>${student.gok==="ja"?cell("GOK",gokKenmerkenTekst(student)):""}${tm?`<div>Testmomenten:<br>${tm}</div>`:""}</div>`:"";
+  return info+(overdracht?`<section class="pdf-student"><h2>Overgenomen beginsituatie ${esc(bron.bronJaar)} - ${esc(bron.bronKlas)}</h2>${overdracht}</section>`:"")+maanden;
+}
+async function pdfLogo(){
+  return fetch("afbeeldingen/schoollogo.png").then(r=>{if(!r.ok)throw new Error("Logo niet beschikbaar");return r.blob();}).then(b=>new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(b);})).catch(()=>"");
+}
+async function maakLeerlingPdf(html,filename){
+  const holder=document.createElement("div");holder.style.cssText="position:absolute;left:0;top:0;width:640px;background:#fff;z-index:-1";holder.innerHTML=html;document.body.appendChild(holder);
+  try{
+    return await html2pdf().set({margin:[14,16,14,16],filename,image:{type:"jpeg",quality:.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#fff",scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:[".pdf-cover"]}}).from(holder.querySelector("#pdfWrap")).outputPdf("blob");
+  }finally{holder.remove();}
+}
+function downloadExport(blob,filename){
+  const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+let pdfExportBezig=false;
+async function exportZorgPdf(alsZip=false){
+  if(pdfExportBezig)return;
+  if(exportOverlegContext!==`${schooljaar}|${activeKlas}|${maand}`){alert("De klasgegevens zijn nog niet volledig geladen. Wacht even of open de klas opnieuw.");return;}
   collect();
-  if(activeStudentIndex<0||!leerlingen[activeStudentIndex]){alert("Klik eerst een leerling open. Dan kan je de PDF van die leerling maken.");return;}
-  const student=leerlingen[activeStudentIndex], studentKey=key(student), studentName=naam(student), e=data.entries[studentKey]||{};
-  const logo=await fetch("afbeeldingen/schoollogo.png").then(r=>r.blob()).then(b=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(b);})).catch(()=>"");
-  const groups=matchingGroups(studentKey, studentName).map(g=>`<section class="pdf-student"><h2>Gezamenlijke klasactie</h2>${cell("Waarvoor?",g.groep)}${cell("Leerlingen",g.studentNames?.length?g.studentNames.join(", "):g.leerlingen)}${cell("Actie",g.actie)}${cell("Evaluatie",g.evaluatie)}</section>`).join("");
-  const isGok=student.gok==="ja", tmTekst=testmomentenTekst(student);
-  const infoPdf=(isGok||tmTekst)?`<div class="pdf-info-block"><strong>Vaste zorginfo:</strong><br>${isGok?`GOK: ${esc(gokKenmerkenTekst(student))}<br>`:""}${tmTekst?`Testmomenten:<br>${tmTekst}`:""}</div>`:"";
-  const faseChecklist=[
-    ["Zorgvraag ingevuld in Smartschool",e.zorgvraagSmartschoolStatus],["Datum zorgvraag",e.zorgvraagSmartschoolDatum],["Toestemming ouders voor CLB",e.clbToestemming],
-    ["Schooloverleg plaatsgevonden",e.schooloverlegStatus],["Datum schooloverleg",e.schooloverlegDatum],["Vraagverhelderingsfiche",e.vvfStatus],["Datum vraagverhelderingsfiche",e.vvfDatum],["Verslagen opgeladen in Smartschool",e.verslagenSmartschoolStatus]
-  ].filter(([,waarde])=>waarde!==undefined&&waarde!==null&&String(waarde).trim()!=="").map(([label,waarde])=>cell(label,leesbareFaseWaarde(String(waarde)))).join("");
-  const html=`<div id="pdfWrap"><div class="pdf-cover"><div class="pdf-title">${logo?`<img src="${logo}">`:""}<div><h1>${esc(data.titel||"Zorgoverleg")}</h1><div class="pdf-meta">${esc(studentName)} - ${esc(activeKlas)} - ${esc(maand)} - ${esc(schooljaar)}</div></div></div></div>${infoPdf}<section class="pdf-student"><h2>${esc(studentName)} <span style="font-weight:400;color:#5c7254">(${esc(activeKlas)})</span></h2>${cell("Zorgfase",zorgfaseLabel(e.zorgfase||laatsteZorgfase(studentKey)))}${faseChecklist}${cell("Doel",e.doel)}${cell("Werkhouding",e.werkhouding)}${cell("Nederlands",e.nederlands)}${cell("Wiskunde",e.wiskunde)}${cell("WO",e.wo)}${cell("Motoriek",e.motoriek)}${cell("Frans",e.frans)}${cell("Hulpmiddelen",e.hulpmiddelen)}${cell("Bezorgdheden",e.bezorgdheden)}${cell("Samen nemen / groepje",e.groepje)}${cell("Acties",e.acties)}${cell("Evaluatie",e.evaluatie)}${cell("Observatie",e.observatie)}${cell("Ouders / CLB",e.oudersClb)}${cell("Extra notitie",e.notitie)}${cell("Vragen zoco",e.vragenZoco)}</section>${groups}</div>`;
-  const holder=document.createElement("div");holder.style.cssText="position:absolute;left:-10000px;top:0;width:640px;background:#fff";holder.innerHTML=html;document.body.appendChild(holder);
-  await html2pdf().set({margin:[14,16,14,16],filename:`Zorgoverleg_${safeFileName(studentName)}_${activeKlas}_${maand}.pdf`,image:{type:"jpeg",quality:.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#fff",scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:[".pdf-cover"]}}).from(holder.querySelector("#pdfWrap")).save();
-  holder.remove();
+  const klas=activeKlas,jaar=schooljaar;
+  const selectie=alsZip?leerlingen:[leerlingen[activeStudentIndex]].filter(Boolean);
+  if(!selectie.length){alert("Open eerst een klas en leerling.");return;}
+  // Leg de inhoud vast voordat het genereren begint, ook als de gebruiker daarna van klas wisselt.
+  const documenten=selectie.map(student=>({naam:naam(student),inhoud:pdfLeerlingInhoud(student)})).filter(item=>item.inhoud);
+  if(!documenten.length){alert("Er is nog geen ingevulde zorginformatie voor deze selectie.");return;}
+  pdfExportBezig=true;
+  const knoppen=[$("pdfBtn"),$("zipBtn")];knoppen.forEach(b=>b.disabled=true);
+  try{
+    if(typeof html2pdf!=="function")throw new Error("De PDF-bibliotheek is niet geladen. Vernieuw de pagina en probeer opnieuw.");
+    if(alsZip&&typeof JSZip!=="function")throw new Error("De ZIP-bibliotheek is niet geladen. Vernieuw de pagina en probeer opnieuw.");
+    const zip=alsZip?new JSZip():null,logo=await pdfLogo(),bestandsnamen=new Set();
+    for(let i=0;i<documenten.length;i++){
+      const item=documenten[i];$("status").textContent=`PDF ${i+1} van ${documenten.length} maken...`;
+      const basis=`Zorgoverleg_${safeFileName(item.naam)}_${safeFileName(klas)}_${safeFileName(jaar)}`;
+      let filename=`${basis}.pdf`,nummer=2;
+      while(bestandsnamen.has(filename.toLowerCase()))filename=`${basis}_${nummer++}.pdf`;
+      bestandsnamen.add(filename.toLowerCase());
+      const html=`<div id="pdfWrap"><div class="pdf-cover"><div class="pdf-title" ${logo?"":'style="grid-template-columns:1fr"'}>${logo?`<img src="${logo}">`:""}<div><h1>Zorgoverleg</h1><div class="pdf-meta">${esc(item.naam)} - ${esc(klas)} - ${esc(jaar)}<br>Alle maanden - alleen ingevulde onderdelen</div></div></div></div>${item.inhoud}</div>`;
+      const blob=await maakLeerlingPdf(html,filename);
+      if(zip)zip.file(filename,blob);else downloadExport(blob,filename);
+    }
+    if(zip)downloadExport(await zip.generateAsync({type:"blob"}),`Zorgoverleg_${safeFileName(klas)}_${safeFileName(jaar)}.zip`);
+    $("status").textContent=alsZip?`ZIP klaar: ${documenten.length} leerling-pdf’s (${selectie.length-documenten.length} zonder informatie overgeslagen).`:"PDF klaar: alle maanden opgenomen.";
+  }catch(err){console.error("Zorgexport mislukt",err);$("status").textContent="Download mislukt";alert("Download mislukt: "+err.message);}
+  finally{pdfExportBezig=false;knoppen.forEach(b=>b.disabled=false);}
 }
-Object.assign(window,{openStudent,switchField,setFicheMode,save,pdf,goToStudent,saveAndGoNext,toggleZorgGeschiedenis,wisselZorgfase,onthoudFaseVragen,faseChecklistKeuze});
+async function pdf(){await exportZorgPdf(false);}
+async function zipKlas(){await exportZorgPdf(true);}
+
+Object.assign(window,{zipKlas,openStudent,switchField,setFicheMode,save,pdf,goToStudent,saveAndGoNext,toggleZorgGeschiedenis,wisselZorgfase,onthoudFaseVragen,faseChecklistKeuze});
 onAuthStateChanged(auth,async u=>{if(!u){location.href="index.html";return;}user=u;await loadRole();$("schooljaarSelect").innerHTML=schooljaarOpties().map(j=>`<option>${esc(j)}</option>`).join("");$("schooljaarSelect").value=schooljaar;$("schooljaarSelect").onchange=refreshSchooljaar;await loadClasses();$("klasSelect").innerHTML=classes.map(k=>`<option>${esc(k)}</option>`).join("");$("maandSelect").innerHTML=schoolMonths().map(m=>`<option>${esc(m)}</option>`).join("");$("maandSelect").value=schoolMonths().find(m=>m===new Date().toISOString().slice(0,7))||schoolMonths()[0];$("klasSelect").onchange=openOverleg;$("maandSelect").onchange=openOverleg;$("titelInput").oninput=()=>zetBewaarstatus("Titel nog niet bewaard","dirty");$("saveBtn").onclick=save;$("pdfBtn").onclick=pdf;$("groupToggle").onclick=toggleGroupPanel;$("addGroupActionBtn").onclick=()=>{if(isArchiefJaar()){alert("Dit is archief. Nieuwe groepsacties maak je in het huidige schooljaar.");return;}collectGroupActions();data.groupActions.push({groep:"",studentKeys:[],studentNames:[],actie:"",evaluatie:""});$("groupPanel")?.classList.add("open");renderGroupActions();};$("logoutBtn").onclick=()=>signOut(auth).then(()=>location.href="index.html");if(classes.length)openOverleg();else $("students").innerHTML=`<div class="panel empty">Je account is nog niet gekoppeld aan een klas.</div>`;});
 </script>
 <script src="tool-wegwijzer.js"></script>
