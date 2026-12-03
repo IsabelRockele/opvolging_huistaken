@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync('zorgoverleg.html','utf8');
-const functionNames=['naam','key','naamKey','gokKenmerkenTekst','testmomentenTekst','iqTesten','iqBadges','leerlingInfoBlok','zorgfaseLabel','maandLabel','leesbareFaseWaarde','historiekVoor','laatsteWaarde','groupsForStudent','groupSummary','leerlingHeeftInvulling','eerdereNotitiesBadge','renderVolledigeFiche','statusVoorBespreking','bespreekMaandLabel','bespreekNotitieLabel','openMaandenVoorVeld'];
+const functionNames=['naam','key','naamKey','gokKenmerkenTekst','testmomentenTekst','iqTesten','iqBadges','leerlingInfoBlok','zorgfaseLabel','maandLabel','leesbareFaseWaarde','historiekVoor','laatsteWaarde','groupsForStudent','groupSummary','leerlingHeeftInvulling','eerdereNotitiesBadge','renderVolledigeFiche','statusVoorBespreking','bespreekMaandLabel','bespreekNotitieLabel','openMaandenVoorVeld','renderNotitieBlokken'];
 function extractFunction(name){
   const start=html.indexOf(`function ${name}(`);
   const next=html.indexOf('\nfunction ',start+1),close=html.indexOf('\n}',start+1);

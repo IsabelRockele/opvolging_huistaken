@@ -123,5 +123,7 @@
   blok.innerHTML = `<div class="tool-wegwijzer__rij"><div class="tool-wegwijzer__tekst"><strong>${cfg.titel}</strong><p>${cfg.kort}</p></div></div><details><summary>Stappen, bewaren en verwijderen</summary><ol>${cfg.stappen.map(s => `<li>${s}</li>`).join("")}</ol></details>`;
 
   const main = document.querySelector("main");
-  if (main) main.insertAdjacentElement("afterbegin", blok);
+  const compactSlot = document.getElementById("zorgUitleg");
+  if (compactSlot) compactSlot.appendChild(blok);
+  else if (main) main.insertAdjacentElement("afterbegin", blok);
 })();

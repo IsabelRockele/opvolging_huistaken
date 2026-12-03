@@ -25,6 +25,16 @@
     textarea{min-height:62px;resize:vertical}.toolbar{display:grid;grid-template-columns:120px 100px 140px minmax(180px,1fr) auto auto;gap:10px;align-items:end;padding-bottom:16px}
     .download-actions{display:grid;grid-template-columns:repeat(2,auto);gap:10px}.download-actions button{white-space:nowrap}
     .export-help{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+    main{margin-top:14px}.panel{padding:14px 16px;margin-bottom:12px}.toolbar{padding-bottom:0}
+    .compact-tools{display:grid;grid-template-columns:auto auto 1fr;gap:10px 22px;align-items:start;border-top:1px solid #e8e1d7;margin-top:16px;padding-top:10px;font-size:13px;color:#49683e}
+    .compact-tools>details>summary{cursor:pointer;font-weight:700}.compact-tools>details:last-child{justify-self:end}.compact-tools>details[open]{grid-column:1/-1;width:100%;justify-self:stretch}
+    .compact-tools .group-panel{padding:0;margin:0;border:0;box-shadow:none;background:transparent}.compact-tools .group-toggle{display:none}.compact-tools .group-body{display:block;margin-top:12px}
+    #zorgUitleg .export-help{margin:12px 0}#zorgUitleg .tool-wegwijzer{margin:0;padding:10px}
+    .student-tabs-wrap .student-tabs{padding:8px}.student-tabs-wrap .student-tab{min-width:170px;max-width:230px;display:block;padding:8px 10px}.student-tab .naam{display:block;font-size:14px;margin-bottom:5px}.student-tab .student-tab-info{justify-content:flex-start;font-size:11px}
+    .meeting-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff8df;border:1px solid #ebcf82;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13px}.meeting-status{flex:1;min-width:180px}.meeting-line label{display:flex;align-items:center;gap:8px;margin:0;font-weight:400}.meeting-line input{width:148px}.meeting-line button{font-size:13px;font-weight:700}
+    .zorg-details{background:#f8f5fc;border:1px solid #ded5e8;padding:10px 12px;border-radius:10px;margin-bottom:14px;font-size:13px}.zorg-details>summary{cursor:pointer;font-weight:700;color:#54436a}.zorg-details-body{padding-top:14px}
+    .mode-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.mode-line .vak-tabs{margin:0}.besproken-historiek{font-size:13px;margin:10px 0}.besproken-historiek>summary{cursor:pointer;font-weight:700;margin-bottom:8px}
+    @media(max-width:600px){.compact-tools{grid-template-columns:1fr;gap:10px}.compact-tools>details:last-child{justify-self:start}.meeting-line label{flex-wrap:wrap}.meeting-line button{width:100%}.mode-line{align-items:flex-start}}
     .leerling-card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;margin-bottom:12px}
     .leerling-head{background:#f7faf5;border:0;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;color:var(--text)}
     .leerling-card.open .leerling-head{border-bottom:1px solid var(--line)}
@@ -160,9 +170,8 @@
         <button id="zipBtn" onclick="zipKlas()">ZIP klas (pdf’s)</button>
       </div>
     </div>
-    <p class="export-help">PDF en ZIP bevatten alle ingevulde maanden van het gekozen schooljaar. Lege onderdelen worden weggelaten.</p>
-  </section>
-  <section class="panel group-panel" id="klasobservatiePanel" hidden>
+    <div class="compact-tools">
+      <details><summary>Klasobservatie</summary>  <section class="panel group-panel" id="klasobservatiePanel" hidden>
     <button type="button" class="group-toggle" id="klasobservatieToggle" aria-expanded="false" aria-controls="klasobservatieBody">
       <div><strong>Klasobservatie</strong><span>Algemene observaties over de hele klas bij dit overleg.</span></div>
       <div class="group-arrow" id="klasobservatieArrow" aria-hidden="true">+</div>
@@ -174,7 +183,8 @@
       <div class="timeline-actions"><button type="button" id="klasobservatieSave">Observatie opslaan</button></div>
     </div>
   </section>
-  <section class="panel group-panel" id="groupPanel">
+</details>
+      <details><summary>Gezamenlijke klasacties</summary>  <section class="panel group-panel" id="groupPanel">
     <button type="button" class="group-toggle" id="groupToggle">
       <div>
         <strong>Gezamenlijke acties in deze klas</strong>
@@ -188,6 +198,10 @@
         <button class="white right" id="addGroupActionBtn">Actie toevoegen</button>
       </div>
       <div id="groupActions"></div>
+    </div>
+  </section>
+</details>
+      <details id="zorgUitleg"><summary>Uitleg en downloadinfo</summary><p class="export-help">PDF en ZIP bevatten alle ingevulde maanden van het gekozen schooljaar. Lege onderdelen worden weggelaten.</p></details>
     </div>
   </section>
   <section id="students"></section>
@@ -483,7 +497,7 @@ function renderBespreking(studentKey){
   const status=statusVoorBespreking(studentKey),open=status.open;
   const datums=[...new Set(status.maanden.filter(item=>item.besproken&&item.datum).map(item=>item.datum))].sort();
   const vandaag=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Brussels'}).format(new Date());
-  return `<section class="notice" style="margin-bottom:14px"><strong>${open.length?'Nog te bespreken':'Geen openstaande bespreekpunten'}</strong><p>${open.length?`Ingevuld in ${esc(open.map(item=>bespreekMaandLabel(item.maand)).join(', '))}. Deze notities blijven op de bespreeklijst tot je ze als besproken markeert.`:datums.length?`Besproken op ${esc(datums.map(d=>d.split('-').reverse().join('/')).join(', '))}. Nieuwe aanvullingen komen opnieuw op de bespreeklijst.`:status.maanden.length?'De eerdere notities zijn al besproken.':'Er zijn nog geen notities ingevuld.'}</p>${!isArchiefJaar()&&!window.inspectieAlleenLezen?`<div class="bar"><label>Datum zorgoverleg<input id="bespreekDatum" type="date" value="${vandaag}" max="${vandaag}"></label><button id="bespreekBtn" type="button" onclick="markeerBesproken()">Besproken tijdens zorgoverleg</button></div><p class="muted">Deze knop bewaart ook je huidige aanvullingen. Bewaren alleen markeert niets als besproken.</p>`:''}</section>`;
+  return `<section class="meeting-line"><div class="meeting-status"><strong>${open.length?'Nog te bespreken':'Geen openstaande bespreekpunten'}</strong> · ${open.length?esc(open.map(item=>bespreekMaandLabel(item.maand)).join(', ')):datums.length?'Besproken op '+esc(datums.map(d=>d.split('-').reverse().join('/')).join(', ')):status.maanden.length?'Eerder besproken':'Nog geen notities'}</div>${!isArchiefJaar()&&!window.inspectieAlleenLezen?`<label>Overlegdatum<input id="bespreekDatum" type="date" value="${vandaag}" max="${vandaag}"></label><button id="bespreekBtn" type="button" title="Bewaart je aanvullingen en markeert de openstaande notities als besproken" onclick="markeerBesproken()">Besproken tijdens zorgoverleg</button>`:''}</section>`;
 }
 let besprekingBezig=false;
 async function markeerBesproken(){
@@ -509,8 +523,8 @@ async function markeerBesproken(){
 function renderStudentTabs(){
   const status=leerlingen.map((s,i)=>({s,i,studentKey:key(s),ingevuld:leerlingHeeftInvulling(key(s))}));
   const open=status.map(item=>({...item,bespreking:statusVoorBespreking(item.studentKey)})).filter(item=>item.bespreking.open.length);
-  const snelkeuze=`<div class="ingevulde-leerlingen"><strong>Nog te bespreken (${open.length}):</strong>${open.length?open.map(item=>`<button type="button" class="ingevulde-link" onclick="openStudent(${item.i})">${esc(naam(item.s))} · Ingevuld in ${esc(item.bespreking.open.map(m=>bespreekMaandLabel(m.maand)).join(', '))}</button>`).join(''):'Geen openstaande bespreekpunten.'}</div>`;
-  return `<div class="student-tabs-wrap">${snelkeuze}<div class="student-tabs">${status.map(({s,i,studentKey,ingevuld})=>{const fase=laatsteZorgfase(studentKey);return `<button type="button" class="student-tab ${i===activeStudentIndex?"active":""} ${ingevuld?"opgevolgd":""}" onclick="openStudent(${i})"><span class="naam">${ingevuld?'<span class="naam-vink" aria-label="Ingevuld">✓</span>':""}${esc(naam(s))}</span><span class="student-tab-info">${fase?`<span class="fase-badge fase-${esc(fase)}" title="${esc(zorgfaseLabel(fase))}">Fase ${esc(fase)}</span>`:""}${s.gok==="ja"?'<span class="tag">GOK</span>':""}${iqBadges(s)}${eerdereNotitiesBadge(studentKey)}</span></button>`;}).join("")}</div></div>`;
+  const snelkeuze=`<div class="ingevulde-leerlingen"><strong>Nog te bespreken (${open.length}):</strong>${open.length?open.map(item=>`<button type="button" class="ingevulde-link" onclick="openStudent(${item.i})">${esc(naam(item.s))} · ${esc(item.bespreking.open.map(m=>maandLabel(m.maand)).join(', '))}</button>`).join(''):'Geen openstaande bespreekpunten.'}</div>`;
+  return `<div class="student-tabs-wrap">${snelkeuze}<div class="student-tabs">${status.map(({s,i,studentKey,ingevuld})=>{const fase=laatsteZorgfase(studentKey);return `<button type="button" class="student-tab ${i===activeStudentIndex?"active":""} ${ingevuld?"opgevolgd":""}" onclick="openStudent(${i})"><span class="naam">${ingevuld?'<span class="naam-vink" aria-label="Ingevuld">✓</span>':""}${esc(naam(s))}</span><span class="student-tab-info">${fase?`<span class="fase-badge fase-${esc(fase)}" title="${esc(zorgfaseLabel(fase))}">Fase ${esc(fase)}</span>`:""}${s.gok==="ja"?'<span class="tag">GOK</span>':""}${iqBadges(s)}</span></button>`;}).join("")}</div></div>`;
 }
 function renderZorgfase(studentKey){
   const current=data.entries?.[studentKey]?.zorgfase;
@@ -588,16 +602,27 @@ function openMaandenVoorVeld(studentKey,field){
 }
 function renderVakTabs(){
   const studentKey=key(leerlingen[activeStudentIndex]);
-  return `<p class="muted">Oranje onderdelen bevatten notities die nog besproken moeten worden. September en oktober 2026 zijn al besproken.</p><div class="vak-tabs">${FIELD_TABS.map(([id,label])=>{const open=openMaandenVoorVeld(studentKey,id);return `<button type="button" class="vak-tab ${id===activeField?"active":""} ${open.length?'te-bespreken':''}" title="${esc(open.length?'Nog te bespreken: '+open.map(bespreekMaandLabel).join(', '):'Geen openstaande notities')}" onclick="switchField('${id}')">${esc(label)}${open.length?' · Nog te bespreken':''}</button>`;}).join("")}</div>`;
+  return `<div class="vak-tabs">${FIELD_TABS.map(([id,label])=>{const open=openMaandenVoorVeld(studentKey,id);return `<button type="button" class="vak-tab ${id===activeField?"active":""} ${open.length?'te-bespreken':''}" title="${esc(open.length?'Nog te bespreken: '+open.map(bespreekMaandLabel).join(', '):'Geen openstaande notities')}" onclick="switchField('${id}')">${esc(label)}${open.length?' •':''}</button>`;}).join("")}</div>`;
 }
 function renderFicheModeTabs(){
   return `<div class="vak-tabs"><button type="button" class="vak-tab ${!fullFicheMode?"active":""}" onclick="setFicheMode(false)">Per onderdeel</button><button type="button" class="vak-tab ${fullFicheMode?"active":""}" onclick="setFicheMode(true)">Volledige fiche</button></div>`;
 }
+function renderNotitieBlokken(studentKey,field,mode){
+  const status=statusVoorBespreking(studentKey),open=[],besproken=[];
+  historiekVoor(studentKey,field).filter(item=>item.maand<maand).forEach(item=>{
+    const maandStatus=status.maanden.find(m=>m.maand===item.maand);
+    const klaar=maandStatus?.besproken||!maandStatus?.openVelden.includes(field);
+    const label=klaar?(maandStatus?.datum?`Besproken op ${maandStatus.datum.split('-').reverse().join('/')}`:'Eerder besproken'):'Nog te bespreken';
+    const html=mode==='open'?`<article class="timeline-entry c0"><div class="timeline-entry-head"><span class="timeline-entry-date">${esc(maandLabel(item.maand))}</span><span class="timeline-entry-kind">${esc(label)}</span></div><div class="timeline-entry-body">${esc(item.value)}</div></article>`:`<div class="mini-history"><strong>${esc(maandLabel(item.maand))} · ${esc(label)}</strong>\n${esc(item.value)}</div>`;
+    (klaar?besproken:open).push(html);
+  });
+  const historiek=besproken.length?`<details class="besproken-historiek"><summary>Besproken historiek (${besproken.length})</summary>${besproken.join('')}</details>`:'';
+  return mode==='historiek'?historiek:mode==='open'?open.join(''):open.join('')+historiek;
+}
 function renderVolledigeFiche(studentKey){
   const current=data.entries?.[studentKey]||{};
   return `<div class="fiche-grid">${FIELD_TABS.map(([field,label])=>{
-    const eerdere=historiekVoor(studentKey,field).filter(item=>item.maand<maand);
-    return `<section class="fiche-field ${openMaandenVoorVeld(studentKey,field).length?'te-bespreken':''}"><h3>${esc(label)}${openMaandenVoorVeld(studentKey,field).length?' · Nog te bespreken':''}</h3><div class="fiche-field-body">${eerdere.map(item=>`<div class="mini-history"><strong>${esc(maandLabel(item.maand))} · ${esc(bespreekNotitieLabel(studentKey,item.maand))}</strong>\n${esc(item.value)}</div>`).join("")}<label>Nieuwe aanvulling · ${esc(maandLabel(maand))}<textarea data-current-field="${esc(field)}" placeholder="Nieuwe bevinding voor ${esc(label)}...">${esc(current[field]||"")}</textarea></label></div></section>`;
+    return `<section class="fiche-field ${openMaandenVoorVeld(studentKey,field).length?'te-bespreken':''}"><h3>${esc(label)}${openMaandenVoorVeld(studentKey,field).length?' · Nog te bespreken':''}</h3><div class="fiche-field-body">${renderNotitieBlokken(studentKey,field,"fiche")}<label>Nieuwe aanvulling · ${esc(maandLabel(maand))}<textarea data-current-field="${esc(field)}" placeholder="Nieuwe bevinding voor ${esc(label)}...">${esc(current[field]||"")}</textarea></label></div></section>`;
   }).join("")}</div><div class="timeline-actions"><button type="button" onclick="save()">Opslaan</button><button type="button" class="white" onclick="goToStudent(activeStudentIndex-1)" ${activeStudentIndex===0?"disabled":""}>Vorige leerling</button><button type="button" class="secondary" onclick="saveAndGoNext()">${activeStudentIndex===leerlingen.length-1?"Bewaren":"Opslaan + volgende leerling"}</button></div>`;
 }
 function render(){
@@ -608,16 +633,16 @@ function render(){
   const archiveNotice=isArchiefJaar()?`<section class="notice"><strong>Archief:</strong> <span class="muted">Je bekijkt ${esc(schooljaar)}. Dit schooljaar is beschermd tegen per ongeluk aanpassen.</span></section>`:"";
   $("students").innerHTML=`${archiveNotice}${renderStudentTabs()}<section class="zorg-content" data-student="${esc(studentKey)}">
     <div class="zorg-head"><div><h2>${esc(naam(student))}</h2><div class="muted">${esc(activeKlas)} - gekozen overleg: ${esc(maandLabel(maand))}</div></div><div class="bar"><a class="white" style="display:inline-block;padding:10px 14px;border:1px solid #c5d5bc;border-radius:9px;color:#315b2b;text-decoration:none;font-weight:700" href="handelingsplan.html?${esc(new URLSearchParams({bron:'zorgoverleg',schooljaar,klas:activeKlas,leerlingId:String(student.id||'')}).toString())}" target="_blank" rel="noopener">Handelingsplan</a><button class="white" onclick="pdf()">PDF deze leerling</button></div></div>
-    ${renderBespreking(studentKey)}${renderZorgOverdracht(studentKey)}${renderZorgfase(studentKey)}${renderFaseVragen(studentKey)}${leerlingInfoBlok(student)}${groupSummary(studentKey)}
+    ${renderBespreking(studentKey)}<details class="zorg-details"><summary>Zorginfo en voorgeschiedenis · ${esc(zorgfaseLabel(laatsteZorgfase(studentKey)))}${student.gok==="ja"?" · GOK":""}${iqTesten(student).length?" · IQ-test":""}</summary><div class="zorg-details-body">${renderZorgOverdracht(studentKey)}${renderZorgfase(studentKey)}${renderFaseVragen(studentKey)}${leerlingInfoBlok(student)}${groupSummary(studentKey)}
     <div class="history-panel" id="zorgHistoryPanel"><button type="button" class="history-toggle" onclick="toggleZorgGeschiedenis()"><strong>Vorige schooljaren van deze leerling</strong><span id="zorgHistoryPijl">Tonen</span></button><div class="history-body" id="zorgHistoryBody"><div class="muted">Klik om de vorige schooljaren te laden.</div></div></div>
-    ${renderFicheModeTabs()}${fullFicheMode?renderVolledigeFiche(studentKey):`${renderVakTabs()}<div class="timeline-grid">
+    </div></details><div class="mode-line">${renderFicheModeTabs()}<span class="muted">Oranje = nog te bespreken</span></div>${fullFicheMode?renderVolledigeFiche(studentKey):`${renderVakTabs()}<div class="timeline-grid">
       <aside class="side-card">
-        <h3>Snelle stand</h3>
-        <p><strong>Onderdeel:</strong> ${esc(fieldLabel(activeField))}</p>
-        <p><strong>Laatste vorige notitie:</strong><br>${last?esc(last):'<span class="muted">Nog niets genoteerd.</span>'}</p>
+        <h3>${esc(fieldLabel(activeField))}</h3>
+        <p><strong>Nog te bespreken:</strong><br>${openMaandenVoorVeld(studentKey,activeField).length?esc(openMaandenVoorVeld(studentKey,activeField).map(bespreekMaandLabel).join(", ")):"Geen openstaande notities"}</p>
+        <p class="muted">Eerdere notities blijven bewaard. Vul hieronder aan voor ${esc(maandLabel(maand))}.</p>${renderNotitieBlokken(studentKey,activeField,"historiek")}
       </aside>
       <div class="timeline">
-        ${entries.length?entries.map((item,i)=>`<article class="timeline-entry c${i%4}"><div class="timeline-entry-head"><span class="timeline-entry-date">${esc(maandLabel(item.maand))}</span><span class="timeline-entry-kind">${esc(bespreekNotitieLabel(studentKey,item.maand))}</span></div><div class="timeline-entry-body">${esc(item.value)}</div></article>`).join(""):`<div class="notice">Nog geen vorige notities voor ${esc(fieldLabel(activeField))}.</div>`}
+        ${renderNotitieBlokken(studentKey,activeField,"open")}
         <div class="new-entry">
           <h3>Nieuwe bevinding – ${esc(fieldLabel(activeField))} – ${esc(maandLabel(maand))}</h3>
           <textarea data-current-field="${esc(activeField)}" aria-label="Nieuwe bevinding voor ${esc(fieldLabel(activeField))}" placeholder="Typ hier wat nieuw is of bijgestuurd werd voor ${esc(fieldLabel(activeField))}...">${esc(current)}</textarea>
@@ -644,7 +669,7 @@ function collectCurrent(){
   data.entries={...(data.entries||{})};
   data.entries[studentKey]={...(data.entries[studentKey]||{})};
   const zorgfase=document.querySelector("[data-zorgfase]");
-  if(zorgfase)data.entries[studentKey].zorgfase=zorgfase.value||"";
+  if(zorgfase&&(Object.prototype.hasOwnProperty.call(data.entries[studentKey],"zorgfase")||zorgfase.value!==laatsteZorgfase(studentKey)))data.entries[studentKey].zorgfase=zorgfase.value||"";
   document.querySelectorAll("[data-fase-field]").forEach(el=>{data.entries[studentKey][el.dataset.faseField]=el.value||"";});
   areas.forEach(area=>{data.entries[studentKey][area.dataset.currentField]=area.value||"";});
 }
@@ -835,7 +860,7 @@ async function zipKlas(){await exportZorgPdf(true);}
 Object.assign(window,{markeerBesproken,zipKlas,openStudent,switchField,setFicheMode,save,pdf,goToStudent,saveAndGoNext,toggleZorgGeschiedenis,wisselZorgfase,onthoudFaseVragen,faseChecklistKeuze});
 onAuthStateChanged(auth,async u=>{if(!u){location.href="index.html";return;}user=u;await loadRole();$("schooljaarSelect").innerHTML=schooljaarOpties().map(j=>`<option>${esc(j)}</option>`).join("");$("schooljaarSelect").value=schooljaar;$("schooljaarSelect").onchange=refreshSchooljaar;await loadClasses();$("klasSelect").innerHTML=classes.map(k=>`<option>${esc(k)}</option>`).join("");$("maandSelect").innerHTML=schoolMonths().map(m=>`<option>${esc(m)}</option>`).join("");$("maandSelect").value=schoolMonths().find(m=>m===new Date().toISOString().slice(0,7))||schoolMonths()[0];$("klasSelect").onchange=openOverleg;$("maandSelect").onchange=openOverleg;$("titelInput").oninput=()=>zetBewaarstatus("Titel nog niet bewaard","dirty");$("saveBtn").onclick=save;$("pdfBtn").onclick=pdf;$("groupToggle").onclick=toggleGroupPanel;$("addGroupActionBtn").onclick=()=>{if(isArchiefJaar()){alert("Dit is archief. Nieuwe groepsacties maak je in het huidige schooljaar.");return;}collectGroupActions();data.groupActions.push({groep:"",studentKeys:[],studentNames:[],actie:"",evaluatie:""});$("groupPanel")?.classList.add("open");renderGroupActions();};$("logoutBtn").onclick=()=>signOut(auth).then(()=>location.href="index.html");if(classes.length)openOverleg();else $("students").innerHTML=`<div class="panel empty">Je account is nog niet gekoppeld aan een klas.</div>`;});
 </script>
-<script src="tool-wegwijzer.js"></script>
+<script src="tool-wegwijzer.js?v=20261203-compact"></script>
 <script type="module" src="secretariaat-meldingenbalk.js?v=20260824-1"></script>
 </body>
 </html>
