@@ -366,13 +366,14 @@ function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestelling
   const hulpbalk = document.getElementById('portaalHulpbalk');
   const checklist = document.getElementById('eersteKeerChecklist');
   const magGebruikershulp = isSchoolBreed || isSecretariaat || heeftKlasbeheer;
+  const checklistSleutel = 'lindeEersteChecklist_' + (auth.currentUser?.uid || 'onbekend');
+  const hulpVerborgen = localStorage.getItem(checklistSleutel) === 'klaar';
   let toonChecklist = false;
   if (checklist) {
-    const sleutel = 'lindeEersteChecklist_' + (auth.currentUser?.uid || 'onbekend');
-    toonChecklist = heeftKlasbeheer && !isSchoolBreed && !isSecretariaat && localStorage.getItem(sleutel) !== 'klaar';
+    toonChecklist = heeftKlasbeheer && !isSchoolBreed && !isSecretariaat && !hulpVerborgen;
     checklist.style.display = toonChecklist ? 'flex' : 'none';
   }
-  if (hulpbalk) hulpbalk.style.display = magGebruikershulp && !toonChecklist ? 'flex' : 'none';
+  if (hulpbalk) hulpbalk.style.display = magGebruikershulp && !toonChecklist && !hulpVerborgen ? 'flex' : 'none';
 
   // Afwezigheidsattesten horen alleen bij klasleerkrachten en zorgrollen.
   const organisatieGrid = document.getElementById('organisatiePortaalGrid');
@@ -488,7 +489,7 @@ window.sluitEersteKeerChecklist = function () {
   const box = document.getElementById('eersteKeerChecklist');
   if (box) box.style.display = 'none';
   const hulpbalk = document.getElementById('portaalHulpbalk');
-  if (hulpbalk) hulpbalk.style.display = 'flex';
+  if (hulpbalk) hulpbalk.style.display = 'none';
 };
 window.maakProbleemtekst = function () {
   const watDoen = document.getElementById('hulpWatDoen')?.value.trim() || '(niet ingevuld)';
