@@ -214,7 +214,7 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc as firestoreSetDoc, collection, getDocs, query, where, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { probeerVeiligheidskopie } from "./firebase-veiligheid.js";
-import { bespreekStatus, registreerBespreking, legEerdereBesprekingenVast, laatsteBespreking, zetBesprekingTerug } from "./zorgoverleg-bespreking.mjs?v=20261203-terugzetten";
+import { bespreekStatus, registreerBespreking, legEerdereBesprekingenVast, laatsteBespreking, zetBesprekingTerug } from "./zorgoverleg-bespreking.mjs?v=20261210-overlegdatum";
 const firebaseConfig={apiKey:"AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",authDomain:"huiswerkapp-a311e.firebaseapp.com",projectId:"huiswerkapp-a311e",storageBucket:"huiswerkapp-a311e.appspot.com",messagingSenderId:"797169941164",appId:"1:797169941164:web:511d9618079f1378d0fd09"};
 const app=getApps().length?getApp():initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const DEFAULT_CLASSES=["K1","K2","K3","1A","2A","3A","4A","5A","6A"], $=id=>document.getElementById(id);
@@ -493,11 +493,23 @@ function bespreekNotitieLabel(studentKey,month){
   const item=statusVoorBespreking(studentKey).maanden.find(item=>item.maand===month);
   return item?.besproken?(item.datum?`Besproken op ${item.datum.split('-').reverse().join('/')}`:'Eerder besproken'):'Nog te bespreken';
 }
+function bespreekOverzicht(status){
+  const groepen=new Map();
+  for(const item of status.maanden){
+    if(!item.datum)continue;
+    if(!groepen.has(item.datum))groepen.set(item.datum,[]);
+    groepen.get(item.datum).push(item);
+  }
+  return [...groepen].sort(([a],[b])=>a.localeCompare(b)).map(([datum,items])=>{
+    const maanden=items.map(item=>bespreekMaandLabel(item.maand)).join(', ');
+    const aangevuld=items.filter(item=>!item.besproken).map(item=>bespreekMaandLabel(item.maand));
+    return `<div><strong>Besproken op ${esc(datum.split('-').reverse().join('/'))}</strong> — notities uit ${esc(maanden)}${aangevuld.length?`<br>Na deze bespreking gewijzigd; nog te bespreken: ${esc(aangevuld.join(', '))}.`:''}</div>`;
+  }).join('');
+}
 function renderBespreking(studentKey){
   const status=statusVoorBespreking(studentKey),open=status.open;
-  const datums=[...new Set(status.maanden.filter(item=>item.besproken&&item.datum).map(item=>item.datum))].sort();
   const vandaag=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Brussels'}).format(new Date());
-  return `<section class="meeting-line"><div class="meeting-status"><strong>${open.length?'Nog te bespreken':'Geen openstaande bespreekpunten'}</strong> · ${open.length?esc(open.map(item=>bespreekMaandLabel(item.maand)).join(', ')):datums.length?'Besproken op '+esc(datums.map(d=>d.split('-').reverse().join('/')).join(', ')):status.maanden.length?'Eerder besproken':'Nog geen notities'}</div>${!isArchiefJaar()&&!window.inspectieAlleenLezen?`<label>Overlegdatum<input id="bespreekDatum" type="date" value="${vandaag}" max="${vandaag}"></label><button id="bespreekBtn" type="button" title="Bewaart je aanvullingen en markeert de openstaande notities als besproken" onclick="markeerBesproken()">Besproken tijdens zorgoverleg</button>${laatsteBespreking(status).length?'<button id="terugBespreekBtn" class="white" type="button" title="Zet de laatst gemarkeerde bespreking terug; oudere besproken maanden blijven behouden" onclick="zetKindTerug()">Terugzetten naar nog te bespreken</button>':''}`:''}</section>`;
+  return `<section class="meeting-line"><div class="meeting-status"><strong>${open.length?'Nog te bespreken':'Geen openstaande bespreekpunten'}</strong>${open.length?' · '+esc(open.map(item=>bespreekMaandLabel(item.maand)).join(', ')):!status.maanden.length?' · Nog geen notities':''}${bespreekOverzicht(status)}<div class="muted">De maand hoort bij de notities. De overlegdatum geeft aan wanneer ze samen besproken zijn. Bevindingen en afspraken kunnen in ‘Extra notitie’ bij de gekozen maand.</div></div>${!isArchiefJaar()&&!window.inspectieAlleenLezen?`<label>Overlegdatum<input id="bespreekDatum" type="date" value="${vandaag}" max="${vandaag}"></label><button id="bespreekBtn" type="button" title="Bewaart je aanvullingen en markeert de openstaande notities als besproken" onclick="markeerBesproken()">Besproken tijdens zorgoverleg</button>${laatsteBespreking(status).length?'<button id="terugBespreekBtn" class="white" type="button" title="Zet de laatst gemarkeerde bespreking terug; oudere besproken maanden blijven behouden" onclick="zetKindTerug()">Terugzetten naar nog te bespreken</button>':''}`:''}</section>`;
 }
 let besprekingBezig=false;
 async function zetKindTerug(){
@@ -636,7 +648,8 @@ function renderNotitieBlokken(studentKey,field,mode){
     (klaar?besproken:open).push(html);
   });
   const historiek=besproken.length?`<details class="besproken-historiek"><summary>Besproken historiek (${besproken.length})</summary>${besproken.join('')}</details>`:'';
-  return mode==='historiek'?historiek:mode==='open'?open.join(''):open.join('')+historiek;
+  const uitleg=(open.length||besproken.length)?'<p class="muted">Eerdere tekst verbeteren? Bewaar eerst je aanvullingen en kies bovenaan de maand van die tekst. Daar kan je de notitie aanpassen en opslaan.</p>':'';
+  return mode==='historiek'?historiek+uitleg:mode==='open'?open.join(''):open.join('')+historiek+uitleg;
 }
 function renderVolledigeFiche(studentKey){
   const current=data.entries?.[studentKey]||{};
@@ -819,15 +832,21 @@ function pdfGroupRows(groups){
 }
 function pdfLeerlingInhoud(student){
   const studentKey=key(student);
+  const alleMaanden=[...overlegHistoriek,{maand,data}];
+  const status=bespreekStatus(studentKey,alleMaanden,'9999-12',[...FIELD_TABS.map(([field])=>field),...FASE_VELDEN]);
+  const overzicht=bespreekOverzicht(status);
   const maanden=[...overlegHistoriek,{maand,data}].sort((a,b)=>a.maand.localeCompare(b.maand)).map(item=>{
     const rows=pdfEntryRows(item.data?.entries?.[studentKey]||{}),groups=pdfGroupRows(matchingGroups(studentKey,naam(student),item.data||{}));
-    return rows||groups?`<section class="pdf-student"><h2>${esc(maandLabel(item.maand))}</h2>${rows}${groups}</section>`:"";
+    const bespreking=status.maanden.find(m=>m.maand===item.maand);
+    const label=bespreking?.besproken?(bespreking.datum?'Besproken op '+bespreking.datum.split('-').reverse().join('/'):'Eerder besproken'):bespreking?.datum?'Gewijzigd sinds bespreking op '+bespreking.datum.split('-').reverse().join('/')+' · Nog te bespreken':'Nog te bespreken';
+    return rows||groups?`<section class="pdf-student"><h2>Notities ${esc(maandLabel(item.maand))}<br><span style="font-size:12px;font-weight:normal">${esc(label)}</span></h2>${rows}${groups}</section>`:"";
   }).join("");
   const bron=zorgOverdracht?.[studentKey];
   const overdracht=bron?pdfEntryRows(bron.waarden||{})+pdfGroupRows((bron.groepsacties||[]).filter(g=>[g.groep,g.actie,g.evaluatie].some(v=>String(v||"").trim()))):"";
   const tm=(Array.isArray(student.testmomenten)?student.testmomenten:[]).map(t=>[t.leerjaar,t.type,t.iq?`IQ ${t.iq}`:"",t.note].filter(Boolean).join(" · ")).filter(t=>t.trim()).map(esc).join("<br>");
   const info=(student.gok==="ja"||tm)?`<div class="pdf-info-block"><strong>Vaste zorginfo</strong>${student.gok==="ja"?cell("GOK",gokKenmerkenTekst(student)):""}${tm?`<div>Testmomenten:<br>${tm}</div>`:""}</div>`:"";
-  return info+(overdracht?`<section class="pdf-student"><h2>Overgenomen beginsituatie ${esc(bron.bronJaar)} - ${esc(bron.bronKlas)}</h2>${overdracht}</section>`:"")+maanden;
+  const bespreekInfo=overzicht?`<div class="pdf-info-block"><strong>Bespreekoverzicht</strong>${overzicht}<div>De notities staan hieronder bij hun oorspronkelijke maand. Extra notitie bevat eventuele bevindingen en afspraken.</div></div>`:'';
+  return info+bespreekInfo+(overdracht?`<section class="pdf-student"><h2>Overgenomen beginsituatie ${esc(bron.bronJaar)} - ${esc(bron.bronKlas)}</h2>${overdracht}</section>`:"")+maanden;
 }
 async function pdfLogo(){
   return fetch("afbeeldingen/schoollogo.png").then(r=>{if(!r.ok)throw new Error("Logo niet beschikbaar");return r.blob();}).then(b=>new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(b);})).catch(()=>"");

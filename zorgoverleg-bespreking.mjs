@@ -10,7 +10,8 @@ export function bespreekInhoud(studentKey, source, fields) {
 export function bespreekStatus(studentKey, months, selectedMonth, fields) {
   const relevant=months.filter(m=>m.maand<=selectedMonth).sort((a,b)=>a.maand.localeCompare(b.maand));
   const besproken={};
-  for(const item of relevant){
+  // Een bespreking kan later geregistreerd zijn dan de maand van de notities.
+  for(const item of months){
     for(const [month,record] of Object.entries(item.data?.besprekingen?.[studentKey]||{})){
       if(!besproken[month]||String(record.vastgelegdOp)>String(besproken[month].vastgelegdOp))besproken[month]=record;
     }

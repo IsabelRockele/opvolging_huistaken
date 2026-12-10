@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync('zorgoverleg.html','utf8');
-const functionNames=['naam','key','naamKey','gokKenmerkenTekst','testmomentenTekst','iqTesten','iqBadges','leerlingInfoBlok','zorgfaseLabel','maandLabel','leesbareFaseWaarde','historiekVoor','laatsteWaarde','groupsForStudent','groupSummary','leerlingHeeftInvulling','eerdereNotitiesBadge','renderVolledigeFiche','statusVoorBespreking','bespreekMaandLabel','bespreekNotitieLabel','openMaandenVoorVeld','renderNotitieBlokken'];
+const functionNames=['naam','key','naamKey','gokKenmerkenTekst','testmomentenTekst','iqTesten','iqBadges','leerlingInfoBlok','zorgfaseLabel','maandLabel','leesbareFaseWaarde','historiekVoor','laatsteWaarde','groupsForStudent','groupSummary','leerlingHeeftInvulling','eerdereNotitiesBadge','renderVolledigeFiche','statusVoorBespreking','bespreekMaandLabel','bespreekNotitieLabel','bespreekOverzicht','openMaandenVoorVeld','renderNotitieBlokken'];
 function extractFunction(name){
   const start=html.indexOf(`function ${name}(`);
   const next=html.indexOf('\nfunction ',start+1),close=html.indexOf('\n}',start+1);
@@ -56,6 +56,24 @@ vm.runInContext(`zorgOverdracht.c={bronJaar:'2025-2026',bronKlas:'1A',waarden:{d
 assert(vm.runInContext('pdfLeerlingInhoud(leerlingen[2])',context).includes('Oud doel'));
 vm.runInContext('zorgOverdracht={}',context);
 const files=[],downloads=[];
+// November preparation and December additions share the real meeting date.
+const meetingContext=vm.createContext({console});
+vm.runInContext(fixture+source+`;maand='2026-12';data={entries:{a:{notitie:'Zoco: samen lezen afgesproken'}}};overlegHistoriek=[{maand:'2026-11',data:{entries:{a:{nederlands:'Voorbereiding november'}}}}];data.besprekingen={a:registreerBespreking({},statusVoorBespreking('a'),'2026-12-14','2026-12-14T10:00:00Z')};`,meetingContext);
+const meetingPdf=vm.runInContext('pdfLeerlingInhoud(leerlingen[0])',meetingContext);
+assert(meetingPdf.includes('Besproken op 14/12/2026</strong> — notities uit november 2026, december 2026'));
+assert(meetingPdf.includes('Voorbereiding november')&&meetingPdf.includes('Zoco: samen lezen afgesproken'));
+assert(meetingPdf.includes('Extra notitie'));
+assert(!meetingPdf.includes('Nog te bespreken'));
+vm.runInContext(`data.entries.a.notitie+=' Nieuwe aanvulling';`,meetingContext);
+const updatedPdf=vm.runInContext('pdfLeerlingInhoud(leerlingen[0])',meetingContext);
+assert(updatedPdf.includes('Na deze bespreking gewijzigd; nog te bespreken: december 2026'));
+assert(updatedPdf.includes('Gewijzigd sinds bespreking op 14/12/2026'));
+// No December notes: the November discussion still appears with its December date.
+vm.runInContext(`data={entries:{}};data.besprekingen={a:registreerBespreking({},statusVoorBespreking('a'),'2026-12-14','2026-12-14T10:00:00Z')};`,meetingContext);
+const novemberOnlyPdf=vm.runInContext('pdfLeerlingInhoud(leerlingen[0])',meetingContext);
+assert(novemberOnlyPdf.includes('Besproken op 14/12/2026</strong> — notities uit november 2026'));
+assert(!novemberOnlyPdf.includes('Notities dec 2026'));
+assert(!novemberOnlyPdf.includes('Nog te bespreken'));
 context.JSZip=class{file(name,blob){files.push({name,blob});}async generateAsync(){return 'zip';}};
 context.capture=(blob,name)=>downloads.push({blob,name});
 vm.runInContext(`pdfLogo=async()=>'';maakLeerlingPdf=async(html)=>html;downloadExport=capture;`,context);

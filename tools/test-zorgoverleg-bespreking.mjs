@@ -13,6 +13,9 @@ assert.deepEqual(status().open[0].openVelden,['nederlands']);
 assert.deepEqual(status().open[1].openVelden,['wiskunde']);
 months[3].data.besprekingen={a:registreerBespreking({},status(),'2026-12-03','2026-12-03T10:00:00Z')};
 assert.equal(status().open.length,0);
+// Opening November must still see the discussion recorded in December.
+assert.equal(bespreekStatus('a',months,'2026-11',fields).open.length,0);
+assert.equal(bespreekStatus('a',months,'2026-11',fields).maanden.find(m=>m.maand==='2026-11').datum,'2026-12-03');
 const reload=JSON.parse(JSON.stringify(months));
 assert.equal(bespreekStatus('a',reload,'2026-12',fields).open.length,0);
 assert.equal(bespreekStatus('b',months,'2026-12',fields).open.length,1);

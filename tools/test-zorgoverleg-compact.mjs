@@ -123,6 +123,17 @@ try{
  await page.waitForFunction(()=>document.querySelector('.meeting-status').textContent.includes('Geen openstaande'));
  await page.setViewportSize({width:390,height:900});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert((await page.locator('.meeting-status').innerText()).includes('notities uit november 2026, december 2026'));
+ await page.screenshot({path:'tmp/zorg-export/bespreekoverzicht-mobiel.png',fullPage:true});
+ await page.locator('#maandSelect').selectOption('2026-11');
+ await page.waitForFunction(()=>document.querySelector('.zorg-head')?.textContent.includes('nov 2026'));
+ assert((await page.locator('.meeting-status').innerText()).includes('Geen openstaande'));
+ await page.getByRole('button',{name:'Nederlands',exact:false}).first().click();
+ await page.locator('[data-current-field=nederlands]').fill('Leest korte woorden steeds vlotter. Typfout verbeterd.');
+ await page.locator('#saveBtn').click();
+ await page.waitForFunction(()=>__db['zorgoverleggen/2026-2027/klassen/1A/maanden/2026-11']?.entries?.kind?.nederlands.endsWith('Typfout verbeterd.'));
+ assert((await page.locator('.meeting-status').innerText()).includes('Na deze bespreking gewijzigd'));
+ assert.equal(await page.evaluate(()=>__db['zorgoverleggen/2026-2027/klassen/1A/maanden/2026-12'].entries.kind.nederlands),'Nieuwe decembernotitie');
  assert.deepEqual(errors,[]);
  console.log('OK: echte pagina, compacte blokken, ingeklapte historie, klasobservatie bewaren, kindnotitie bewaren, besproken markeren, mobiel zonder overloop.');
 }finally{await browser.close();server.close();}
