@@ -970,8 +970,7 @@ function getLeerlingenVoorOc(oc) {
     return (achternaam+voornaam).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/gi,'').toLocaleLowerCase('nl');
   };
   const alfabetisch=(a,b)=>sleutel(a).localeCompare(sleutel(b),'nl');
-  if(oc.type==='verplicht')return lijst.sort(alfabetisch);
-  // Bij uitnodigingen eerst op tijd, vervolgens op achternaam.
+  // Voor elk oudercontact eerst op tijd; zonder uur alfabetisch op achternaam.
   const metUur = lijst.filter(l => gesprekken[l.id]?.tijd).sort((a,b) => (gesprekken[a.id].tijd).localeCompare(gesprekken[b.id].tijd)||alfabetisch(a,b));
   const zonderUur = lijst.filter(l => !gesprekken[l.id]?.tijd).sort(alfabetisch);
   return [...metUur, ...zonderUur];

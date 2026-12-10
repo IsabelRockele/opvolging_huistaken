@@ -23,11 +23,15 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  assert.equal(ctx.ocLeerlingenOpDatum('2026-10-01').length,0);
  ctx.state.leerlingen=[];ctx.voegCentraleOcLeerlingenToe();assert.equal(ctx.state.leerlingen[0].naam,'Eray Orhan');
  assert.match(ocHtml,/state.oudercontacten = Array.isArray\(data.oudercontacten\)[^;]+;\s+voegCentraleOcLeerlingenToe\(\);/);
- // Required meetings sort by surname even when times have been entered.
+ // Both meeting types sort by appointment time, with untimed children by surname.
  o.state.leerlingen=[{id:'z',naam:'Anna Zaman',achternaam:'Zaman',voornaam:'Anna'},{id:'v',naam:'Zoe Van Doorslaer',achternaam:'Van Doorslaer',voornaam:'Zoe'},{id:'a',naam:'Zoe Ahmed',achternaam:'Ahmed',voornaam:'Zoe'}];
  o.ocLeerlingenOpDatum=()=>o.state.leerlingen;
  const meeting={type:'verplicht',gesprekken:{z:{tijd:'15:00'},a:{tijd:'17:00'}}};
+ assert.equal(o.getLeerlingenVoorOc(meeting).map(l=>l.id).join(','),'z,a,v');
+ meeting.gesprekken={};
  assert.equal(o.getLeerlingenVoorOc(meeting).map(l=>l.id).join(','),'a,v,z');
+ meeting.gesprekken={z:{tijd:'15:00'},a:{tijd:'15:00'}};
+ assert.equal(o.getLeerlingenVoorOc(meeting).map(l=>l.id).join(','),'a,z,v');
  meeting.type='uitnodiging';meeting.uitgenodigden=['z','v','a'];meeting.gesprekken={};
  assert.equal(o.getLeerlingenVoorOc(meeting).map(l=>l.id).join(','),'a,v,z');
  meeting.gesprekken={z:{tijd:'15:00'},a:{tijd:'17:00'}};
