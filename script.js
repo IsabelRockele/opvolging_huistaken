@@ -424,25 +424,23 @@ function toonBeheerderRolwissel(user) {
   const rollen = [
     { id: 'beheerder',     label: '🛠 Beheerder' },
     { id: 'klasleerkracht', label: '👩‍🏫 Klasleerkracht' },
+    { id: 'directie', label: 'Directie' },
+    { id: 'zorgcoordinator', label: 'Zorgcoördinator' },
     { id: 'zorgleerkracht', label: '💛 Zorgleerkracht' },
     { id: 'secretariaat',   label: '📋 Secretariaat' },
     { id: 'inspectie', label: '📖 Inspectie (alleen lezen)' },
   ];
 
-  const paneel = document.createElement('div');
+  const paneel = document.createElement('details');
   paneel.id = 'beheerder-rolwissel';
-  paneel.style.cssText = [
-    'position:fixed', 'bottom:16px', 'right:16px', 'z-index:9999',
-    'background:#1e293b', 'color:#f1f5f9', 'border-radius:12px',
-    'padding:12px 16px', 'font-family:sans-serif', 'font-size:13px',
-    'box-shadow:0 4px 20px rgba(0,0,0,0.4)', 'display:flex',
-    'flex-direction:column', 'gap:8px', 'min-width:200px'
-  ].join(';');
-
-  const titel = document.createElement('div');
-  titel.textContent = 'Rol simuleren';
-  titel.style.cssText = 'font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:#94a3b8;';
-  paneel.appendChild(titel);
+  const knop = document.createElement('summary');
+  knop.textContent = 'Rol aanpassen · '+rollen.find(r=>r.id===huidigeSimulatie).label;
+  const menu = document.createElement('div');
+  paneel.append(knop,menu);
+  paneel.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){paneel.open=false;knop.focus();}
+  });
+  document.addEventListener('click',e=>{if(!paneel.contains(e.target)) paneel.open=false;});
 
   rollen.forEach(({ id, label }) => {
     const knop = document.createElement('button');
@@ -460,16 +458,16 @@ function toonBeheerderRolwissel(user) {
       sessionStorage.setItem('lindeGekozenRol_' + user.uid, id);
       location.reload();
     };
-    paneel.appendChild(knop);
+    menu.appendChild(knop);
   });
 
   const hulpKnop = document.createElement('button');
   hulpKnop.textContent = '❓ Beheerdershulp';
   hulpKnop.style.cssText = 'border:1px solid #64748b;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;text-align:left;background:#f8fafc;color:#1e293b;font-weight:700;margin-top:3px;';
   hulpKnop.onclick = () => window.openBeheerderHulp();
-  paneel.appendChild(hulpKnop);
+  menu.appendChild(hulpKnop);
 
-  document.body.appendChild(paneel);
+  document.querySelector('.banner-account-tekst')?.append(paneel);
 }
 
 window.openBeheerderHulp = function () {
@@ -619,14 +617,14 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
       const inspectieSleutel='lindeSimuleerRol_'+user.uid;
       const gekozenSleutel='lindeGekozenRol_'+user.uid;
       const netGekozenRol=sessionStorage.getItem(gekozenSleutel);
-      sessionStorage.removeItem(gekozenSleutel);
-      // Een simulatie geldt na een bewuste rolklik. Opnieuw openen begint als beheerder.
-      localStorage.setItem(inspectieSleutel, netGekozenRol || 'beheerder');
+      localStorage.setItem(inspectieSleutel, netGekozenRol || 'klasleerkracht');
       if(new URLSearchParams(location.search).get('beheerder')==='1'){
-        localStorage.setItem(inspectieSleutel,'beheerder');history.replaceState(null,'','index.html');
+        sessionStorage.setItem(gekozenSleutel,'beheerder');localStorage.setItem(inspectieSleutel,'beheerder');history.replaceState(null,'','index.html');
       }
       if(localStorage.getItem(inspectieSleutel)==='inspectie'){
         pasKnoppenToe(huistakenKnop,overgangKnop,schoolbeheerKnop,bestellingenKnop,oudercontactKnop,schoolKnop,groeigroepenKnop,zorgoverlegKnop,huiswerkklasKnop,klasafsprakenKnop,false,false,false,'inspectie');
+        document.body.classList.add('beheerder-account');
+        toonBeheerderRolwissel(user);
         toonPortaalLaden(false);return;
       }
       document.body.classList.add('beheerder-account');
@@ -639,6 +637,7 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
       toonBeheerderRolwissel(user);
       const simuleerSleutel = 'lindeSimuleerRol_' + user.uid;
       const gesimuleerdRol = localStorage.getItem(simuleerSleutel) || 'beheerder';
+      if(kleuterKnop) kleuterKnop.href='kleuterrapporten.html?rol='+encodeURIComponent(gesimuleerdRol);
       const puntenboekKnop = document.getElementById('puntenboekKeuzeKnop');
       if (puntenboekKnop) {
         puntenboekKnop.style.display = gesimuleerdRol === 'beheerder' ? '' : 'none';
@@ -770,6 +769,11 @@ if ('serviceWorker' in navigator) {
 }
 
 window.uitloggenVanIndex = function () {
+  if(auth.currentUser) {
+    sessionStorage.removeItem('lindeGekozenRol_'+auth.currentUser.uid);
+    localStorage.removeItem('lindeSimuleerRol_'+auth.currentUser.uid);
+  }
+  document.getElementById('beheerder-rolwissel')?.remove();
   document.body.classList.remove('beheerder-account');
   clearInterval(meldingenControleTimer);
   zetAppMeldingenBadge(0);

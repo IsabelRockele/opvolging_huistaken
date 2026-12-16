@@ -1,9 +1,48 @@
-import {regels} from './rapport.mjs';
+import {stukken} from './babbelbox.mjs';
+
+function verdeel(tekst,meet) {
+  const lijnen=[];
+  let lijn=[],breed=0,woord=[],lengte=0;
+  function einde(){
+    const maat=lijn.length?Math.max(...lijn.map(s=>s.maat)):35;
+    lijnen.push({lijn,maat,h:Math.ceil(maat*1.4)});
+    lijn=[];breed=0;
+  }
+  function voeg(s){
+    if(breed+s.w>1260 && lijn.length) einde();
+    lijn.push(s);breed+=s.w;
+  }
+  function plaats(){
+    if(breed+lengte>1260 && lijn.length) einde();
+    for(const s of woord) {
+      if(s.w<=1260) voeg(s);
+      else for(const t of s.t) voeg({...s,t,w:meet(t,s.stijl,s.maat)});
+    }
+    woord=[];lengte=0;
+  }
+  for(const [inhoud,stijl,pt] of stukken(tekst)) {
+    const maat=pt*1500/595.28;
+    for(const t of inhoud.replaceAll('\r','').replaceAll('\t','    ').match(/\n| |[^ \n]+/gu)||[]) {
+      if(t==='\n'){plaats();einde();continue;}
+      const w=meet(t,stijl,maat);
+      if(t===' '){plaats();if(breed+w<=1260) voeg({t,stijl,maat,w});continue;}
+      woord.push({t,stijl,maat,w});lengte+=w;
+    }
+  }
+  plaats();einde();
+  const paginas=[{hoogte:0,regels:[]}];
+  for(const regel of lijnen) {
+    if(paginas.at(-1).hoogte+regel.h>1500) paginas.push({hoogte:0,regels:[]});
+    paginas.at(-1).regels.push(regel);
+    paginas.at(-1).hoogte+=regel.h;
+  }
+  return paginas;
+}
 
 export async function maakPdf(model,jaar,kinderen,extra,alleenKaft) {
   const {PDFDocument,StandardFonts,rgb} = window.PDFLib;
   const pdf = await PDFDocument.create();
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const fonts=await Promise.all(['Helvetica','HelveticaBold','HelveticaOblique','HelveticaBoldOblique'].map(f=>pdf.embedFont(StandardFonts[f])));
   const wit = rgb(1,1,1);
   const k = Number(model.groep[1]);
   const hoogte = 2122;
@@ -37,18 +76,24 @@ export async function maakPdf(model,jaar,kinderen,extra,alleenKaft) {
   function strook(img,top,h) {
     blad.drawImage(img,{x:0,y:hoogte-top-h,width:1500,height:h});
   }
-  async function schrijf(tekst,x,top,max,grootte,centreer=false) {
+  const lettertype=(stijl,maat)=>(stijl&2?'italic ':'')+(stijl&1?'bold ':'')+maat+'px Arial';
+  function meet(t,stijl,maat) {
+    try {return fonts[stijl&3].widthOfTextAtSize(t,maat);}
+    catch {ctx.font=lettertype(stijl,maat);return ctx.measureText(t).width;}
+  }
+  async function schrijf(tekst,x,top,max,grootte,centreer=false,stijl=0) {
     if (!tekst) return;
+    const font=fonts[stijl&3];
     let breed;
     try { breed=font.widthOfTextAtSize(tekst,grootte); }
     catch {
       // Ook namen en berichten buiten het standaard PDF-alfabet behouden.
-      ctx.font=grootte+'px Arial';
+      ctx.font=lettertype(stijl,grootte);
       breed=ctx.measureText(tekst).width;
       const w=Math.min(max,breed), h=grootte*1.35*w/breed;
       canvas.width=Math.ceil(w*2);
       canvas.height=Math.ceil(h*2);
-      ctx.font=(h*2/1.35)+'px Arial';
+      ctx.font=lettertype(stijl,h*2/1.35);
       ctx.fillText(tekst,0,h*1.6,w*2);
       const img=await pdf.embedPng(canvas.toDataURL());
       blad.drawImage(img,{x:x+(centreer?(max-w)/2:0),y:hoogte-top-h*.2,width:w,height:h});
@@ -82,15 +127,27 @@ export async function maakPdf(model,jaar,kinderen,extra,alleenKaft) {
       const x=v.links+v.breedte/2,y=hoogte-v.boven-v.hoogte/2;
       for (const d of [-19,19]) blad.drawLine({start:{x:x-19,y:y-d},end:{x:x+19,y:y+d},thickness:6});
     }
-    const lijnen=regels(kind.tekst,t=>ctx.measureText(t).width);
-    for (let i=0;i<lijnen.length;i+=28) {
+    const paginas=verdeel(kind.tekst,meet);
+    for (const [i,deel] of paginas.entries()) {
       nieuw();
-      const deel=lijnen.slice(i,i+28);
-      const h=Math.max(630,deel.length*51+25);
+      const h=Math.max(630,deel.hoogte+30);
       strook(kop,0,330);
       strook(rand,329,h+2);
       strook(onder,330+h,110);
-      for (const [j,regel] of deel.entries()) await schrijf(regel,120,368+j*51,1260,36);
+      if(i<paginas.length-1) blad.drawRectangle({x:0,y:0,width:1500,height:hoogte-360-h,color:wit});
+      let y=330;
+      for(const {lijn,maat,h:stap} of deel.regels) {
+        let x=120;
+        for(const s of lijn) {
+          if(s.t!==' ') await schrijf(s.t,x,y+maat,s.w,s.maat,false,s.stijl);
+          if(s.stijl&4) {
+            const onderlijn=hoogte-y-maat-s.maat*.11;
+            blad.drawLine({start:{x,y:onderlijn},end:{x:x+s.w,y:onderlijn},thickness:s.maat*.05});
+          }
+          x+=s.w;
+        }
+        y+=stap;
+      }
     }
   }
   blad.scaleContent(595.28/1500,841.89/hoogte);

@@ -3,11 +3,13 @@ import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.
 import {getFirestore,collection,doc,getDoc,getDocs,query,where,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import {leerlingActief} from './klaswissel-model.mjs';
 import {leerling,sjabloon,kleuterKlassen,magKleuterrapporten,verlopen} from './kleuterrapporten/rapport.mjs';
-import {maakPdf} from './kleuterrapporten/pdf.mjs';
+import {maakPdf} from './kleuterrapporten/pdf.mjs?v=2';
+import {startEditor,leesweergave} from './kleuterrapporten/babbelbox.mjs';
 
 const app=initializeApp({apiKey:'AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ',authDomain:'huiswerkapp-a311e.firebaseapp.com',projectId:'huiswerkapp-a311e'});
 const db=getFirestore(app);
 const $=id=>document.getElementById(id);
+const editor=startEditor(gewijzigd);
 const labels={leeg:'Nog niet gestart',concept:'Concept',klaar:'Bij de directie',aanpassen:'Aanpassen',nagelezen:'Nagelezen · klaar voor afdruk'};
 const nu=new Date(), start=nu.getFullYear()-(nu.getMonth()<7?1:0);
 for(let j=start+1;j>=start-3;j--) $('jaar').add(new Option(j+'–'+(j+1),j+'-'+(j+1),false,j===start));
@@ -31,12 +33,14 @@ onAuthStateChanged(getAuth(app),async user=>{
   try {
     const profiel=(await getDoc(doc(db,'schoolrollen',user.uid))).data();
     const echt=profiel?.rol || '';
-    rol=echt==='beheerder'?localStorage.getItem('lindeSimuleerRol_'+user.uid)||echt:echt;
+    const testrol=new URLSearchParams(location.search).get('rol');
+    rol=echt==='beheerder'?testrol||localStorage.getItem('lindeSimuleerRol_'+user.uid)||'klasleerkracht':echt;
     breed=['beheerder','directie','zorgleerkracht','zorgcoordinator'].includes(rol);
     schrijf=['','klasleerkracht','zorgleerkracht','beheerder'].includes(rol);
     controle=['directie','beheerder'].includes(rol);
     if(!magKleuterrapporten(rol,profiel?.kleuterrapporten,true)) throw Error('Geen toegang tot kleuterrapporten.');
-    $('rol').textContent=rol==='zorgcoordinator'?'Zorgcoördinator · alleen lezen':rol||'Klasleerkracht';
+    $('testmelding').hidden=echt!=='beheerder'||(!schrijf&&!controle);
+    $('rol').textContent=(echt==='beheerder'?'Testrol · ':'')+({zorgcoordinator:'Zorgcoördinator · alleen lezen',directie:'Directie',beheerder:'Beheerder',zorgleerkracht:'Zorgleerkracht'}[rol]||'Klasleerkracht');
     $('keuze').hidden=false;
     await laad(true);
   } catch(e) { fout(e); }
@@ -114,7 +118,8 @@ function toonDecember() {
   const oud=decemberData && decemberData.get(kind.id);
   $('vorigeTitel').textContent='Decemberrapport van '+kind.naam+' · alleen lezen';
   $('vorigeTekst').textContent=decemberData===null?'Laden…':decemberData===false?'Decemberrapport laden mislukt.':
-    !oud?'Geen decemberrapport beschikbaar.':oud.tekst||'De babbelbox is leeg.';
+    !oud?'Geen decemberrapport beschikbaar.':'De babbelbox is leeg.';
+  if(oud?.tekst) leesweergave($('vorigeTekst'),oud.tekst);
   $('vorigBlad').hidden=!oud;
   $('vorigeVakjes').replaceChildren();
   if(!oud) return;
@@ -136,9 +141,6 @@ function overzicht() {
 }
 
 function groei() {
-  const t=$('tekst');
-  t.style.height='auto';
-  t.style.height=t.scrollHeight+'px';
   const n=$('roepnaam');
   n.style.fontSize='3.25cqw';
   if(n.scrollWidth>n.clientWidth) n.style.fontSize=(3.2*n.clientWidth/n.scrollWidth)+'cqw';
@@ -159,8 +161,7 @@ function toon() {
   $('naam').textContent=k.naam;
   $('roepnaam').textContent=k.voor;
   toonDecember();
-  $('tekst').value=d.tekst;
-  $('tekst').readOnly=!schrijf;
+  editor.laad(d.tekst,schrijf);
   $('reactie').textContent=d.feedback?'Feedback directie\n'+d.feedback:'';
   $('feedback').value='';
   $('review').hidden=!controle || d.status!=='klaar';
@@ -205,7 +206,6 @@ function gewijzigd() {
   clearTimeout(timer);
   timer=setTimeout(()=>bewaar(),900);
 }
-$('tekst').oninput=()=>{groei();gewijzigd();};
 $('feedback').oninput=()=>feedbackVuil=!!$('feedback').value;
 window.onbeforeunload=e=>{if(vuil||feedbackVuil||bezig){e.preventDefault();e.returnValue='';}};
 
@@ -215,7 +215,8 @@ async function bewaar(doel='concept') {
   if(doel==='concept'&&!vuil) return true;
   const kind=huidig(),ref=doc(pad,kind.id),basis=versie;
   const review=['aanpassen','nagelezen'].includes(doel);
-  const tekst=$('tekst').value,keuzes=[...kruisjes],feedback=$('feedback').value.trim();
+  const tekst=review?rapport(kind).tekst:editor.waarde(),keuzes=[...kruisjes],feedback=$('feedback').value.trim();
+  if(tekst.length>15000){$('opslag').textContent='De tekst met opmaak is te lang. Kort de tekst in of wis een deel van de opmaak.';return false;}
   if(doel==='aanpassen'&&!feedback){$('opslag').textContent='Vul eerst je feedback in.';return false;}
   $('opslag').textContent='Opslaan…';
   bezig=runTransaction(db,async tx=>{
@@ -227,7 +228,7 @@ async function bewaar(doel='concept') {
   }).then(data=>{
     versie=data.versie;
     if(rapport(kind).versie<versie) rapporten.set(kind.id,data);
-    vuil=tekst!==$('tekst').value||keuzes.some((v,i)=>kruisjes[i]!==v);
+    vuil=tekst!==editor.waarde()||keuzes.some((v,i)=>kruisjes[i]!==v);
     overzicht();
     if(review || doel==='klaar') toon();
     else if(!vuil) status(rapport(kind));
@@ -271,22 +272,37 @@ for(const veld of ['jaar','klas','periode']) $(veld).onchange=()=>wissel(0,veld)
 $('kind').onchange=()=>wissel(Number($('kind').value));
 $('vorige').onclick=()=>wissel(index-1);
 $('volgende').onclick=()=>wissel(index+1);
-$('selectie').onchange=()=>$('extra').disabled=$('selectie').value==='kaft';
+$('selectie').onchange=()=>$('extra').parentElement.hidden=['kaft','eenKaft'].includes($('selectie').value);
 
-async function uitvoer(print) {
+async function uitvoer(modus) {
   if(!await bewaar()) return;
   const selectie=$('selectie').value;
-  const groep=selectie==='een'?[huidig()]:kinderen.filter(k=>selectie==='kaft'||rapport(k).status==='nagelezen');
+  const enkel=['een','eenKaft'].includes(selectie),kaft=['kaft','eenKaft'].includes(selectie);
+  const groep=enkel?[huidig()]:kinderen.filter(k=>kaft||rapport(k).status==='nagelezen');
   if(!groep.length) return meld('Er zijn nog geen nagelezen rapporten.');
-  if(selectie==='een' && rapport(huidig()).status!=='nagelezen' && !confirm('De directie heeft deze versie nog niet goedgekeurd. Toch een proefversie maken?')) return;
+  const concept=selectie==='een' && rapport(huidig()).status!=='nagelezen';
+  if(concept && modus!=='voorbeeld' && !confirm('De directie heeft deze versie nog niet goedgekeurd. Toch een proefversie maken?')) return;
   meld('PDF maken…');
-  const bestand=await maakPdf(model,jaar,groep.map(k=>({...k,...rapport(k)})),$('extra').checked,selectie==='kaft');
+  const bestand=await maakPdf(model,jaar,groep.map(k=>({...k,...rapport(k)})),$('extra').checked,kaft);
   const url=URL.createObjectURL(bestand);
   const link=document.createElement('a');
   link.href=url;
-  link.download=[klas,jaar,periode,selectie==='een'?huidig().naam:selectie].join('-')+'.pdf';
+  link.download=[klas,jaar,kaft?'voorblad':periode,enkel?huidig().naam:selectie].join('-')+'.pdf';
   meld('');
-  if(print) {
+  if(modus==='voorbeeld') {
+    $('proefTitel').textContent=(concept?'Proefversie · ':'')+$('selectie').selectedOptions[0].text+' · '+(enkel?huidig().naam:klas);
+    $('download').href=url;
+    $('download').download=link.download;
+    $('proefPdf').src=url;
+    $('proef').showModal();
+    $('proef').onclose=()=>{
+      $('proefPdf').removeAttribute('src');
+      $('download').removeAttribute('href');
+      URL.revokeObjectURL(url);
+    };
+    return;
+  }
+  if(modus==='print') {
     document.getElementById('afdrukblad')?.remove();
     const frame=document.createElement('iframe');
     frame.id='afdrukblad';
@@ -302,5 +318,6 @@ async function uitvoer(print) {
   } else link.click();
   setTimeout(()=>URL.revokeObjectURL(url),120000);
 }
-$('pdf').onclick=()=>actie(()=>uitvoer(false));
-$('print').onclick=()=>actie(()=>uitvoer(true));
+for(const id of ['voorbeeld','pdf','print']) $(id).onclick=()=>actie(()=>uitvoer(id));
+$('sluit').onclick=()=>$('proef').close();
+$('proefPrint').onclick=()=>$('proefPdf').contentWindow.print();

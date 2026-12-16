@@ -4,13 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kleuterrapporten · De Linde</title>
-<link rel="stylesheet" href="kleuterrapporten.css">
+<link rel="stylesheet" href="vendor/quill/quill.core.css">
+<link rel="stylesheet" href="kleuterrapporten.css?v=2">
+<script src="vendor/quill/quill.js"></script>
 <script defer src="vendor/pdf-lib.min.js"></script>
-<script type="module" src="kleuterrapporten.js"></script>
+<script type="module" src="kleuterrapporten.js?v=2"></script>
 </head>
 <body>
 <header><a href="index.html">← Portaal</a><h1>Kleuterrapporten</h1><span id="rol"></span></header>
 <main>
+<div id="testmelding" hidden>Je bekijkt echte rapporten in een testrol. Wijzigingen, feedback en goedkeuringen worden echt opgeslagen.</div>
 <div id="melding" role="alert">Even geduld…</div>
 <section id="keuze" hidden>
 <label>Schooljaar <select id="jaar"></select></label>
@@ -41,8 +44,9 @@
 </section>
 <section>
 <h3>Afdrukken en bewaren</h3>
-<select id="selectie" aria-label="Welke rapporten"><option value="een">Dit kind</option><option value="goedgekeurd">Alle nagelezen rapporten</option><option value="kaft">Voorbladen hele klas</option></select>
+<select id="selectie" aria-label="Welke rapporten"><option value="een">Dit kind</option><option value="goedgekeurd">Alle nagelezen rapporten</option><option value="eenKaft">Voorblad van dit kind</option><option value="kaft">Voorbladen hele klas</option></select>
 <label><input type="checkbox" id="extra" checked> Met voorblad en voorwoord</label>
+<button id="voorbeeld" class="primair">Voorbeeld bekijken</button>
 <button id="pdf">PDF opslaan</button>
 <button id="print">Afdrukken</button>
 <small id="termijn"></small>
@@ -65,11 +69,24 @@
 </div>
 </details>
 </details>
-<div class="blad">
+<div id="opmaak" hidden role="group" aria-label="Tekstopmaak">
+<button data-stijl="bold" title="Vet (Ctrl+B)" aria-label="Vet"><b>B</b></button>
+<button data-stijl="italic" title="Cursief (Ctrl+I)" aria-label="Cursief"><i>I</i></button>
+<button data-stijl="underline" title="Onderstrepen (Ctrl+U)" aria-label="Onderstrepen"><u>U</u></button>
+<label>Lettergrootte <select id="grootte"></select></label>
+<button id="wisStijl">Opmaak wissen</button>
+</div>
+<div class="blad" id="babbel">
 <img id="kop" alt="Babbelbox">
-<textarea id="tekst" aria-label="Babbelbox" placeholder="Typ hier je tekst voor dit kind…" maxlength="15000"></textarea>
+<div id="tekst"></div>
 <img src="kleuterrapporten/sjablonen/onder.png" alt="Handtekening leerkracht en ouders">
 </div>
 </article>
 </div>
-</main></body></html>
+</main>
+<dialog id="proef" aria-label="Afdrukvoorbeeld">
+<div class="rij"><strong id="proefTitel"></strong><a id="download">PDF opslaan</a>
+<button id="proefPrint">Afdrukken</button><button id="sluit">Sluiten</button></div>
+<iframe title="Afdrukvoorbeeld van de pdf" id="proefPdf"></iframe>
+</dialog>
+</body></html>

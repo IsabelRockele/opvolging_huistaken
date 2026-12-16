@@ -5,6 +5,7 @@ header,section,.rij{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header{background:#124d42;color:white;padding:16px 4vw}
 a{color:inherit}h1{font-size:1.45rem;margin:0 auto 0 12px}
 main{width:min(1200px,96%);margin:18px auto}
+#testmelding{padding:10px 14px;background:#fff2ce;border-radius:9px;margin-bottom:12px}
 section,.blad{background:white;border-radius:14px;box-shadow:0 2px 9px #113e3014;margin-bottom:16px;position:relative}
 section{padding:16px}
 #melding:not(:empty),#reactie:not(:empty){padding:12px;background:#fff2ce;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:9px;margin-bottom:12px}
@@ -32,6 +33,20 @@ img{display:block;width:100%}
 #cellen button{position:absolute;padding:0;border:0;border-radius:0;background:transparent;color:#101814;font:normal 4cqw/1 Arial;opacity:1}
 #cellen button:hover:enabled{background:#98d7c977}
 #cellen button:focus-visible{outline:3px solid #005bea;outline-offset:-4px}
-#tekst{display:block;width:100%;min-height:42cqw;padding:0 8%;border:0;resize:none;border-radius:0;overflow:hidden;background:white url(kleuterrapporten/sjablonen/rand.png) repeat-y center/100% auto;font:2.4cqw/1.4 Arial;color:black;outline-offset:-6px}
+#opmaak{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 14px;background:#dcece3;border-radius:14px 14px 0 0}
+#opmaak button{min-width:40px;font-weight:400;background:white}
+#opmaak button[aria-pressed=true]{color:white;background:#146451}
+#opmaak label{margin-inline:8px;font-size:.9rem}
+#opmaak:not([hidden])+#babbel{border-radius:0 0 14px 14px}
+#tekst{height:auto;background:white url(kleuterrapporten/sjablonen/rand.png) repeat-y center/100% auto;font:2.353cqw/1.4 Arial;color:black;padding:0 8%}
+#tekst .ql-editor{height:auto;min-height:42cqw;padding:0 0 2cqw;overflow:visible;line-height:1.4;overflow-wrap:anywhere}
+#tekst p{font-size:inherit}
+#tekst .ql-editor.ql-blank:before{left:8%;right:8%;color:#53766a}
+#tekst.ql-disabled .ql-blank:before{display:none}
+#proef{border:0;border-radius:14px;width:min(1120px,96vw);height:94vh;padding:14px;color:inherit}
+#proef[open]{display:flex;flex-direction:column;gap:12px}
+#proef::backdrop{background:#102d29aa}
+#proefPdf{width:100%;flex:1;border:0}
+#proefTitel{margin-right:auto}
 @media(max-width:850px){#werk{display:block}aside{position:static;max-height:none}#keuze{gap:6px}header{font-size:.85rem}h1{font-size:1.1rem}}
 @media print{body{display:none}}
