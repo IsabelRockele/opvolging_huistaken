@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kleuterrapporten · De Linde</title>
 <link rel="stylesheet" href="vendor/quill/quill.core.css">
-<link rel="stylesheet" href="kleuterrapporten.css?v=8">
+<link rel="stylesheet" href="kleuterrapporten.css?v=9">
 <script src="vendor/quill/quill.js"></script>
 <script defer src="vendor/pdf-lib.min.js"></script>
-<script type="module" src="kleuterrapporten.js?v=8"></script>
+<script type="module" src="kleuterrapporten.js?v=9"></script>
 </head>
 <body>
 <header><a href="index.html">← Portaal</a><h1>Kleuterrapporten</h1><span id="rol"></span></header>
@@ -29,13 +29,13 @@
 <label>Rapport <select id="periode"><option value="kerst">December</option><option value="juni">Juni</option></select></label>
 <span id="teller"></span>
 </section>
-<section id="feedbackKader" hidden aria-labelledby="feedbackTitel">
-<h3 id="feedbackTitel"></h3>
+<dialog id="feedbackKader" aria-labelledby="feedbackTitel">
+<div class="rij"><strong id="feedbackTitel"></strong><button id="sluitFeedback">Sluiten</button></div>
 <p>Hier vind je het bericht voor de hele klas en de opmerkingen per kind. Klik op een naam om het rapport te openen. Staat er <b>Aanpassen</b>? Lees ook het klasbericht, pas het rapport aan en klik opnieuw op <b>Ik ben klaar</b>.</p>
 <div id="algemeneFeedback"></div>
 <div id="kindFeedback"></div>
-<small>Alleen voor het schoolteam. Deze feedback staat niet op de rapporten voor ouders.</small>
-</section>
+<small>Alleen voor de klasleerkracht en de directie. Deze feedback staat niet op de rapporten voor ouders.</small>
+</dialog>
 <div id="werk" hidden>
 <nav id="leesbalk" aria-label="Rapporten nalezen" hidden>
 <button id="overzichtTerug">← Overzicht</button>
@@ -56,7 +56,7 @@
 <strong id="status"></strong>
 <p id="info"></p>
 <button id="openFeedback" hidden>Klasfeedback schrijven</button>
-<button id="toonFeedback" hidden>Alle feedback bekijken ↑</button>
+<button id="toonFeedback" hidden>Feedback bekijken</button>
 <div id="review" hidden>
 <label id="kindLabel" for="feedback">Feedback over dit kind</label>
 <p id="kindUitleg">Typ hier je opmerking over dit kind. De naam komt er automatisch bij. Kies <b>Nagelezen</b> als het rapport mag worden afgedrukt of <b>Aanpassing vragen</b> als er nog iets moet veranderen. Wil je één bericht over meerdere kinderen schrijven? Gebruik dan <b>Klasfeedback</b>.</p>

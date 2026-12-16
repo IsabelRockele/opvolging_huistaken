@@ -3,7 +3,7 @@ import {verlopen} from './rapport.mjs';
 
 // Dagelijks bij portaalgebruik door directie, beheerder of de kleuterzorgleerkracht.
 // Firebase controleert bij elke verwijdering opnieuw de actuele opslagtijd.
-export async function ruimOp(db,uid) {
+export async function ruimOp(db,uid,directie=false) {
   const nu=new Date();
   const sleutel='kleuterrapportenControle_'+uid;
   const vandaag=nu.toISOString().slice(0,10);
@@ -16,9 +16,13 @@ export async function ruimOp(db,uid) {
     for(const klas of ['K1','K2','K3']) {
       for(const periode of ['kerst','juni']) {
         const map=collection(db,'schoolbeheer',j+'-'+(j+1),'klassen',klas,'kleuterrapporten',periode,'kinderen');
-        const bericht=await getDocFromServer(map.parent);
-        if(bericht.exists()&&verlopen(bericht.data(),nu)) await deleteDoc(bericht.ref);
-        const oud=await getDocsFromServer(query(map,where('tijd','<=',grens)));
+        if(directie) {
+          const bericht=await getDocFromServer(map.parent);
+          if(bericht.exists()&&verlopen(bericht.data(),nu)) await deleteDoc(bericht.ref);
+          const reacties=await getDocsFromServer(query(collection(map.parent,'kindfeedback'),where('tijd','<=',grens)));
+          for(const d of reacties.docs) if(verlopen(d.data(),nu)) await deleteDoc(d.ref);
+        }
+        const oud=await getDocsFromServer(query(map,directie?where('tijd','<=',grens):where('feedback','==','')));
         for(const d of oud.docs) {
           if(!verlopen(d.data(),nu)) continue;
           const batch=writeBatch(db);

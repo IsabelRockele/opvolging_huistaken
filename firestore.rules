@@ -360,14 +360,25 @@ function isGekoppeldAanGroep(groep) {
           && klas.matches('K[123][A-Za-z0-9_-]*') && periode in ['kerst','juni'];
       }
       function magLezen() {
-        return eigenSchoolRol() in ['directie','beheerder','zorgcoordinator']
-          || (eigenSchoolRol() == 'zorgleerkracht'
-            && get(/databases/$(database)/documents/schoolrollen/$(request.auth.uid)).data.get('kleuterrapporten',false) == true)
+        return eigenSchoolRol() == 'directie'
           || (eigenSchoolRol() in ['', 'klasleerkracht'] && isGekoppeldAanKlas(jaar,klas));
+      }
+      match /kindfeedback/{kind} {
+        function geldigCommentaar() {
+          let d = request.resource.data;
+          let rapport = getAfter(/databases/$(database)/documents/schoolbeheer/$(jaar)/klassen/$(klas)/kleuterrapporten/$(periode)/kinderen/$(kind)).data;
+          return d.keys().hasOnly(['tekst','tijd']) && d.tijd == request.time
+            && d.tekst is string && d.tekst.size() > 0 && d.tekst.size() <= 3000
+            && rapport.tijd == request.time && rapport.uid == request.auth.uid
+            && rapport.status in ['aanpassen','nagelezen'];
+        }
+        allow read: if geldigPad() && magLezen();
+        allow create, update: if geldigPad() && eigenSchoolRol() == 'directie' && geldigCommentaar();
+        allow delete: if geldigPad() && eigenSchoolRol() == 'directie' && rapportVerlopen(resource.data.tijd);
       }
       function geldigBericht(versie) {
         let d = request.resource.data;
-        return geldigPad() && eigenSchoolRol() in ['directie','beheerder']
+        return geldigPad() && eigenSchoolRol() == 'directie'
           && d.keys().hasOnly(['tekst','tijd','uid','versie','aanpassen'])
           && d.versie == versie && d.uid == request.auth.uid && d.tijd == request.time
           && d.tekst is string && d.tekst.size() <= 10000
@@ -377,7 +388,7 @@ function isGekoppeldAanGroep(groep) {
       allow get: if geldigPad() && magLezen();
       allow create: if geldigBericht(1);
       allow update: if geldigBericht(resource.data.versie+1);
-      allow delete: if geldigPad() && magLezen() && eigenSchoolRol() in ['directie','beheerder','zorgleerkracht']
+      allow delete: if geldigPad() && eigenSchoolRol() == 'directie'
         && rapportVerlopen(resource.data.tijd);
     }
 
@@ -397,29 +408,36 @@ function isGekoppeldAanGroep(groep) {
         return d.keys().hasOnly(['versie','status','tekst','kruisjes','feedback','tijd','uid'])
           && d.versie == versie && d.uid == request.auth.uid && d.tijd == request.time
           && d.tekst is string && d.tekst.size() <= 15000
-          && d.feedback is string && d.feedback.size() <= 3000
+          && d.feedback == ''
           && d.kruisjes is list && d.kruisjes.size() <= 20
           && d.kruisjes.hasOnly(['','groen','rood','geel']);
       }
-      function invoer(feedback) {
+      function invoer() {
         let d = request.resource.data;
-        return schrijver() && d.feedback == feedback && d.status in ['concept','klaar'];
+        return schrijver() && d.status in ['concept','klaar'];
       }
       function controle() {
         let d = request.resource.data;
-        return eigenSchoolRol() in ['directie','beheerder'] && resource.data.status == 'klaar'
+        return eigenSchoolRol() == 'directie' && resource.data.status == 'klaar'
           && d.tekst == resource.data.tekst && d.kruisjes == resource.data.kruisjes
-          && (d.status == 'nagelezen' || (d.status == 'aanpassen' && (d.feedback.size() > 0 || klasAanpassing())));
+          && (d.status == 'nagelezen' || (d.status == 'aanpassen' && (klasAanpassing() || kindAanpassing())));
+      }
+      function kindAanpassing() {
+        return getAfter(/databases/$(database)/documents/schoolbeheer/$(jaar)/klassen/$(klas)/kleuterrapporten/$(periode)/kindfeedback/$(kind)).data.tijd == request.time;
       }
       function klasAanpassing() {
         let bericht = getAfter(/databases/$(database)/documents/schoolbeheer/$(jaar)/klassen/$(klas)/kleuterrapporten/$(periode)).data;
-        return bericht.tijd == request.time && bericht.uid == request.auth.uid
+        return existsAfter(/databases/$(database)/documents/schoolbeheer/$(jaar)/klassen/$(klas)/kleuterrapporten/$(periode)) && bericht.tijd == request.time && bericht.uid == request.auth.uid
           && kind in bericht.aanpassen && bericht.tekst.size() > 0;
       }
-      allow read: if beschikbaar() && (eigenSchoolRol() in ['directie','zorgcoordinator'] || schrijver());
-      allow create: if beschikbaar() && geldig(1) && invoer('');
+      // Oude rapporten met ingesloten feedback nooit aan andere rollen tonen.
+      allow read: if beschikbaar() && (eigenSchoolRol() == 'directie'
+        || (eigenSchoolRol() in ['', 'klasleerkracht'] && isGekoppeldAanKlas(jaar,klas))
+        || ((eigenSchoolRol() == 'zorgcoordinator' || schrijver())
+          && ((request.method == 'get' && resource == null) || resource.data.feedback == '')));
+      allow create: if beschikbaar() && geldig(1) && invoer();
       allow update: if beschikbaar() && geldig(resource.data.versie + 1)
-        && (invoer(resource.data.feedback) || controle());
+        && (invoer() || controle());
       allow delete: if beschikbaar() && (eigenSchoolRol() in ['directie','beheerder']
         || (eigenSchoolRol() == 'zorgleerkracht' && schrijver())) && rapportVerlopen(resource.data.tijd);
     }

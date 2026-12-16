@@ -51,12 +51,13 @@ body[data-testklas] #positie{font-size:.9rem;color:#533c80}
 #nazicht .namen{text-align:left;background:#f7faf8}
 #nazicht .namen button,#nazichtPeriodes button{margin:3px}
 #werk{scroll-margin-top:10px}
-#feedbackKader{display:grid;grid-template-columns:minmax(0,1fr);background:#fff8df;border:1px solid #efdba2}
+#feedbackKader[open]{display:grid;gap:12px;width:min(680px,95vw);max-height:85vh;border-radius:14px;color:inherit;grid-template-columns:minmax(0,1fr);background:#fff8df;border:1px solid #efdba2}
 #algemeneFeedback,#kindFeedback div{white-space:pre-wrap;overflow-wrap:anywhere}
 #kindFeedback>div{border-top:1px solid #e6d9ac;padding:8px 0}
+#toonFeedback{background:#fff2ce;border-color:#d6b156}
 #kindFeedback button{margin-right:8px}
 #klasDialoog{width:min(670px,96vw);max-height:92vh;border:none;border-radius:16px;padding:20px;color:inherit}
-#klasDialoog::backdrop{background:#102d29aa}
+#feedbackKader::backdrop,#klasDialoog::backdrop{background:#102d29aa}
 #klasDialoog[open]{display:grid;gap:12px}
 #klasTekst{width:100%;resize:vertical}
 #klasBesluit{border:1px solid #b5cfc4;border-radius:10px;padding:12px;min-width:0}

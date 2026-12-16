@@ -1,6 +1,6 @@
 // Alleen uitvoeren tegen een lokale Firestore-emulator.
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { doc, collection, getDocs, setDoc, deleteDoc, serverTimestamp, runTransaction } = require('firebase/firestore');
+const { doc, collection, getDoc, query, where, writeBatch, getDocs, setDoc, deleteDoc, serverTimestamp, runTransaction } = require('firebase/firestore');
 const { readFileSync } = require('node:fs');
 const assert = require('node:assert/strict');
 
@@ -37,16 +37,24 @@ async function test(){
     await assertFails(schrijf('anderezorg',1,'concept'));
     await assertFails(getDocs(collection(db('klasleerkracht'),map.replace('K2','K3'))));
     await assertSucceeds(schrijf('klasleerkracht',1,'concept'));
-    await assertSucceeds(getDocs(collection(db('zorgcoordinator'),map)));
+    await assertSucceeds(getDocs(query(collection(db('zorgcoordinator'),map),where('feedback','==',''))));
     await assertFails(schrijf('zorgcoordinator',2,'klaar'));
     await assertSucceeds(schrijf('zorgleerkracht',2,'klaar'));
     await assertFails(schrijf('klasleerkracht',3,'nagelezen'));
     await assertFails(schrijf('directie',3,'nagelezen','','Gewijzigd'));
-    await assertSucceeds(schrijf('directie',3,'aanpassen','Herbekijk'));
-    await assertSucceeds(schrijf('klasleerkracht',4,'klaar','Herbekijk','Gewijzigd'));
-    await assertSucceeds(schrijf('directie',5,'nagelezen','Prima','Gewijzigd'));
-    await assertFails(schrijf('zorgleerkracht',5,'concept','Prima'));
-    await assertSucceeds(schrijf('zorgleerkracht',6,'concept','Prima'));
+    const priv=map.replace('/kinderen','/kindfeedback');
+    await assertFails(schrijf('directie',3,'aanpassen','Herbekijk'));
+    await assertFails(schrijf('directie',3,'aanpassen'));
+    const directie=db('directie'), batch=writeBatch(directie);
+    batch.update(doc(directie,map,'a'),{versie:3,status:'aanpassen',uid:'directie',tijd:serverTimestamp()});
+    batch.set(doc(directie,priv,'a'),{tekst:'Herbekijk',tijd:serverTimestamp()});
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(schrijf('klasleerkracht',4,'klaar','','Gewijzigd'));
+    await assertSucceeds(schrijf('directie',5,'nagelezen','','Gewijzigd'));
+    await assertFails(schrijf('zorgleerkracht',6,'concept','Prima'));
+    await assertSucceeds(schrijf('zorgleerkracht',6,'concept'));
+    assert.equal((await getDoc(doc(db('klasleerkracht'),priv,'a'))).data().tekst,'Herbekijk');
+    await assertSucceeds(getDoc(doc(db('zorgleerkracht'),map,'nieuw')));
     await assertFails(deleteDoc(doc(db('directie'),map,'a')));
     await env.withSecurityRulesDisabled(async context=>{
       await setDoc(doc(context.firestore(),map,'oud'),{tijd:new Date('2020-03-01')});

@@ -29,7 +29,7 @@ async function test(){
         for(const rol of ['directie','secretariaat']) await setDoc(doc(db,'schoolrollen',rol),{rol});
         await setDoc(doc(db,'klasleerkrachten',jaar+'_'+klas),{leerkracht_uids:[],leerkracht_emails:['juf'+klas+'@example.org']});
         await setDoc(doc(db,doel),klasData);
-        await setDoc(doc(db,origineel),{...rapport,feedback:'intern',tijd:serverTimestamp(),status:'klaar',versie:1,uid:'a'});
+        await setDoc(doc(db,origineel),{...rapport,feedback:'',tijd:serverTimestamp(),status:'klaar',versie:1,uid:'a'});
         await setDoc(doc(db,pad+'/junilezen/ander'),rapport);
         await setDoc(doc(db,pad+'/kleuterrapporten/juni/kinderen/ander'),{...rapport,status:'nagelezen',tijd:serverTimestamp()});
       });

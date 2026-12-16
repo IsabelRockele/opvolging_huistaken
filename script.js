@@ -653,7 +653,7 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
     const isBeheerder = rol === 'beheerder';
     const gekoppeld = kleuterKlassen([uidResult,emailResult],huidigSchooljaarVoorMeldingen()).length>0;
     if (isBeheerder || rol === 'directie' || (rol === 'zorgleerkracht' && rolSnap.data()?.kleuterrapporten === true)) {
-      import('./kleuterrapporten/opruimen.mjs').then(m=>m.ruimOp(db,user.uid))
+      import('./kleuterrapporten/opruimen.mjs?v=9').then(m=>m.ruimOp(db,user.uid,rol==='directie'))
         .catch(e=>console.warn('Controle bewaartermijn kleuterrapporten mislukt',e));
     }
 
