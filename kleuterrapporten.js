@@ -7,8 +7,8 @@ import {maakPdf} from './kleuterrapporten/pdf.mjs?v=4';
 import {startEditor,leesweergave} from './kleuterrapporten/babbelbox.mjs';
 import {vorigeJuni} from './kleuterrapporten/overgang.mjs';
 import * as firestore from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import {volgNazicht,testOverzicht,telWachtend,melding} from './kleuterrapporten/nazicht.mjs';
-import {directieOverzicht} from './kleuterrapporten/directie.mjs?v=6';
+import {volgNazicht,testOverzicht,telWachtend,melding,periodeNaam} from './kleuterrapporten/nazicht.mjs';
+import {directieOverzicht} from './kleuterrapporten/directie.mjs?v=7';
 
 const app=initializeApp({apiKey:'AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ',authDomain:'huiswerkapp-a311e.firebaseapp.com',projectId:'huiswerkapp-a311e'});
 const oefenen=location.pathname.endsWith('/kleuterrapporten-test.html');
@@ -30,14 +30,64 @@ const huidig=()=>kinderen[index];
 const rapport=kind=>rapporten.get(kind.id) || {versie:0,status:'leeg',tekst:'',feedback:'',kruisjes:[]};
 const meld=t=>$('melding').textContent=t;
 let stopNazicht,nazichtJaar;
-const directie=directieOverzicht((groep,p,id)=>actie(async()=>{
+const hoofd=document.querySelector('main');
+let leesRonde=false;
+const directie=directieOverzicht((groep,p,id,wachtend)=>actie(async()=>{
   if(feedbackVuil&&!confirm('Niet verzonden feedback laten vallen?')) return;
   if(!await bewaar()) return;
   if(!Array.from($('klas').options).some(o=>o.value===groep)) $('klas').add(new Option(groep,groep));
   $('klas').value=groep;
   $('periode').value=p;
-  await laad(false,id);
+  await laad(false,id,wachtend);
 }));
+new ResizeObserver(()=>hoofd.style.setProperty('--balk',$('leesbalk').offsetHeight+'px')).observe($('leesbalk'));
+
+function wachtlijst() {
+  return kinderen.map((k,i)=>rapport(k).status==='klaar'?i:-1).filter(i=>i>=0);
+}
+function leesNavigatie() {
+  if(!leesRonde) return;
+  const lijst=wachtlijst();
+  const ander=lijst.some(i=>i!==index);
+  $('leestitel').textContent=(oefenen?'Test · ':'')+klas+' · '+periodeNaam[periode]+' · '+huidig().naam+
+    (lijst.length?' · '+lijst.length+' na te lezen':' · Klas klaar');
+  $('vorigRapport').disabled=!ander;
+  $('volgendRapport').disabled=!ander&&lijst.length>0;
+  $('volgendRapport').textContent=lijst.length?'Volgende rapport →':'Klas klaar · Naar overzicht';
+  $('naarFeedback').hidden=rapport(huidig()).status!=='klaar';
+}
+function beginLezen() {
+  leesRonde=true;
+  hoofd.classList.add('lezen');
+  $('leesbalk').hidden=false;
+  leesNavigatie();
+  document.querySelector('aside').scrollTop=0;
+  document.querySelector('article').scrollLeft=0;
+  $('werk').scrollIntoView({block:'start'});
+}
+function terugOverzicht() {
+  if(feedbackVuil&&!confirm('Niet verzonden feedback laten vallen?')) return;
+  if(feedbackVuil){$('feedback').value='';feedbackVuil=false;}
+  leesRonde=false;
+  hoofd.classList.remove('lezen');
+  $('leesbalk').hidden=true;
+  $('nazicht').scrollIntoView();
+}
+function blader(richting) {
+  const lijst=wachtlijst();
+  if(!lijst.length) return terugOverzicht();
+  if(richting<0) lijst.reverse();
+  const volgend=lijst.find(i=>(i-index)*richting>0)??lijst[0];
+  if(volgend!==index) wissel(volgend);
+}
+$('overzichtTerug').onclick=terugOverzicht;
+$('volgendRapport').onclick=()=>blader(1);
+$('vorigRapport').onclick=()=>blader(-1);
+$('naarBabbel').onclick=()=>$('babbel').scrollIntoView();
+$('naarFeedback').onclick=()=>{
+  $('review').scrollIntoView({block:'center'});
+  $('feedback').focus({preventScroll:true});
+};
 function verversNazicht() {
   $('nazicht').hidden=!controle;
   $('naarNazicht').hidden=!controle;
@@ -80,7 +130,7 @@ onAuthStateChanged(getAuth(app),async user=>{
     const echt=profiel?.rol || '';
     if(oefenen) {
       if(echt!=='beheerder') throw Error('Het testklasje is alleen beschikbaar voor de beheerder.');
-      const {oefenklas}=await import('./kleuterrapporten/testklas.mjs');
+      const {oefenklas}=await import('./kleuterrapporten/testklas.mjs?v=7');
       test=oefenklas(user.uid);
       kiesRol(new URLSearchParams(location.search).get('nazicht')==='1'?'directie':'klasleerkracht');
       $('testkeuze').hidden=false;
@@ -121,7 +171,7 @@ onAuthStateChanged(getAuth(app),async user=>{
   } catch(e) { fout(e); }
 });
 
-async function laad(ookKlassen,gekozenId) {
+async function laad(ookKlassen,gekozenId,wachtend=false) {
   stop?.();
   stopDecember?.();
   decemberData=null;
@@ -138,6 +188,18 @@ async function laad(ookKlassen,gekozenId) {
       index=kinderen.findIndex(k=>k.id===gekozenId);
       if(index<0) throw Error('Dit kind staat niet meer op de actieve klaslijst.');
     }
+    function toonGekozen() {
+      if(!gekozenId) return;
+      gekozenId=null;
+      if(!wachtend) return $('werk').scrollIntoView();
+      if(rapport(huidig()).status!=='klaar') {
+        const eerste=wachtlijst()[0];
+        if(eerste===undefined) return terugOverzicht();
+        index=eerste;
+        toon();
+      }
+      beginLezen();
+    }
     if(oefenen) {
       klas=$('klas').value;
       model=sjabloon(klas,periode);
@@ -152,7 +214,7 @@ async function laad(ookKlassen,gekozenId) {
       openGekozen();
       overzicht();
       toon();
-      if(gekozenId) $('werk').scrollIntoView();
+      toonGekozen();
       return;
     }
     if(ookKlassen) {
@@ -200,13 +262,13 @@ async function laad(ookKlassen,gekozenId) {
         toonDecember();
       });
     }
-    stop=onSnapshot(pad,snap=>{
+    stop=onSnapshot(pad,{includeMetadataChanges:true},snap=>{
       if(snap.metadata.hasPendingWrites) return;
       rapporten=new Map(snap.docs.filter(d=>!verlopen(d.data())).map(d=>[d.id,d.data()]));
       overzicht();
       if($('werk').hidden || (!bezig && !vuil && !feedbackVuil && rapport(huidig()).versie!==versie)) toon();
       else if(!bezig && !vuil && rapport(huidig()).versie===versie) status(rapport(huidig()));
-      if(gekozenId){$('werk').scrollIntoView();gekozenId=null;}
+      if(!snap.metadata.fromCache) toonGekozen();
     },fout);
   } finally { $('keuze').inert=false; }
 }
@@ -284,6 +346,7 @@ function overzicht() {
   $('kind').replaceChildren(...kinderen.map((k,i)=>new Option(k.naam+' · '+labels[rapport(k).status],i,false,i===index)));
   const aantal=s=>kinderen.filter(k=>rapport(k).status===s).length;
   $('teller').textContent=aantal('klaar')+' na te lezen · '+aantal('aanpassen')+' aan te passen · '+aantal('nagelezen')+'/'+kinderen.length+' nagelezen';
+  leesNavigatie();
 }
 
 function groei() {
@@ -400,6 +463,53 @@ $('herlaad').onclick=()=>{
   if(confirm('Lokale wijzigingen laten vallen en de opgeslagen versie tonen?')) {clearTimeout(timer);if(oefenen) laad(false);else toon();}
 };
 $('bewaar').onclick=()=>bewaar();
+$('klasKlaar').onclick=()=>actie(async()=>{
+  if(!schrijf||!await bewaar()) return;
+  const concepten=kinderen.filter(k=>rapport(k).status==='concept');
+  if(!concepten.length) {
+    $('opslag').textContent='Er zijn geen concepten om in te dienen.';
+    return;
+  }
+  const onvolledig=concepten.filter(k=>{
+    const d=rapport(k);
+    return !d.tekst.trim()||d.kruisjes.length!==model.aantal||d.kruisjes.includes('');
+  });
+  const vraag=[
+    (oefenen?'Test · ':'')+klas+' · '+periodeNaam[periode]+' '+jaar,
+    concepten.length+' van de '+kinderen.length+' rapporten indienen bij de directie?',
+    'Alleen concepten worden ingediend. Alle andere rapporten blijven ongewijzigd.',
+    onvolledig.length?'Let op, er ontbreken kruisjes of tekst bij '+onvolledig.map(k=>k.naam).join(', ')+'. Toch indienen?':''
+  ].filter(Boolean).join('\n\n');
+  if(!confirm(vraag)) return;
+  const gekozen=concepten.map(k=>[k.id,rapport(k)]);
+  $('opslag').textContent='Rapporten indienen…';
+  try {
+    if(oefenen) {
+      test.dienKlasIn(jaar,klas,periode,gekozen);
+      rapporten=test.rapporten(jaar,klas,periode);
+      verversNazicht();
+    } else {
+      await runTransaction(db,async tx=>{
+        const klasDoc=await tx.get(doc(db,'schoolbeheer',jaar,'klassen',klas));
+        const actief=new Set((klasDoc.data()?.leerlingen||[]).filter(s=>leerlingActief(s,jaar)).map(s=>leerling(s).id));
+        const docs=await Promise.all(gekozen.map(([id])=>tx.get(doc(pad,id))));
+        for(const [i,snap] of docs.entries()) {
+          const [id,basis]=gekozen[i],d=snap.data();
+          if(!actief.has(id)||d?.status!=='concept'||d.versie!==basis.versie||verlopen(d)) {
+            throw Error('De klaslijst of een rapport is gewijzigd. Vernieuw de pagina en controleer de rapporten.');
+          }
+          tx.update(snap.ref,{status:'klaar',versie:d.versie+1,tijd:serverTimestamp(),uid:gebruiker.uid});
+        }
+      });
+      for(const [id,d] of gekozen) {
+        if(rapporten.get(id)?.versie===d.versie) rapporten.set(id,{...d,status:'klaar',versie:d.versie+1,tijd:null});
+      }
+    }
+    overzicht();
+    toon();
+    $('opslag').textContent=gekozen.length+(gekozen.length===1?' rapport ingediend':' rapporten ingediend')+(oefenen?' in het testklasje.':'.');
+  } catch(e) { $('opslag').textContent='Niets ingediend. '+e.message; }
+});
 async function actie(fn) {
   const main=document.querySelector('main');
   if(main.inert) return;
@@ -420,7 +530,7 @@ function wissel(i,veld) {
     if(feedbackVuil && !confirm('Niet verzonden feedback laten vallen?')) return;
     if(!await bewaar()) return;
     if(veld) { $(veld).value=waarde; await laad(veld==='jaar'); }
-    else { index=i; toon(); }
+    else { index=i; toon(); if(leesRonde) beginLezen(); }
   });
 }
 for(const veld of ['jaar','klas','periode']) $(veld).onchange=()=>wissel(0,veld);

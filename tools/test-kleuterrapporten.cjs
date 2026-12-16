@@ -1,6 +1,6 @@
 // Alleen uitvoeren tegen een lokale Firestore-emulator.
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { doc, collection, getDocs, setDoc, deleteDoc, serverTimestamp } = require('firebase/firestore');
+const { doc, collection, getDocs, setDoc, deleteDoc, serverTimestamp, runTransaction } = require('firebase/firestore');
 const { readFileSync } = require('node:fs');
 const assert = require('node:assert/strict');
 
@@ -54,6 +54,22 @@ async function test(){
     await assertFails(deleteDoc(doc(db('anderezorg'),map,'oud')));
     await assertFails(deleteDoc(doc(db('klasleerkracht'),map,'oud')));
     await assertSucceeds(deleteDoc(doc(db('directie'),map,'oud')));
+    const ids=Array.from({length:30},(_,i)=>'test'+i);
+    await env.withSecurityRulesDisabled(async context=>{
+      const school=context.firestore();
+      await setDoc(doc(school,'schoolbeheer/2026-2027/klassen/K2'),{leerlingen:ids.map(id=>({id}))});
+      await Promise.all(ids.map(id=>setDoc(doc(school,map,id),{
+        versie:1,status:'concept',tijd:serverTimestamp(),uid:'klasleerkracht',
+        tekst:'Test',feedback:'',kruisjes:['rood','groen']
+      })));
+    });
+    const juf=db('klasleerkracht');
+    await assertSucceeds(runTransaction(juf,async tx=>{
+      const klas=await tx.get(doc(juf,'schoolbeheer/2026-2027/klassen/K2'));
+      const docs=await Promise.all(klas.data().leerlingen.map(k=>tx.get(doc(juf,map,k.id))));
+      docs.forEach(d=>tx.update(d.ref,{versie:2,status:'klaar',tijd:serverTimestamp(),uid:'klasleerkracht'}));
+    }));
+    assert.equal((await getDocs(collection(juf,map))).docs.filter(d=>d.data().status==='klaar').length,30);
     console.log('Rapporten en rolcontroles geslaagd.');
   } finally { await env.cleanup(); }
 }

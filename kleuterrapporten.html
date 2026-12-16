@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kleuterrapporten · De Linde</title>
 <link rel="stylesheet" href="vendor/quill/quill.core.css">
-<link rel="stylesheet" href="kleuterrapporten.css?v=6">
+<link rel="stylesheet" href="kleuterrapporten.css?v=7">
 <script src="vendor/quill/quill.js"></script>
 <script defer src="vendor/pdf-lib.min.js"></script>
-<script type="module" src="kleuterrapporten.js?v=6"></script>
+<script type="module" src="kleuterrapporten.js?v=7"></script>
 </head>
 <body>
 <header><a href="index.html">← Portaal</a><h1>Kleuterrapporten</h1><span id="rol"></span></header>
@@ -16,10 +16,10 @@
 <div id="testmelding" hidden>Je werkt in de echte rapporten. <a href="kleuterrapporten-test.html">Open het testklasje om te oefenen</a>.</div>
 <div id="melding" role="alert">Even geduld…</div>
 <section id="nazicht" hidden aria-labelledby="nazichtTitel">
-<div class="rij"><h2 id="nazichtTitel">Nazicht kleuterrapporten</h2><strong id="wachttotaal" role="status"></strong></div>
+<div class="rij"><h2 id="nazichtTitel">Nazicht kleuterrapporten</h2><button id="wachttotaal" aria-live="polite" disabled></button></div>
 <div class="rij"><div id="nazichtPeriodes"></div><span id="nazichtJaar"></span></div>
 <div id="nazichtLijst"></div>
-<small>Klik op een aantal om de namen te zien. Klik op een naam om het rapport te openen.</small>
+<small>Klik op een rood aantal om meteen na te lezen, of kies een kind bij naam. De andere aantallen tonen de namen per fase.</small>
 <h3 id="legendeTitel">Legende · Wat betekent elke fase?</h3>
 <dl id="faseLegende" aria-labelledby="legendeTitel"></dl>
 </section>
@@ -30,6 +30,14 @@
 <span id="teller"></span>
 </section>
 <div id="werk" hidden>
+<nav id="leesbalk" aria-label="Rapporten nalezen" hidden>
+<button id="overzichtTerug">← Overzicht</button>
+<strong id="leestitel" aria-live="polite"></strong>
+<button id="vorigRapport" aria-label="Vorig wachtend rapport">←</button>
+<button id="volgendRapport" class="primair">Volgende rapport →</button>
+<button id="naarBabbel">Babbelbox</button>
+<button id="naarFeedback">Feedback</button>
+</nav>
 <aside>
 <section>
 <div class="rij"><button id="vorige" aria-label="Vorig kind">←</button><strong id="positie"></strong><button id="volgende" aria-label="Volgend kind">→</button></div>
@@ -48,6 +56,7 @@
 <div id="invoer" hidden>
 <button id="bewaar">Opslaan</button>
 <button id="klaar" class="primair">Ik ben klaar</button>
+<button id="klasKlaar">Hele klas indienen</button>
 </div>
 <small id="opslag" role="status"></small>
 <button id="herlaad" hidden>Laatste versie laden</button>

@@ -40,6 +40,16 @@ export function oefenklas(uid) {
   }
   return {
     klaslijst,rapporten,
+    dienKlasIn(jaar,klas,periode,concepten) {
+      const opslag=lees(),pad=[jaar,klas,periode].join('/');
+      const huidig=rapporten(jaar,klas,periode);
+      opslag[pad]??={};
+      for(const [id,d] of concepten) {
+        if(huidig.get(id)?.versie!==d.versie) throw Error('De voorbeelden zijn gewijzigd. Vernieuw de pagina.');
+        opslag[pad][id]={...d,status:'klaar',versie:d.versie+1};
+      }
+      localStorage.setItem(sleutel,JSON.stringify(opslag));
+    },
     vorig:oud=>voorbeeld(oud.klas,'juni',oud.nummer,true),
     async bewaar(jaar,klas,periode,id,basis,invoer) {
       const opslag=lees(),pad=[jaar,klas,periode].join('/');

@@ -24,10 +24,19 @@ export function directieOverzicht(openRapport) {
   }
   const open=new Map();
   let groepen=[],periode=null;
+  $('wachttotaal').onclick=()=>{
+    const p=telWachtend(groepen,[periode])?periode:periodes.find(x=>telWachtend(groepen,[x]));
+    if(!p) return;
+    periode=p;
+    teken();
+    const groep=groepen.find(g=>g[p].klaar.length);
+    openRapport(groep.klas,p,groep[p].klaar[0].id,true);
+  };
   function teken() {
     const totaal=telWachtend(groepen);
     $('wachttotaal').textContent=melding(totaal);
     $('wachttotaal').dataset.open=String(totaal>0);
+    $('wachttotaal').disabled=!totaal;
     $('nazichtPeriodes').replaceChildren(...periodes.map(p=>{
       const knop=maak('button',periodeNaam[p]+' · '+telWachtend(groepen,[p])+' na te lezen');
       knop.setAttribute('aria-pressed',String(p===periode));
@@ -58,8 +67,13 @@ export function directieOverzicht(openRapport) {
         const knop=maak('button',aantal);
         knop.title=uitleg[status];
         knop.setAttribute('aria-label',klas+' · '+label+' · '+aantal);
-        knop.setAttribute('aria-expanded',String(keuze===status));
-        knop.onclick=()=>{open.set(sleutel,keuze===status?'':status);teken();};
+        if(status==='klaar') {
+          knop.title='Open het eerste wachtende rapport van '+klas;
+          knop.onclick=()=>openRapport(klas,periode,groep[periode].klaar[0].id,true);
+        } else {
+          knop.setAttribute('aria-expanded',String(keuze===status));
+          knop.onclick=()=>{open.set(sleutel,keuze===status?'klaar':status);teken();};
+        }
         cel.append(knop);
       }
       if(!groep[periode][keuze]?.length) continue;
@@ -70,7 +84,7 @@ export function directieOverzicht(openRapport) {
       namen.append(maak('strong',kolommen[keuze]+' · '+klas+' '));
       for(const kind of groep[periode][keuze]) {
         const knop=maak('button',kind.naam);
-        knop.onclick=()=>openRapport(klas,periode,kind.id);
+        knop.onclick=()=>openRapport(klas,periode,kind.id,keuze==='klaar');
         namen.append(knop);
       }
     }
@@ -78,11 +92,13 @@ export function directieOverzicht(openRapport) {
   }
   return {
     start(jaar){
+      groepen=[];
       periode=null;
       open.clear();
       $('nazichtJaar').textContent=jaar;
       $('nazichtPeriodes').replaceChildren();
       $('wachttotaal').textContent='';
+      $('wachttotaal').disabled=true;
       $('nazichtLijst').textContent='Overzicht laden…';
     },
     toon(data,voorkeur){
@@ -91,6 +107,8 @@ export function directieOverzicht(openRapport) {
       teken();
     },
     fout(e){
+      groepen=[];
+      $('wachttotaal').disabled=true;
       console.warn('Nazicht laden mislukt',e);
       $('wachttotaal').textContent='';
       $('nazichtPeriodes').replaceChildren();
