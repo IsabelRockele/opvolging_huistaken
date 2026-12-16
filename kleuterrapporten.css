@@ -20,7 +20,33 @@ body[data-testklas] #positie{font-size:.9rem;color:#533c80}
 #nazicht th small{display:block;font-weight:400}
 #nazicht td button{min-width:44px}
 #nazicht button[aria-pressed=true]{background:#146451;color:white}
-#nazicht .wacht,#wachttotaal[data-open=true],#testNazicht{background:#ffebe7;color:#9b271c;border-color:#efb6aa}
+#wachttotaal[data-open=true],#testNazicht{background:#ffebe7;color:#9b271c;border-color:#efb6aa}
+#nazicht [data-fase=klaar]{--stip:#dc303b;--vlak:#ffebed;--inkt:#96212b;--lijn:#f39ba2}
+#nazicht [data-fase=nagelezen]{--stip:#20994d;--vlak:#e3f7e9;--inkt:#115e32;--lijn:#85cda1}
+#nazicht [data-fase=aanpassen]{--stip:#ef7814;--vlak:#ffeddb;--inkt:#8d3905;--lijn:#ffaf6c}
+#nazicht [data-fase=concept]{--stip:#ffcf14;--vlak:#fff7c5;--inkt:#6d5000;--lijn:#eac644}
+#nazicht [data-fase=leeg]{--stip:white;--vlak:#f5f6f7;--inkt:#475462;--lijn:#a6b0bd}
+#nazicht th[data-fase]::before,#faseLegende dt::before,#nazicht .namen strong::before{content:'';display:inline-block;width:.78em;height:.78em;border:1px solid var(--lijn);background:var(--stip);border-radius:50%;margin-right:.45em;vertical-align:-.01em}
+#nazicht td[data-label] button{background:var(--vlak);color:var(--inkt);border-color:var(--lijn);font-weight:750}
+#nazicht td[data-label] button:hover,#nazicht td button[aria-expanded=true]{box-shadow:0 0 0 1px var(--inkt)}
+#nazicht td[data-label] span{color:#697673}
+#legendeTitel{border-top:1px solid #dfece7;padding-top:14px;font-size:1rem}
+#faseLegende{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0}
+#faseLegende div{padding:12px;background:var(--vlak);border-radius:10px}
+#faseLegende dt{font-weight:750;color:var(--inkt)}
+#faseLegende dd{margin:5px 0 0;font-size:.9rem;color:#253b39}
+@media(max-width:980px){#faseLegende{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+  #nazicht table,#nazicht tbody{display:block;min-width:0}
+  #nazicht thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #nazicht tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #nazicht tr th,#nazicht .namen{grid-column:1/-1}
+  #nazicht td[data-label]{display:flex;align-items:center;justify-content:space-between;font-size:.87rem;gap:4px;padding:6px 4px;border:0}
+  #nazicht td[data-label]::before{content:attr(data-label);color:var(--inkt);font-weight:600}
+  #nazicht td[data-label] span{min-width:44px}
+  #faseLegende{grid-template-columns:1fr}
+}
+@media(max-width:370px){#nazicht tr{grid-template-columns:1fr}}
 #wachttotaal{padding:7px 12px;border-radius:10px;background:#edf6f1}
 #nazicht .namen{text-align:left;background:#f7faf8}
 #nazicht .namen button,#nazichtPeriodes button{margin:3px}

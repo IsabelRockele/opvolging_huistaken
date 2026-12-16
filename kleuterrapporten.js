@@ -8,7 +8,7 @@ import {startEditor,leesweergave} from './kleuterrapporten/babbelbox.mjs';
 import {vorigeJuni} from './kleuterrapporten/overgang.mjs';
 import * as firestore from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import {volgNazicht,testOverzicht,telWachtend,melding} from './kleuterrapporten/nazicht.mjs';
-import {directieOverzicht} from './kleuterrapporten/directie.mjs';
+import {directieOverzicht} from './kleuterrapporten/directie.mjs?v=6';
 
 const app=initializeApp({apiKey:'AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ',authDomain:'huiswerkapp-a311e.firebaseapp.com',projectId:'huiswerkapp-a311e'});
 const oefenen=location.pathname.endsWith('/kleuterrapporten-test.html');

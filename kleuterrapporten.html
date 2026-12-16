@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kleuterrapporten · De Linde</title>
 <link rel="stylesheet" href="vendor/quill/quill.core.css">
-<link rel="stylesheet" href="kleuterrapporten.css?v=5">
+<link rel="stylesheet" href="kleuterrapporten.css?v=6">
 <script src="vendor/quill/quill.js"></script>
 <script defer src="vendor/pdf-lib.min.js"></script>
-<script type="module" src="kleuterrapporten.js?v=5"></script>
+<script type="module" src="kleuterrapporten.js?v=6"></script>
 </head>
 <body>
 <header><a href="index.html">← Portaal</a><h1>Kleuterrapporten</h1><span id="rol"></span></header>
@@ -20,6 +20,8 @@
 <div class="rij"><div id="nazichtPeriodes"></div><span id="nazichtJaar"></span></div>
 <div id="nazichtLijst"></div>
 <small>Klik op een aantal om de namen te zien. Klik op een naam om het rapport te openen.</small>
+<h3 id="legendeTitel">Legende · Wat betekent elke fase?</h3>
+<dl id="faseLegende" aria-labelledby="legendeTitel"></dl>
 </section>
 <section id="keuze" hidden>
 <label>Schooljaar <select id="jaar"></select></label>

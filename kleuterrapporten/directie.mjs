@@ -1,6 +1,13 @@
 import {periodes,periodeNaam,telWachtend,melding} from './nazicht.mjs';
 
 const kolommen={klaar:'Na te lezen',nagelezen:'Nagelezen',aanpassen:'Aanpassen',concept:'Concept',leeg:'Niet gestart'};
+const uitleg={
+  klaar:'De leerkracht heeft op ‘Ik ben klaar’ geklikt. De directie kan het rapport nu nalezen.',
+  nagelezen:'De directie heeft het rapport goedgekeurd. De leerkracht mag het afdrukken.',
+  aanpassen:'De directie vraagt een wijziging. Na de aanpassing klikt de leerkracht opnieuw op ‘Ik ben klaar’.',
+  concept:'De leerkracht heeft al iets ingevuld en bewaard, maar het rapport nog niet ingediend.',
+  leeg:'De leerkracht heeft nog niets ingevuld voor deze periode.'
+};
 function maak(tag,tekst) {
   const el=document.createElement(tag);
   if(tekst!==undefined) el.textContent=tekst;
@@ -9,6 +16,12 @@ function maak(tag,tekst) {
 
 export function directieOverzicht(openRapport) {
   const $=id=>document.getElementById(id);
+  for(const [fase,label] of Object.entries(kolommen)) {
+    const item=maak('div');
+    item.dataset.fase=fase;
+    item.append(maak('dt',label),maak('dd',uitleg[fase]));
+    $('faseLegende').append(item);
+  }
   const open=new Map();
   let groepen=[],periode=null;
   function teken() {
@@ -22,7 +35,13 @@ export function directieOverzicht(openRapport) {
       return knop;
     }));
     const tabel=maak('table'),kop=tabel.createTHead().insertRow();
-    for(const titel of ['Klas en leerkracht',...Object.values(kolommen)]) kop.append(maak('th',titel));
+    kop.append(maak('th','Klas en leerkracht'));
+    for(const [fase,label] of Object.entries(kolommen)) {
+      const cel=maak('th',label);
+      cel.dataset.fase=fase;
+      cel.scope='col';
+      kop.append(cel);
+    }
     const inhoud=tabel.createTBody();
     for(const groep of groepen) {
       const {klas,leerkracht}=groep,rij=inhoud.insertRow(),titel=maak('th',klas);
@@ -33,9 +52,11 @@ export function directieOverzicht(openRapport) {
       for(const [status,label] of Object.entries(kolommen)) {
         const aantal=groep[periode][status].length;
         const cel=rij.insertCell();
-        if(!aantal){cel.textContent='0';continue;}
+        cel.dataset.fase=status;
+        cel.dataset.label=label;
+        if(!aantal){cel.append(maak('span','0'));continue;}
         const knop=maak('button',aantal);
-        if(status==='klaar') knop.className='wacht';
+        knop.title=uitleg[status];
         knop.setAttribute('aria-label',klas+' · '+label+' · '+aantal);
         knop.setAttribute('aria-expanded',String(keuze===status));
         knop.onclick=()=>{open.set(sleutel,keuze===status?'':status);teken();};
@@ -45,6 +66,7 @@ export function directieOverzicht(openRapport) {
       const namen=inhoud.insertRow().insertCell();
       namen.colSpan=6;
       namen.className='namen';
+      namen.dataset.fase=keuze;
       namen.append(maak('strong',kolommen[keuze]+' · '+klas+' '));
       for(const kind of groep[periode][keuze]) {
         const knop=maak('button',kind.naam);
