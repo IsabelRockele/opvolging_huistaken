@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kleuterrapporten · De Linde</title>
+<link rel="stylesheet" href="kleuterrapporten.css">
+<script defer src="vendor/pdf-lib.min.js"></script>
+<script type="module" src="kleuterrapporten.js"></script>
+</head>
+<body>
+<header><a href="index.html">← Portaal</a><h1>Kleuterrapporten</h1><span id="rol"></span></header>
+<main>
+<div id="melding" role="alert">Even geduld…</div>
+<section id="keuze" hidden>
+<label>Schooljaar <select id="jaar"></select></label>
+<label>Klas <select id="klas"></select></label>
+<label>Rapport <select id="periode"><option value="kerst">December</option><option value="juni">Juni</option></select></label>
+<span id="teller"></span>
+</section>
+<div id="werk" hidden>
+<aside>
+<section>
+<div class="rij"><button id="vorige" aria-label="Vorig kind">←</button><strong id="positie"></strong><button id="volgende" aria-label="Volgend kind">→</button></div>
+<select id="kind" aria-label="Kind en rapportstatus"></select>
+<h2 id="naam"></h2>
+<strong id="status"></strong>
+<p id="info"></p>
+<div id="reactie"></div>
+<div id="review" hidden>
+<label>Feedback voor de leerkracht<textarea id="feedback" rows="4" maxlength="3000"></textarea></label>
+<button id="terug">Aanpassing vragen</button>
+<button id="goed" class="primair">Nagelezen · mag afgedrukt</button>
+</div>
+<div id="invoer" hidden>
+<button id="bewaar">Opslaan</button>
+<button id="klaar" class="primair">Ik ben klaar</button>
+</div>
+<small id="opslag" role="status"></small>
+<button id="herlaad" hidden>Laatste versie laden</button>
+</section>
+<section>
+<h3>Afdrukken en bewaren</h3>
+<select id="selectie" aria-label="Welke rapporten"><option value="een">Dit kind</option><option value="goedgekeurd">Alle nagelezen rapporten</option><option value="kaft">Voorbladen hele klas</option></select>
+<label><input type="checkbox" id="extra" checked> Met voorblad en voorwoord</label>
+<button id="pdf">PDF opslaan</button>
+<button id="print">Afdrukken</button>
+<small id="termijn"></small>
+</section>
+</aside>
+<article>
+<div class="blad">
+<img id="tabel" alt="Ontwikkelingsdoelen">
+<div id="roepnaam"></div>
+<div id="cellen"></div>
+</div>
+<details id="december" hidden>
+<summary id="vorigeTitel">Decemberrapport bekijken</summary>
+<p id="vorigeTekst"></p>
+<details id="vorigBlad" hidden>
+<summary>Kruisjes van december bekijken</summary>
+<div class="blad">
+<img id="vorigeTabel" alt="Ontwikkelingsdoelen in december">
+<div id="vorigeVakjes"></div>
+</div>
+</details>
+</details>
+<div class="blad">
+<img id="kop" alt="Babbelbox">
+<textarea id="tekst" aria-label="Babbelbox" placeholder="Typ hier je tekst voor dit kind…" maxlength="15000"></textarea>
+<img src="kleuterrapporten/sjablonen/onder.png" alt="Handtekening leerkracht en ouders">
+</div>
+</article>
+</div>
+</main></body></html>

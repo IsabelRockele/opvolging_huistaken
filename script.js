@@ -2,6 +2,7 @@ import { periodeStart, periodeDagen, periodeEind, periodes, periodeRecord, magBe
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signOut, updatePassword, updateEmail, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { kleuterKlassen, magKleuterrapporten } from './kleuterrapporten/rapport.mjs';
 import { deadlineVoorbij } from './nieuwjaarsbrieven-model.mjs';
 
 const firebaseConfig = {
@@ -285,7 +286,7 @@ function toonNieuwjaarsHerinnering(tegel, tonen) {
   }, err => console.warn('Nieuwjaarsbrievenherinnering laden mislukt', err));
 }
 
-function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestellingenKnop, oudercontactKnop, schoolKnop, groeigroepenKnop, zorgoverlegKnop, huiswerkklasKnop, klasafsprakenKnop, isSchoolBreed, isSecretariaat, heeftKlasbeheer, rolNaam = '') {
+function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestellingenKnop, oudercontactKnop, schoolKnop, groeigroepenKnop, zorgoverlegKnop, huiswerkklasKnop, klasafsprakenKnop, isSchoolBreed, isSecretariaat, heeftKlasbeheer, rolNaam = '', toonRapporten = false) {
   function vulTegel(tegel, href, icoon, titel, tekst) {
     if (!tegel) return;
     tegel.href = href;
@@ -298,6 +299,9 @@ function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestelling
       '<span class="portaal-open">Openen</span>';
   }
 
+  const kleuterKnop = document.getElementById('kleuterRapportKnop');
+  if (kleuterKnop) kleuterKnop.style.display =
+    toonRapporten ? '' : 'none';
   if (rolNaam === 'inspectie') {
     document.body.classList.remove('beheerder-account');
     document.getElementById('beheerder-rolwissel')?.remove();
@@ -577,6 +581,8 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
   if (klasnummersKnop) klasnummersKnop.style.display = 'none';
   if (afwezigheidsattestenKnop) afwezigheidsattestenKnop.style.display = 'none';
   if (voorbladenKnop) voorbladenKnop.style.display = 'none';
+  const kleuterKnop = document.getElementById('kleuterRapportKnop');
+  if (kleuterKnop) kleuterKnop.style.display = 'none';
   if (!user) return;
 
   // Toon meteen op basis van gecachte rol (vorige sessie) — geen wachttijd
@@ -602,6 +608,11 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
     const rolSnap = rolResult.value;
     const rol = rolSnap.exists() ? String(rolSnap.data().rol || '').toLowerCase() : '';
     const isBeheerder = rol === 'beheerder';
+    const gekoppeld = kleuterKlassen([uidResult,emailResult],huidigSchooljaarVoorMeldingen()).length>0;
+    if (isBeheerder || rol === 'directie' || (rol === 'zorgleerkracht' && rolSnap.data()?.kleuterrapporten === true)) {
+      import('./kleuterrapporten/opruimen.mjs').then(m=>m.ruimOp(db,user.uid))
+        .catch(e=>console.warn('Controle bewaartermijn kleuterrapporten mislukt',e));
+    }
 
     // ── Beheerder: toon rolwissel-paneel en pas gesimuleerde rol toe ──
     if (isBeheerder) {
@@ -635,7 +646,7 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
       const { isSchoolBreed, isSecretariaat, heeftKlasbeheer } = gesimuleerdePaspoorten(gesimuleerdRol);
       pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestellingenKnop, oudercontactKnop, schoolKnop, groeigroepenKnop, zorgoverlegKnop, huiswerkklasKnop,
         klasafsprakenKnop,
-        isSchoolBreed, isSecretariaat, heeftKlasbeheer, gesimuleerdRol);
+        isSchoolBreed, isSecretariaat, heeftKlasbeheer, gesimuleerdRol, magKleuterrapporten(gesimuleerdRol,false,gekoppeld));
       if (klasafsprakenKnop) klasafsprakenKnop.style.display = gesimuleerdRol !== 'inspectie' && magKlasafsprakenTesten(user) ? '' : 'none';
       toonPortaalLaden(false);
       toonOpvallendeStartmeldingen(user, gesimuleerdRol, [uidResult.value, emailResult.value].filter(Boolean)).catch(console.warn);
@@ -667,7 +678,7 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
     // Update knoppen met verse data (corrigeert cache indien nodig)
     pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestellingenKnop, oudercontactKnop, schoolKnop, groeigroepenKnop, zorgoverlegKnop, huiswerkklasKnop,
       klasafsprakenKnop,
-      isSchoolBreed, isSecretariaat, heeftKlasbeheer, rol);
+      isSchoolBreed, isSecretariaat, heeftKlasbeheer, rol, magKleuterrapporten(rol,rolSnap.data()?.kleuterrapporten,gekoppeld));
     if (klasafsprakenKnop) klasafsprakenKnop.style.display = magKlasafsprakenTesten(user) ? '' : 'none';
     toonPortaalLaden(false);
     const rolVoorMeldingen = heeftKlasbeheer && !isSchoolBreed ? 'klasleerkracht' : rol;

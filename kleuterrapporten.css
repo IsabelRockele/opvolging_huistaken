@@ -1,0 +1,37 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#edf4ef;color:#193e37;font:16px/1.45 system-ui,sans-serif}
+header,section,.rij{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{background:#124d42;color:white;padding:16px 4vw}
+a{color:inherit}h1{font-size:1.45rem;margin:0 auto 0 12px}
+main{width:min(1200px,96%);margin:18px auto}
+section,.blad{background:white;border-radius:14px;box-shadow:0 2px 9px #113e3014;margin-bottom:16px;position:relative}
+section{padding:16px}
+#melding:not(:empty),#reactie:not(:empty){padding:12px;background:#fff2ce;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:9px;margin-bottom:12px}
+#werk{display:grid;grid-template-columns:310px minmax(0,1fr);gap:20px}
+aside{position:sticky;top:10px;align-self:start;max-height:calc(100vh - 16px);overflow:auto}
+aside section{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.rij{justify-content:space-between}
+button,select,textarea{font:inherit;border:1px solid #b5cfc4;color:inherit;background:white;padding:8px;border-radius:8px;max-width:100%}
+button{cursor:pointer;font-weight:600;background:#eff8f4}
+button:hover:enabled{background:#c9ebda}
+button.primair{background:#146451;color:white}
+button.primair:hover:enabled{background:#084737}
+button:disabled{opacity:.5;cursor:default}
+aside div:not(.rij) button,#feedback{width:100%;margin-top:7px}
+h2,h3,p{margin:0;overflow-wrap:anywhere}
+#status{color:#116e4f}p,small,#reactie{font-size:.9rem}
+article{min-width:0;overflow:auto}
+#december{background:white;border-radius:14px;margin-bottom:16px}
+#december summary{padding:16px;cursor:pointer;font-weight:650}
+#vorigeTekst{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 16px 16px}
+#vorigeVakjes span{position:absolute;display:grid;place-items:center;font:4cqw/1 Arial;color:black}
+.blad{container-type:inline-size;min-width:620px;overflow:hidden}
+img{display:block;width:100%}
+#roepnaam{position:absolute;left:58%;top:6%;width:22%;height:3.5%;display:grid;place-items:center;white-space:nowrap;background:white;color:black}
+#cellen button{position:absolute;padding:0;border:0;border-radius:0;background:transparent;color:#101814;font:normal 4cqw/1 Arial;opacity:1}
+#cellen button:hover:enabled{background:#98d7c977}
+#cellen button:focus-visible{outline:3px solid #005bea;outline-offset:-4px}
+#tekst{display:block;width:100%;min-height:42cqw;padding:0 8%;border:0;resize:none;border-radius:0;overflow:hidden;background:white url(kleuterrapporten/sjablonen/rand.png) repeat-y center/100% auto;font:2.4cqw/1.4 Arial;color:black;outline-offset:-6px}
+@media(max-width:850px){#werk{display:block}aside{position:static;max-height:none}#keuze{gap:6px}header{font-size:.85rem}h1{font-size:1.1rem}}
+@media print{body{display:none}}

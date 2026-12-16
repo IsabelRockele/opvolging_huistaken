@@ -307,6 +307,51 @@ function isGekoppeldAanGroep(groep) {
       }
     }
 
+    match /schoolbeheer/{jaar}/klassen/{klas}/kleuterrapporten/{periode}/kinderen/{kind} {
+      function beschikbaar() {
+        return request.auth != null && !isInspectieAccount()
+          && klas.matches('K[123][A-Za-z0-9_-]*') && periode in ['kerst','juni'];
+      }
+      function schrijver() {
+        return isBeheerder() || (eigenSchoolRol() == 'zorgleerkracht'
+          && get(/databases/$(database)/documents/schoolrollen/$(request.auth.uid)).data.get('kleuterrapporten', false) == true)
+          || (eigenSchoolRol() in ['', 'klasleerkracht']
+          && isGekoppeldAanKlas(jaar,klas));
+      }
+      function geldig(versie) {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['versie','status','tekst','kruisjes','feedback','tijd','uid'])
+          && d.versie == versie && d.uid == request.auth.uid && d.tijd == request.time
+          && d.tekst is string && d.tekst.size() <= 15000
+          && d.feedback is string && d.feedback.size() <= 3000
+          && d.kruisjes is list && d.kruisjes.size() <= 20
+          && d.kruisjes.hasOnly(['','groen','rood','geel']);
+      }
+      function invoer(feedback) {
+        let d = request.resource.data;
+        return schrijver() && d.feedback == feedback && d.status in ['concept','klaar'];
+      }
+      function controle() {
+        let d = request.resource.data;
+        return eigenSchoolRol() in ['directie','beheerder'] && resource.data.status == 'klaar'
+          && d.tekst == resource.data.tekst && d.kruisjes == resource.data.kruisjes
+          && (d.status == 'nagelezen' || (d.status == 'aanpassen' && d.feedback.size() > 0));
+      }
+      allow read: if beschikbaar() && (eigenSchoolRol() in ['directie','zorgcoordinator'] || schrijver());
+      allow create: if beschikbaar() && geldig(1) && invoer('');
+      allow update: if beschikbaar() && geldig(resource.data.versie + 1)
+        && (invoer(resource.data.feedback) || controle());
+      function verlopen() {
+        let t = resource.data.tijd;
+        let nu = request.time;
+        return nu.year() > t.year() + 1 || (nu.year() == t.year() + 1
+          && (nu.month() > t.month() || (nu.month() == t.month()
+            && (nu.day() > t.day() || (nu.day() == t.day() && nu.time() >= t.time())))));
+      }
+      allow delete: if beschikbaar() && (eigenSchoolRol() in ['directie','beheerder']
+        || (eigenSchoolRol() == 'zorgleerkracht' && schrijver())) && verlopen();
+    }
+
     match /schoolbeheer/{schooljaar}/klassen/{klasId}/nieuwjaarsbrieven/{leerlingId} {
       function toegang() {
         return isSecretariaat() || isSchoolBreed() || isGekoppeldAanKlas(schooljaar, klasId);
