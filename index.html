@@ -709,6 +709,13 @@
       justify-content: center;
     }
 
+    .rapportBadge {padding:6px 10px;border-radius:10px;font-size:.9em;font-weight:750;background:#b62a30;color:white}
+    #kleuterTestKnop {position:relative}
+    #kleuterTestKnop a {text-decoration:none}
+    #kleuterTestKnop .portaal-open::after {content:"";position:absolute;inset:0}
+    #testRapportBadge {background:#62418a;position:relative;z-index:1}
+    #testRapportBadge:hover {text-decoration:underline}
+    #rapportAlarm:not([hidden]) {display:block;padding:13px 18px;margin:12px 0;background:#fff0eb;border:1px solid #ecb4a4;border-left:5px solid #b62a30;color:#921f23;border-radius:12px;text-align:left;font-weight:bold}
     .portaal-tegel {
       min-height: 190px;
       background: var(--wit);
@@ -1204,19 +1211,22 @@
       </div>
     </div>
     <div id="eersteKeerChecklist" class="eerste-check"><strong>Welkom!</strong><span>Bekijk de korte starttips. Klik op <strong>Niet meer tonen</strong> wanneer je deze herinnering niet meer nodig hebt.</span><button onclick="openGebruikersHulp()">❓ Starttips bekijken</button><button class="later" onclick="sluitEersteKeerChecklist()">Niet meer tonen</button></div>
+    <a id="rapportAlarm" hidden href="kleuterrapporten.html" target="_blank" rel="noopener" aria-live="polite"></a>
     <div class="portaal-keuzes" aria-label="Keuzescherm">
       <section class="portaal-sectie zorgblok">
         <div class="portaal-sectie-kop"><h2>Leerling en zorg</h2><span>gesprekken, overdracht en begeleiding</span></div>
         <div class="portaal-sectie-grid">
-          <a id="kleuterTestKnop" href="kleuterrapporten-test.html" class="portaal-tegel zorg" target="_blank" rel="noopener" style="display:none">
+          <div id="kleuterTestKnop" class="portaal-tegel zorg" style="display:none">
             <span class="portaal-tegel-icoon">🧸</span>
             <span class="portaal-title">Testklasje kleuterrapporten</span>
+            <a class="rapportBadge" id="testRapportBadge" href="kleuterrapporten-test.html?nazicht=1" target="_blank" rel="noopener" hidden></a>
             <span class="portaal-desc">Oefen met fictieve kinderen en wissel van rol. Alleen in deze browser.</span>
-            <span class="portaal-open">Oefenen</span>
-          </a>
+            <a class="portaal-open" href="kleuterrapporten-test.html" target="_blank" rel="noopener">Oefenen</a>
+          </div>
           <a id="kleuterRapportKnop" href="kleuterrapporten.html" class="portaal-tegel zorg" target="_blank" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">🌱</span>
             <span class="portaal-title">Kleuterrapporten</span>
+            <span class="rapportBadge" id="rapportBadge" hidden></span>
             <span class="portaal-desc">Vul de rapportjes van K1, K2 en K3 in, volg de feedback en druk ze af.</span>
             <span class="portaal-open">Openen</span>
           </a>
@@ -1514,7 +1524,7 @@
 
 
 
-  <script type="module" src="script.js?v=20261216-rapport-4"></script>
+  <script type="module" src="script.js?v=20261216-rapport-5"></script>
   <script type="module" src="secretariaat-meldingenbalk.js?v=20260824-2"></script>
 </body>
 </html>

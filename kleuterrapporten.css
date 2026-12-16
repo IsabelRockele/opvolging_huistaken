@@ -12,6 +12,19 @@ body[data-testklas] header{background:#533c80}
 #testkeuze>div{flex:1 1 310px}
 #testkeuze>p{width:100%}
 body[data-testklas] #positie{font-size:.9rem;color:#533c80}
+#nazicht{display:grid;grid-template-columns:minmax(0,1fr);scroll-margin-top:12px}
+#nazichtLijst{overflow-x:auto}
+#nazicht table{width:100%;border-collapse:collapse;min-width:630px}
+#nazicht th,#nazicht td{padding:7px;text-align:center;border-top:1px solid #dfece7}
+#nazicht th:first-child{text-align:left}
+#nazicht th small{display:block;font-weight:400}
+#nazicht td button{min-width:44px}
+#nazicht button[aria-pressed=true]{background:#146451;color:white}
+#nazicht .wacht,#wachttotaal[data-open=true],#testNazicht{background:#ffebe7;color:#9b271c;border-color:#efb6aa}
+#wachttotaal{padding:7px 12px;border-radius:10px;background:#edf6f1}
+#nazicht .namen{text-align:left;background:#f7faf8}
+#nazicht .namen button,#nazichtPeriodes button{margin:3px}
+#werk{scroll-margin-top:10px}
 section,.blad{background:white;border-radius:14px;box-shadow:0 2px 9px #113e3014;margin-bottom:16px;position:relative}
 section{padding:16px}
 #melding:not(:empty),#reactie:not(:empty){padding:12px;background:#fff2ce;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:9px;margin-bottom:12px}

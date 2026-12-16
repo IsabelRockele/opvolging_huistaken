@@ -5,16 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kleuterrapporten · De Linde</title>
 <link rel="stylesheet" href="vendor/quill/quill.core.css">
-<link rel="stylesheet" href="kleuterrapporten.css?v=4">
+<link rel="stylesheet" href="kleuterrapporten.css?v=5">
 <script src="vendor/quill/quill.js"></script>
 <script defer src="vendor/pdf-lib.min.js"></script>
-<script type="module" src="kleuterrapporten.js?v=4"></script>
+<script type="module" src="kleuterrapporten.js?v=5"></script>
 </head>
 <body>
 <header><a href="index.html">← Portaal</a><h1>Kleuterrapporten</h1><span id="rol"></span></header>
 <main>
 <div id="testmelding" hidden>Je werkt in de echte rapporten. <a href="kleuterrapporten-test.html">Open het testklasje om te oefenen</a>.</div>
 <div id="melding" role="alert">Even geduld…</div>
+<section id="nazicht" hidden aria-labelledby="nazichtTitel">
+<div class="rij"><h2 id="nazichtTitel">Nazicht kleuterrapporten</h2><strong id="wachttotaal" role="status"></strong></div>
+<div class="rij"><div id="nazichtPeriodes"></div><span id="nazichtJaar"></span></div>
+<div id="nazichtLijst"></div>
+<small>Klik op een aantal om de namen te zien. Klik op een naam om het rapport te openen.</small>
+</section>
 <section id="keuze" hidden>
 <label>Schooljaar <select id="jaar"></select></label>
 <label>Klas <select id="klas"></select></label>
@@ -27,6 +33,7 @@
 <div class="rij"><button id="vorige" aria-label="Vorig kind">←</button><strong id="positie"></strong><button id="volgende" aria-label="Volgend kind">→</button></div>
 <select id="kind" aria-label="Kind en rapportstatus"></select>
 <h2 id="naam"></h2>
+<button id="naarNazicht" hidden>↑ Terug naar het overzicht</button>
 <button id="juniOpen" hidden>Junirapport vorig schooljaar</button>
 <strong id="status"></strong>
 <p id="info"></p>

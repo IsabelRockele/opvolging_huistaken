@@ -3,6 +3,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signOut, updatePassword, updateEmail, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { kleuterKlassen, magKleuterrapporten } from './kleuterrapporten/rapport.mjs';
+import * as rapportFirestore from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import { volgNazicht, testOverzicht, telWachtend, melding as nazichtMelding } from './kleuterrapporten/nazicht.mjs';
+import { oefenklas } from './kleuterrapporten/testklas.mjs';
 import { deadlineVoorbij } from './nieuwjaarsbrieven-model.mjs';
 
 const firebaseConfig = {
@@ -253,6 +256,45 @@ function pasRustigePortaalrubriekenToe(rolNaam, isSecretariaat, heeftKlasbeheer,
     kop.onclick = open;
     kop.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } };
   });
+}
+
+let stopRapportMeldingen;
+function startRapportMeldingen(user,rol,oefenen=false) {
+  const badge=document.getElementById('rapportBadge'),alarm=document.getElementById('rapportAlarm');
+  const proef=document.getElementById('testRapportBadge');
+  if(!badge||!alarm||!proef) return;
+  const jaar=huidigSchooljaarVoorMeldingen();
+  const stop=[];
+  if(rol==='directie') {
+    stop.push(volgNazicht(rapportFirestore,db,jaar,true,groepen=>{
+      const aantal=telWachtend(groepen);
+      badge.hidden=alarm.hidden=aantal===0;
+      badge.textContent=nazichtMelding(aantal);
+      alarm.textContent='Kleuterrapporten · '+nazichtMelding(aantal)+' →';
+    },e=>{
+      console.warn('Rapportmelding niet beschikbaar',e);
+      alarm.hidden=true;
+      badge.hidden=false;
+      badge.textContent='Aantal niet beschikbaar';
+    }));
+  }
+  if(oefenen) {
+    const test=oefenklas(user.uid);
+    const ververs=()=>{
+      try {
+        const n=telWachtend(testOverzicht(test,jaar));
+        proef.textContent='Oefening · '+nazichtMelding(n);
+        proef.hidden=n===0;
+      } catch {proef.hidden=true;}
+    };
+    ververs();
+    window.addEventListener('storage',ververs);
+    stop.push(()=>window.removeEventListener('storage',ververs));
+  }
+  stopRapportMeldingen=()=>{
+    stop.forEach(fn=>fn());
+    badge.hidden=alarm.hidden=proef.hidden=true;
+  };
 }
 
 let stopNieuwjaarsHerinnering = null;
@@ -547,6 +589,7 @@ function gesimuleerdePaspoorten(gesimuleerdRol) {
 }
 
 async function toonSchooloverzichtKnopAlsNodig(user) {
+  stopRapportMeldingen?.();
   const huistakenKnop = document.getElementById('huistakenKeuzeKnop');
   const overgangKnop = document.getElementById('overgangKeuzeKnop');
   const schoolKnop = document.getElementById('schooloverzichtKnop');
@@ -640,6 +683,7 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
       const simuleerSleutel = 'lindeSimuleerRol_' + user.uid;
       const gesimuleerdRol = localStorage.getItem(simuleerSleutel) || 'beheerder';
       if(oefenKnop) oefenKnop.style.display='';
+      startRapportMeldingen(user,gesimuleerdRol,true);
       const puntenboekKnop = document.getElementById('puntenboekKeuzeKnop');
       if (puntenboekKnop) {
         puntenboekKnop.style.display = gesimuleerdRol === 'beheerder' ? '' : 'none';
@@ -680,6 +724,7 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
     pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestellingenKnop, oudercontactKnop, schoolKnop, groeigroepenKnop, zorgoverlegKnop, huiswerkklasKnop,
       klasafsprakenKnop,
       isSchoolBreed, isSecretariaat, heeftKlasbeheer, rol, magKleuterrapporten(rol,rolSnap.data()?.kleuterrapporten,gekoppeld));
+    if(rol==='directie') startRapportMeldingen(user,rol);
     if (klasafsprakenKnop) klasafsprakenKnop.style.display = magKlasafsprakenTesten(user) ? '' : 'none';
     toonPortaalLaden(false);
     const rolVoorMeldingen = heeftKlasbeheer && !isSchoolBreed ? 'klasleerkracht' : rol;
@@ -771,6 +816,7 @@ if ('serviceWorker' in navigator) {
 }
 
 window.uitloggenVanIndex = function () {
+  stopRapportMeldingen?.();
   if(auth.currentUser) {
     sessionStorage.removeItem('lindeGekozenRol_'+auth.currentUser.uid);
     localStorage.removeItem('lindeSimuleerRol_'+auth.currentUser.uid);
