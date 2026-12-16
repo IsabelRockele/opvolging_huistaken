@@ -270,7 +270,9 @@ function isGekoppeldAanGroep(groep) {
             )
           )
         ));
-      allow update: if veiligeKlasRegistratie() && (!isInspectieAccount() && (request.auth != null
+      allow update: if veiligeKlasRegistratie()
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['juniKoppelingen']) || isSecretariaat())
+        && (!isInspectieAccount() && (request.auth != null
         && (
           isSecretariaat()
           || isSchoolBreed()
@@ -307,6 +309,51 @@ function isGekoppeldAanGroep(groep) {
       }
     }
 
+    function rapportVerlopen(t) {
+      let nu = request.time;
+      return nu.year() > t.year() + 1 || (nu.year() == t.year() + 1
+        && (nu.month() > t.month() || (nu.month() == t.month()
+          && (nu.day() > t.day() || (nu.day() == t.day() && nu.time() >= t.time())))));
+    }
+
+    // Alleen de twee rapportvelden. Geen lijst, interne feedback of toegang tot de bronklas.
+    match /schoolbeheer/{jaar}/klassen/{klas}/junilezen/{kind} {
+      function bron() {
+        return /databases/$(database)/documents/schoolbeheer/$(jaar)/klassen/$(klas)/kleuterrapporten/juni/kinderen/$(kind);
+      }
+      function zelfdeRapport(d, origineel) {
+        return origineel.status == 'nagelezen' && d.keys().hasOnly(['tekst','kruisjes'])
+          && d.tekst == origineel.tekst && d.kruisjes == origineel.kruisjes;
+      }
+      function dag(iso) {
+        let delen = iso.split('-');
+        return timestamp.date(int(delen[0]),int(delen[1]),int(delen[2]));
+      }
+      function inKlas(data) {
+        let k = data.juniKoppelingen[kind];
+        let s = data.leerlingen[k.i];
+        let nu = request.time.date();
+        return s.id == k.id && s.previousStudentId == kind
+          && s.get('actief',true) != false && s.get('inactief',false) != true && s.get('startNiet',false) != true
+          && k.start == s.get('start',s.get('startDatum','')) && k.end == s.get('end',s.get('eindDatum',''))
+          && (k.start == '' || dag(k.start) <= nu) && (k.end == '' || dag(k.end) >= nu);
+      }
+      function gekoppeld() {
+        let y = request.time.year() - (request.time.month() < 8 ? 1 : 0);
+        let huidig = string(y) + '-' + string(y+1);
+        let doel = klas == 'K1' ? 'K2' : 'K3';
+        return jaar == string(y-1) + '-' + string(y) && klas in ['K1','K2']
+          && eigenSchoolRol() in ['', 'klasleerkracht'] && isGekoppeldAanKlas(huidig,doel)
+          && inKlas(get(/databases/$(database)/documents/schoolbeheer/$(huidig)/klassen/$(doel)).data);
+      }
+      allow get: if request.auth != null && !isInspectieAccount() && gekoppeld()
+        && zelfdeRapport(resource.data,get(bron()).data) && !rapportVerlopen(get(bron()).data.tijd);
+      allow create, update: if eigenSchoolRol() in ['directie','beheerder'] && klas in ['K1','K2']
+        && zelfdeRapport(request.resource.data,getAfter(bron()).data);
+      allow delete: if request.auth != null && !isInspectieAccount() && isSchoolBreed()
+        && !existsAfter(bron());
+    }
+
     match /schoolbeheer/{jaar}/klassen/{klas}/kleuterrapporten/{periode}/kinderen/{kind} {
       function beschikbaar() {
         return request.auth != null && !isInspectieAccount()
@@ -341,15 +388,8 @@ function isGekoppeldAanGroep(groep) {
       allow create: if beschikbaar() && geldig(1) && invoer('');
       allow update: if beschikbaar() && geldig(resource.data.versie + 1)
         && (invoer(resource.data.feedback) || controle());
-      function verlopen() {
-        let t = resource.data.tijd;
-        let nu = request.time;
-        return nu.year() > t.year() + 1 || (nu.year() == t.year() + 1
-          && (nu.month() > t.month() || (nu.month() == t.month()
-            && (nu.day() > t.day() || (nu.day() == t.day() && nu.time() >= t.time())))));
-      }
       allow delete: if beschikbaar() && (eigenSchoolRol() in ['directie','beheerder']
-        || (eigenSchoolRol() == 'zorgleerkracht' && schrijver())) && verlopen();
+        || (eigenSchoolRol() == 'zorgleerkracht' && schrijver())) && rapportVerlopen(resource.data.tijd);
     }
 
     match /schoolbeheer/{schooljaar}/klassen/{klasId}/nieuwjaarsbrieven/{leerlingId} {

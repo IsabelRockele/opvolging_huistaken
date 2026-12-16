@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kleuterrapporten · De Linde</title>
 <link rel="stylesheet" href="vendor/quill/quill.core.css">
-<link rel="stylesheet" href="kleuterrapporten.css?v=2">
+<link rel="stylesheet" href="kleuterrapporten.css?v=3">
 <script src="vendor/quill/quill.js"></script>
 <script defer src="vendor/pdf-lib.min.js"></script>
-<script type="module" src="kleuterrapporten.js?v=2"></script>
+<script type="module" src="kleuterrapporten.js?v=3"></script>
 </head>
 <body>
 <header><a href="index.html">← Portaal</a><h1>Kleuterrapporten</h1><span id="rol"></span></header>
@@ -27,6 +27,7 @@
 <div class="rij"><button id="vorige" aria-label="Vorig kind">←</button><strong id="positie"></strong><button id="volgende" aria-label="Volgend kind">→</button></div>
 <select id="kind" aria-label="Kind en rapportstatus"></select>
 <h2 id="naam"></h2>
+<button id="juniOpen" hidden>Junirapport vorig schooljaar</button>
 <strong id="status"></strong>
 <p id="info"></p>
 <div id="reactie"></div>
@@ -84,6 +85,19 @@
 </article>
 </div>
 </main>
+<dialog id="juniDialoog" aria-labelledby="juniTitel">
+<div class="rij"><strong id="juniTitel"></strong><button id="juniSluit">Sluiten</button></div>
+<p id="juniMelding" role="status"></p>
+<section id="juniInhoud" hidden>
+<h3>Babbelbox</h3>
+<div id="juniTekst"></div>
+<div class="blad">
+<img id="juniTabel" alt="Ontwikkelingsdoelen van vorig schooljaar">
+<div id="juniNaam"></div>
+<div id="juniVakjes"></div>
+</div>
+</section>
+</dialog>
 <dialog id="proef" aria-label="Afdrukvoorbeeld">
 <div class="rij"><strong id="proefTitel"></strong><a id="download">PDF opslaan</a>
 <button id="proefPrint">Afdrukken</button><button id="sluit">Sluiten</button></div>

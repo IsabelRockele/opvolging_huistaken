@@ -26,7 +26,13 @@ article{min-width:0;overflow:auto}
 #december{background:white;border-radius:14px;margin-bottom:16px}
 #december summary{padding:16px;cursor:pointer;font-weight:650}
 #vorigeTekst{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 16px 16px}
-#vorigeVakjes span{position:absolute;display:grid;place-items:center;font:4cqw/1 Arial;color:black}
+#vorigeVakjes span,#juniVakjes span{position:absolute;display:grid;place-items:center;font:4cqw/1 Arial;color:black}
+#juniDialoog{width:min(920px,96vw);max-height:92vh;padding:0 16px 16px;border:0;border-radius:14px;color:inherit}
+#juniDialoog::backdrop{background:#102d29aa}
+#juniDialoog>.rij{position:sticky;top:0;z-index:2;background:white;padding:14px 0}
+#juniInhoud{display:block;box-shadow:none;padding:0}
+#juniTekst{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#edf4ef;border-radius:10px;margin:10px 0}
+#juniNaam{position:absolute;left:58%;top:6%;width:22%;height:3.5%;display:grid;place-items:center;white-space:nowrap;background:white;color:black}
 .blad{container-type:inline-size;min-width:620px;overflow:hidden}
 img{display:block;width:100%}
 #roepnaam{position:absolute;left:58%;top:6%;width:22%;height:3.5%;display:grid;place-items:center;white-space:nowrap;background:white;color:black}

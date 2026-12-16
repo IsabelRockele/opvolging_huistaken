@@ -1305,7 +1305,8 @@
     import { berekenJaarbudget } from './maximumfactuur-budget.mjs?v=20261030-gwp';
     import { maakBriefOpvolging } from './nieuwjaarsbrieven-opvolging.js';
     import { Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-    import { openKlaswissel } from './klaswissel.js?v=20261124-1';
+    import { openKlaswissel } from './klaswissel.js?v=20261216-juni';
+    import { werkJuniKoppelingenBij } from './kleuterrapporten/overgang.mjs';
     import { kopieDocument } from './klaswissel-model.mjs';
     import { voegWijzigingenSamen, controleerKlasVersie, metRegistratieVersie } from './schoolbeheer-opslag.mjs?v=20261124-1';
     import { startVersieControle } from './schoolbeheer-versie.mjs?v=20261116-2';
@@ -1799,6 +1800,7 @@
           controleerKlasVersie(basis,nieuw);
           if(!snap.exists()&&basis.bijgewerktOp)throw Error('De klas is intussen verwijderd. Herlaad de pagina.');
           const resultaat=metRegistratieVersie(nieuw,voegWijzigingenSamen(basis,payload,nieuw||basis));
+          if(isSecretary()) werkJuniKoppelingenBij(resultaat);
           tx.set(ref,resultaat);return resultaat;
         });
         if(classRef().path===scope){
@@ -4549,7 +4551,7 @@
       await setDoc(ref,item);
     }
     let laatsteJaarovergang=null;
-    async function klasVoorNieuwSchooljaar(jaar,klas,leerlingen){
+    async function klasVoorNieuwSchooljaar(jaar,klas,leerlingen,bron){
       if(!klas||klas==="uit school") return null;
       const ref=doc(db,"schoolbeheer",jaar,"klassen",klas), snap=await getDoc(ref);
       const voor=snap.exists()?snap.data():null;
@@ -4557,8 +4559,10 @@
       item.schooljaar=jaar; item.klas=klas; item.leerlingen||=[]; item.refter||={}; item.refterVrijeDagen||=[]; item.activiteiten||=[]; item.aankopen||=[]; item.vrijeDagen||=[...standardFree]; item.messages||=[]; item.processed||={refter:""};
       item.bewaarTot=bewaarTotVoorSchooljaar(jaar); item.bewaartermijnJaren=BEWAAR_JAREN_SCHOOLBEHEER;
       const bestaand=new Set(item.leerlingen.map(s=>name(s).trim().toLocaleLowerCase("nl")));
-      leerlingen.forEach(s=>{const nieuw=studentVoorNieuwSchooljaar(s,jaar),sleutel=name(nieuw).trim().toLocaleLowerCase("nl");if(sleutel&&!bestaand.has(sleutel)){item.leerlingen.push(nieuw);bestaand.add(sleutel)}});
+      const toegevoegd=[];
+      leerlingen.forEach(s=>{const nieuw=studentVoorNieuwSchooljaar(s,jaar),sleutel=name(nieuw).trim().toLocaleLowerCase("nl");if(sleutel&&!bestaand.has(sleutel)){item.leerlingen.push(nieuw);toegevoegd.push(nieuw);bestaand.add(sleutel)}});
       item.leerlingen.sort(vergelijkLeerlingen); item.bijgewerktOp=new Date().toISOString();
+      werkJuniKoppelingenBij(item,({K2:'K1',K3:'K2'})[klas]===bron?toegevoegd:[]);
       return {ref,voor,item};
     }
     window.doorschuivingBewarenNieuwSchooljaar = async function(){
@@ -4583,7 +4587,7 @@
       bronNa.leerlingen=(bronNa.leerlingen||[]).map(s=>({...s,volgendSchooljaarStatus:zittenblijverIds.has(s.id)?"blijft_zitten":verlaatIds.has(s.id)||doel==="uit school"?"verlaat_school":"doorgeschoven",volgendeKlas:zittenblijverIds.has(s.id)?bron:(verlaatIds.has(s.id)||doel==="uit school"?"":doel),jaarovergangOp:nu})); bronNa.bijgewerktOp=nu;
       const bestemmingen=[];
       const bronNieuw=await klasVoorNieuwSchooljaar(nieuwJaar,bron,blijven); if(bronNieuw)bestemmingen.push(bronNieuw);
-      const doelNieuw=await klasVoorNieuwSchooljaar(nieuwJaar,doel,naarDoel); if(doelNieuw&&doel!==bron)bestemmingen.push(doelNieuw);
+      const doelNieuw=await klasVoorNieuwSchooljaar(nieuwJaar,doel,naarDoel,bron); if(doelNieuw&&doel!==bron)bestemmingen.push(doelNieuw);
       await schoolbeheerVeiligheidskopie(bronRef,`Voor jaarovergang naar ${nieuwJaar}`,true);
       for(const bestemming of bestemmingen) await schoolbeheerVeiligheidskopie(bestemming.ref,`Voor jaarovergang vanuit ${bron}`,true);
       const batch=writeBatch(db); batch.set(bronRef,bronNa,{merge:true}); bestemmingen.forEach(x=>batch.set(x.ref,x.item,{merge:true})); await batch.commit();

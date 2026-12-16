@@ -5,6 +5,7 @@ import {leerlingActief} from './klaswissel-model.mjs';
 import {leerling,sjabloon,kleuterKlassen,magKleuterrapporten,verlopen} from './kleuterrapporten/rapport.mjs';
 import {maakPdf} from './kleuterrapporten/pdf.mjs?v=2';
 import {startEditor,leesweergave} from './kleuterrapporten/babbelbox.mjs';
+import {vorigeJuni} from './kleuterrapporten/overgang.mjs';
 
 const app=initializeApp({apiKey:'AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ',authDomain:'huiswerkapp-a311e.firebaseapp.com',projectId:'huiswerkapp-a311e'});
 const db=getFirestore(app);
@@ -17,6 +18,7 @@ $('periode').value=nu.getMonth()<7?'juni':'kerst';
 
 let gebruiker,rol,breed,schrijf,controle,jaar,klas,periode,model,pad,stop;
 let stopDecember,decemberData;
+let stopJuni;
 let kinderen=[],rapporten=new Map(),index=0,versie=0,kruisjes=[],vuil=false,feedbackVuil=false,timer,bezig;
 const huidig=()=>kinderen[index];
 const rapport=kind=>rapporten.get(kind.id) || {versie:0,status:'leeg',tekst:'',feedback:'',kruisjes:[]};
@@ -77,8 +79,11 @@ async function laad(ookKlassen) {
     if(!klas) return meld('Geen kleuterklas gekoppeld voor dit schooljaar.');
     model=sjabloon(klas,periode);
     const ref=doc(db,'schoolbeheer',jaar,'klassen',klas);
-    const lijst=(await getDoc(ref)).data()?.leerlingen || [];
-    kinderen=lijst.filter(s=>leerlingActief(s,jaar)).map(leerling).filter(k=>k.naam).sort((a,b)=>a.naam.localeCompare(b.naam,'nl'));
+    const klasData=(await getDoc(ref)).data()||{};
+    const lijst=klasData.leerlingen || [];
+    kinderen=lijst.filter(s=>leerlingActief(s,jaar)).map(s=>({
+      ...leerling(s),juni:vorigeJuni(klas,jaar,start+'-'+(start+1),s,klasData.juniKoppelingen)
+    })).filter(k=>k.naam).sort((a,b)=>a.naam.localeCompare(b.naam,'nl'));
     if(!kinderen.length) return meld('Geen actieve kinderen in deze klas.');
     if(new Set(kinderen.map(k=>k.id)).size!==kinderen.length) throw Error('Dubbele leerlingcode. Controleer de klaslijst.');
     pad=collection(ref,'kleuterrapporten',periode,'kinderen');
@@ -125,14 +130,55 @@ function toonDecember() {
   if(!oud) return;
   const vorig=sjabloon(klas,'kerst');
   $('vorigeTabel').src='kleuterrapporten/sjablonen/'+vorig.nummer+'.png';
+  toonKruisjes($('vorigeVakjes'),vorig,oud.kruisjes);
+}
+
+function toonKruisjes(vakjes,vorig,keuzes) {
+  vakjes.replaceChildren();
   for(const v of vorig.vakken) {
-    if(oud.kruisjes[v.rij]!==v.kleur) continue;
+    if(keuzes[v.rij]!==v.kleur) continue;
     const kruis=document.createElement('span');
     kruis.style.cssText=positieVak(v);
     kruis.textContent='×';
-    $('vorigeVakjes').append(kruis);
+    vakjes.append(kruis);
   }
 }
+
+function sluitJuni() {
+  stopJuni?.();
+  stopJuni=null;
+  $('juniInhoud').hidden=true;
+  $('juniTekst').replaceChildren();
+  $('juniVakjes').replaceChildren();
+}
+$('juniSluit').onclick=()=>$('juniDialoog').close();
+$('juniDialoog').onclose=sluitJuni;
+$('juniOpen').onclick=()=>{
+  const kind=huidig(),oud=kind.juni;
+  if(!oud) return;
+  sluitJuni();
+  const modelOud=sjabloon(oud.klas,'juni');
+  $('juniTitel').textContent=kind.naam+' · juni '+oud.jaar.slice(-4)+' · '+oud.klas+' · alleen lezen';
+  $('juniMelding').textContent='Junirapport laden…';
+  $('juniDialoog').showModal();
+  $('juniDialoog').scrollTop=0;
+  const ref=doc(db,'schoolbeheer',oud.jaar,'klassen',oud.klas,'junilezen',oud.id);
+  stopJuni=onSnapshot(ref,{includeMetadataChanges:true},snap=>{
+    if(snap.metadata.fromCache) return;
+    const data=snap.data();
+    if(!data) {sluitJuni();$('juniMelding').textContent='Geen junirapport beschikbaar.';return;}
+    $('juniMelding').textContent='';
+    $('juniInhoud').hidden=false;
+    $('juniTabel').src='kleuterrapporten/sjablonen/'+modelOud.nummer+'.png';
+    $('juniNaam').textContent=kind.voor;
+    $('juniNaam').style.fontSize=Math.min(3.2,32/kind.voor.length)+'cqw';
+    leesweergave($('juniTekst'),data.tekst||'De babbelbox is leeg.');
+    toonKruisjes($('juniVakjes'),modelOud,data.kruisjes);
+  },()=>{
+    sluitJuni();
+    $('juniMelding').textContent='Er is geen goedgekeurd junirapport beschikbaar voor dit kind of de bewaartermijn is verstreken.';
+  });
+};
 
 function overzicht() {
   $('kind').replaceChildren(...kinderen.map((k,i)=>new Option(k.naam+' · '+labels[rapport(k).status],i,false,i===index)));
@@ -159,6 +205,7 @@ function toon() {
   $('volgende').disabled=index===kinderen.length-1;
   $('kind').value=index;
   $('naam').textContent=k.naam;
+  $('juniOpen').hidden=breed||!k.juni;
   $('roepnaam').textContent=k.voor;
   toonDecember();
   editor.laad(d.tekst,schrijf);
@@ -224,6 +271,9 @@ async function bewaar(doel='concept') {
     if((oud?.versie||0)!==basis) throw Error('Een collega heeft dit rapport gewijzigd. Kopieer je eigen tekst en laad de laatste versie.');
     const data={versie:basis+1,status:doel,tekst,kruisjes:keuzes,feedback:review?feedback:oud?.feedback||'',tijd:serverTimestamp(),uid:gebruiker.uid};
     tx.set(ref,data);
+    if(doel==='nagelezen' && periode==='juni' && ['K1','K2'].includes(klas)) {
+      tx.set(doc(db,'schoolbeheer',jaar,'klassen',klas,'junilezen',kind.id),{tekst,kruisjes:keuzes});
+    }
     return data;
   }).then(data=>{
     versie=data.versie;

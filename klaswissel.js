@@ -2,6 +2,7 @@ import {metRegistratieVersie} from './schoolbeheer-opslag.mjs?v=20261124-1';
 import {doc,getDocFromServer,runTransaction} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import {verplaatsKlasleerling,neemZorgMee,neemFicheMee,neemHuiswerkMee,klasPeildatum,gelijkeDocumentInhoud} from './klaswissel-model.mjs?v=20261005-inhoud';
 import {zelfdeFotoregistratie} from './fototoestemming.js';
+import {werkJuniKoppelingenBij} from './kleuterrapporten/overgang.mjs';
 
 // Eén controleerbaar plan, gevolgd door één transactie met dezelfde bronversies.
 // Bij een fout, conflict of ontbrekend leesrecht wordt niets overgezet.
@@ -16,7 +17,7 @@ export async function maakKlaswisselPlan(db,{jaar,van,naar,id,datum}) {
   if(!bron||!doel) throw Error('Beide klassen moeten al bestaan.');
   if(datum>klasPeildatum(jaar)) throw Error('Voer de klaswissel op de ingangsdatum uit. Een toekomstige dossieroverdracht wordt nog niet ondersteund.');
   const wissel=verplaatsKlasleerling({bron,doel,id,datum,jaar,van,naar});
-  wijzigingen.set(bronPad,wissel.bron); wijzigingen.set(doelPad,wissel.doel);
+  wijzigingen.set(bronPad,werkJuniKoppelingenBij(wissel.bron)); wijzigingen.set(doelPad,werkJuniKoppelingenBij(wissel.doel));
   const naam=[wissel.leerling.last||wissel.leerling.lastName,wissel.leerling.first||wissel.leerling.firstName].filter(Boolean).join(', ');
   const maanden=Array.from({length:10},(_,i)=>i<4?`${jaar.slice(0,4)}-${String(i+9).padStart(2,'0')}`:`${jaar.slice(5)}-${String(i-3).padStart(2,'0')}`);
   let zorgmaanden=0;
