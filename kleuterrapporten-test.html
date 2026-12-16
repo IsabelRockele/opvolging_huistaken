@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Testklasje · Kleuterrapporten</title>
 <link rel="stylesheet" href="vendor/quill/quill.core.css">
-<link rel="stylesheet" href="kleuterrapporten.css?v=7">
+<link rel="stylesheet" href="kleuterrapporten.css?v=8">
 <script src="vendor/quill/quill.js"></script>
 <script defer src="vendor/pdf-lib.min.js"></script>
 </head>
@@ -30,13 +30,13 @@
 <script type="module">
 // Hergebruik alleen de opmaak van de rapportpagina. Geen scripts uit de opgehaalde pagina uitvoeren.
 try {
-  const res=await fetch('kleuterrapporten.html?v=7');
+  const res=await fetch('kleuterrapporten.html?v=8');
   if(!res.ok) throw Error('Rapportpagina ontbreekt');
   const pagina=new DOMParser().parseFromString(await res.text(),'text/html');
   const inhoud=pagina.querySelector('main');
   inhoud.prepend(document.getElementById('testbalk').content.cloneNode(true));
   document.getElementById('laden').replaceWith(inhoud,...pagina.querySelectorAll('dialog'));
-  await import('./kleuterrapporten.js?v=7');
+  await import('./kleuterrapporten.js?v=8');
 } catch(e) {
   console.error(e);
   document.querySelector('main').textContent='Testklasje laden mislukt. Vernieuw deze pagina.';

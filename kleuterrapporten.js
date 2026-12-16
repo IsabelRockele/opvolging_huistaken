@@ -1,3 +1,4 @@
+import {schrijfKlasfeedback} from './kleuterrapporten/klasfeedback.mjs';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import {getFirestore,collection,doc,getDoc,getDocs,query,where,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
@@ -130,7 +131,7 @@ onAuthStateChanged(getAuth(app),async user=>{
     const echt=profiel?.rol || '';
     if(oefenen) {
       if(echt!=='beheerder') throw Error('Het testklasje is alleen beschikbaar voor de beheerder.');
-      const {oefenklas}=await import('./kleuterrapporten/testklas.mjs?v=7');
+      const {oefenklas}=await import('./kleuterrapporten/testklas.mjs?v=8');
       test=oefenklas(user.uid);
       kiesRol(new URLSearchParams(location.search).get('nazicht')==='1'?'directie':'klasleerkracht');
       $('testkeuze').hidden=false;
@@ -157,7 +158,7 @@ onAuthStateChanged(getAuth(app),async user=>{
         if(!confirm('Alleen de oefenrapporten van K1, K2 en K3 in deze browser terugzetten naar de voorbeelden?')) return;
         clearTimeout(timer);
         if(bezig) await bezig;
-        test.reset();
+        test.reset(); kladjes.clear();
         vuil=feedbackVuil=false;
         await laad(false);
       });
@@ -174,6 +175,8 @@ onAuthStateChanged(getAuth(app),async user=>{
 async function laad(ookKlassen,gekozenId,wachtend=false) {
   stop?.();
   stopDecember?.();
+  stopBericht?.(); berichtGeladen=false; klasBericht=null;
+  $('feedbackKader').hidden=true;
   decemberData=null;
   $('december').hidden=true;
   $('werk').hidden=true;
@@ -206,6 +209,7 @@ async function laad(ookKlassen,gekozenId,wachtend=false) {
       kinderen=test.klaslijst(klas);
       for(const kind of kinderen) if(kind.juni) kind.juni.jaar=(start-1)+'-'+start;
       rapporten=test.rapporten(jaar,klas,periode);
+      volgBericht();
       decemberData=test.rapporten(jaar,klas,'kerst');
       $('december').hidden=periode!=='juni';
       $('tabel').src='kleuterrapporten/sjablonen/'+model.nummer+'.png';
@@ -248,6 +252,7 @@ async function laad(ookKlassen,gekozenId,wachtend=false) {
     $('tabel').src='kleuterrapporten/sjablonen/'+model.nummer+'.png';
     $('kop').src='kleuterrapporten/sjablonen/'+model.groep+'.png';
     rapporten=new Map();
+    volgBericht(doc(ref,'kleuterrapporten',periode));
     index=0;
     openGekozen();
     $('teller').textContent='';
@@ -342,7 +347,115 @@ $('juniOpen').onclick=()=>{
   });
 };
 
+let stopBericht, klasBericht, berichtGeladen=false, verzenden=false;
+const kladjes=new Map();
+const berichtSleutel=()=>[jaar,klas,periode].join('/');
+function volgBericht(ref) {
+  function ontvang(data) {
+    berichtGeladen=true;
+    klasBericht=data;
+    toonFeedbackKader();
+  }
+  if(oefenen) return ontvang(test.bericht(jaar,klas,periode));
+  stopBericht=onSnapshot(ref,snap=>{
+    if(!snap.metadata.hasPendingWrites) ontvang(snap.data());
+  },e=>{
+    console.warn('Klasfeedback niet geladen',e);
+    $('feedbackKader').hidden=false;
+    $('feedbackTitel').textContent='Klasfeedback niet beschikbaar. Vernieuw de pagina.';
+  });
+}
+function toonFeedbackKader() {
+  $('openFeedback').hidden=!controle;
+  $('openFeedback').disabled=$('naarKlasfeedback').disabled=!berichtGeladen;
+  const tekst=klasBericht&&!verlopen(klasBericht)?klasBericht.tekst:'';
+  const vermeld=kinderen.filter(k=>rapport(k).feedback||rapport(k).status==='aanpassen');
+  const leeg=!tekst&&!vermeld.length;
+  $('feedbackKader').hidden=leeg;
+  $('toonFeedback').hidden=leeg;
+  $('feedbackTitel').textContent='Feedback van de directie · '+klas+' · '+periodeNaam[periode]+' '+jaar;
+  $('algemeneFeedback').textContent=tekst?'Voor de hele klas\n'+tekst:'';
+  $('kindFeedback').replaceChildren(...vermeld.map(k=>{
+    const d=rapport(k),rij=document.createElement('div'),knop=document.createElement('button');
+    knop.textContent=k.naam+' · '+labels[d.status];
+    knop.onclick=()=>wissel(kinderen.indexOf(k),null,true);
+    rij.append(knop,document.createTextNode(d.feedback||'Zie het klasbericht.'));
+    return rij;
+  }));
+}
+$('toonFeedback').onclick=()=>$('feedbackKader').scrollIntoView();
+let teBeoordelen=[],basisBericht=0;
+function aangevinkt(){
+  return Array.from($('klasSelectie').querySelectorAll('input:checked'),el=>el.value);
+}
+function bewaarKlad(){
+  const tekst=$('klasTekst').value,aanpassen=aangevinkt();
+  if(tekst===(klasBericht?.tekst||'')&&!aanpassen.length) kladjes.delete(berichtSleutel());
+  else kladjes.set(berichtSleutel(),{tekst,aanpassen,versie:basisBericht});
+  const n=aanpassen.length;
+  $('rondAf').textContent='Afronden · '+(teBeoordelen.length-n)+' goedkeuren · '+n+' aanpassen';
+}
+$('klasTekst').oninput=bewaarKlad;
+$('klasSelectie').onchange=bewaarKlad;
+$('sluitKlas').onclick=()=>$('klasDialoog').close();
+$('klasDialoog').oncancel=e=>{if(verzenden)e.preventDefault();};
+$('openFeedback').onclick=$('naarKlasfeedback').onclick=()=>{
+  if(!controle||!berichtGeladen) return;
+  const klad=kladjes.get(berichtSleutel());
+  basisBericht=klad?.versie??klasBericht?.versie??0;
+  $('klasTitel').textContent=(oefenen?'Test · ':'')+'Klasfeedback · '+klas+' · '+periodeNaam[periode]+' '+jaar;
+  $('klasResultaat').textContent='';
+  $('klasTekst').value=klad?.tekst??(klasBericht&&!verlopen(klasBericht)?klasBericht.tekst:'');
+  teBeoordelen=kinderen.filter(k=>rapport(k).status==='klaar').map(k=>[k.id,rapport(k),k.naam]);
+  $('klasSelectie').replaceChildren(...teBeoordelen.map(([id,,naam])=>{
+    const label=document.createElement('label'),vak=document.createElement('input');
+    vak.type='checkbox';vak.value=id;vak.checked=!!klad?.aanpassen.includes(id);
+    label.append(vak,' '+naam);
+    return label;
+  }));
+  $('klasBesluit').hidden=!teBeoordelen.length;
+  bewaarKlad();
+  $('klasDialoog').showModal();
+  $('klasDialoog').scrollTop=0;
+};
+async function verstuurKlas(afronden) {
+  if(verzenden||!controle||!berichtGeladen) return;
+  const tekst=$('klasTekst').value.trim(),aanpassen=aangevinkt();
+  const bericht={tekst,aanpassen,versie:basisBericht+1};
+  const resultaat=$('klasResultaat');
+  function waarschuwing(t){resultaat.textContent=t;resultaat.scrollIntoView({block:'nearest'});}
+  if(!tekst&&(!afronden||aanpassen.length||klasBericht?.tekst)) return waarschuwing('Schrijf eerst je klasfeedback. Laat een eerder bericht staan als je het wilt behouden.');
+  if(!afronden&&aanpassen.length) return waarschuwing('Je hebt kinderen aangevinkt. Kies Afronden of verwijder de vinkjes om alleen feedback te sturen.');
+  if(afronden&&feedbackVuil) return waarschuwing('Er staat nog een niet-verzonden opmerking bij dit kind. Verstuur die eerst of neem ze over in het klasbericht en maak het vak bij dit kind leeg.');
+  const groep=afronden?teBeoordelen:[];
+  const namen=groep.filter(([id])=>aanpassen.includes(id)).map(([, ,naam])=>naam);
+  const vraag=afronden?[
+    (oefenen?'Test · ':'')+klas+' · '+periodeNaam[periode],
+    namen.length?'Aanpassing vragen bij '+namen.join(', ')+'.':'Geen aanpassingen gevraagd.',
+    (groep.length-namen.length)+' rapport(en) goedkeuren. Doorgaan?'
+  ].join('\n\n'):'Dit klasbericht versturen zonder de rapportstatussen te wijzigen?';
+  if(!confirm(vraag)) return;
+  verzenden=true;
+  $('klasDialoog').inert=true;
+  try {
+    const updates=oefenen?test.beoordeel(jaar,klas,periode,bericht,groep)
+      :await schrijfKlasfeedback(firestore,db,{jaar,klas,periode,uid:gebruiker.uid},bericht,groep);
+    for(const [id,d] of updates) if(rapporten.get(id)?.versie<d.versie) rapporten.set(id,d);
+    if((klasBericht?.versie||0)<bericht.versie) klasBericht=bericht;
+    kladjes.delete(berichtSleutel());
+    $('klasDialoog').close();
+    overzicht();
+    if(afronden) toon();
+    if(oefenen) verversNazicht();
+    $('opslag').textContent=afronden?'Nazicht van de klas afgerond.':'Klasfeedback verstuurd.';
+  } catch(e) {waarschuwing('Niet verstuurd. '+e.message);}
+  finally {verzenden=false;$('klasDialoog').inert=false;}
+}
+$('stuurBericht').onclick=()=>verstuurKlas(false);
+$('rondAf').onclick=()=>verstuurKlas(true);
+
 function overzicht() {
+  toonFeedbackKader();
   $('kind').replaceChildren(...kinderen.map((k,i)=>new Option(k.naam+' · '+labels[rapport(k).status],i,false,i===index)));
   const aantal=s=>kinderen.filter(k=>rapport(k).status===s).length;
   $('teller').textContent=aantal('klaar')+' na te lezen · '+aantal('aanpassen')+' aan te passen · '+aantal('nagelezen')+'/'+kinderen.length+' nagelezen';
@@ -372,7 +485,8 @@ function toon() {
   $('roepnaam').textContent=k.voor;
   toonDecember();
   editor.laad(d.tekst,schrijf);
-  $('reactie').textContent=d.feedback?'Feedback directie\n'+d.feedback:'';
+  $('kindLabel').textContent='Feedback over '+k.naam;
+  toonFeedbackKader();
   $('feedback').value='';
   $('review').hidden=!controle || d.status!=='klaar';
   $('invoer').hidden=!schrijf;
@@ -417,7 +531,7 @@ function gewijzigd() {
   timer=setTimeout(()=>bewaar(),900);
 }
 $('feedback').oninput=()=>feedbackVuil=!!$('feedback').value;
-window.onbeforeunload=e=>{if(vuil||feedbackVuil||bezig){e.preventDefault();e.returnValue='';}};
+window.onbeforeunload=e=>{if(vuil||feedbackVuil||bezig||verzenden||kladjes.size){e.preventDefault();e.returnValue='';}};
 
 async function bewaar(doel='concept') {
   clearTimeout(timer);
@@ -425,7 +539,7 @@ async function bewaar(doel='concept') {
   if(doel==='concept'&&!vuil) return true;
   const kind=huidig(),basis=versie;
   const review=['aanpassen','nagelezen'].includes(doel);
-  const tekst=review?rapport(kind).tekst:editor.waarde(),keuzes=[...kruisjes],feedback=$('feedback').value.trim();
+  const tekst=review?rapport(kind).tekst:editor.waarde(),keuzes=[...kruisjes],feedback=$('feedback').value.trim()||(doel==='nagelezen'?rapport(kind).feedback||'':'');
   if(tekst.length>15000){$('opslag').textContent='De tekst met opmaak is te lang. Kort de tekst in of wis een deel van de opmaak.';return false;}
   if(doel==='aanpassen'&&!feedback){$('opslag').textContent='Vul eerst je feedback in.';return false;}
   $('opslag').textContent='Opslaan…';
@@ -522,7 +636,7 @@ for(const [id,doel] of Object.entries({klaar:'klaar',goed:'nagelezen',terug:'aan
     await bewaar(doel);
   });
 }
-function wissel(i,veld) {
+function wissel(i,veld,vanFeedback=false) {
   const waarde=veld && $(veld).value;
   if(veld) $(veld).value=({jaar,klas,periode})[veld];
   $('kind').value=index;
@@ -530,7 +644,7 @@ function wissel(i,veld) {
     if(feedbackVuil && !confirm('Niet verzonden feedback laten vallen?')) return;
     if(!await bewaar()) return;
     if(veld) { $(veld).value=waarde; await laad(veld==='jaar'); }
-    else { index=i; toon(); if(leesRonde) beginLezen(); }
+    else { index=i; toon(); if(leesRonde) beginLezen(); else if(vanFeedback) $('werk').scrollIntoView(); }
   });
 }
 for(const veld of ['jaar','klas','periode']) $(veld).onchange=()=>wissel(0,veld);

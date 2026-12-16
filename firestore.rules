@@ -354,6 +354,33 @@ function isGekoppeldAanGroep(groep) {
         && !existsAfter(bron());
     }
 
+    match /schoolbeheer/{jaar}/klassen/{klas}/kleuterrapporten/{periode} {
+      function geldigPad() {
+        return request.auth != null && !isInspectieAccount()
+          && klas.matches('K[123][A-Za-z0-9_-]*') && periode in ['kerst','juni'];
+      }
+      function magLezen() {
+        return eigenSchoolRol() in ['directie','beheerder','zorgcoordinator']
+          || (eigenSchoolRol() == 'zorgleerkracht'
+            && get(/databases/$(database)/documents/schoolrollen/$(request.auth.uid)).data.get('kleuterrapporten',false) == true)
+          || (eigenSchoolRol() in ['', 'klasleerkracht'] && isGekoppeldAanKlas(jaar,klas));
+      }
+      function geldigBericht(versie) {
+        let d = request.resource.data;
+        return geldigPad() && eigenSchoolRol() in ['directie','beheerder']
+          && d.keys().hasOnly(['tekst','tijd','uid','versie','aanpassen'])
+          && d.versie == versie && d.uid == request.auth.uid && d.tijd == request.time
+          && d.tekst is string && d.tekst.size() <= 10000
+          && d.aanpassen is list && d.aanpassen.size() <= 100
+          && (d.aanpassen.size() == 0 || d.tekst.size() > 0);
+      }
+      allow get: if geldigPad() && magLezen();
+      allow create: if geldigBericht(1);
+      allow update: if geldigBericht(resource.data.versie+1);
+      allow delete: if geldigPad() && magLezen() && eigenSchoolRol() in ['directie','beheerder','zorgleerkracht']
+        && rapportVerlopen(resource.data.tijd);
+    }
+
     match /schoolbeheer/{jaar}/klassen/{klas}/kleuterrapporten/{periode}/kinderen/{kind} {
       function beschikbaar() {
         return request.auth != null && !isInspectieAccount()
@@ -382,7 +409,12 @@ function isGekoppeldAanGroep(groep) {
         let d = request.resource.data;
         return eigenSchoolRol() in ['directie','beheerder'] && resource.data.status == 'klaar'
           && d.tekst == resource.data.tekst && d.kruisjes == resource.data.kruisjes
-          && (d.status == 'nagelezen' || (d.status == 'aanpassen' && d.feedback.size() > 0));
+          && (d.status == 'nagelezen' || (d.status == 'aanpassen' && (d.feedback.size() > 0 || klasAanpassing())));
+      }
+      function klasAanpassing() {
+        let bericht = getAfter(/databases/$(database)/documents/schoolbeheer/$(jaar)/klassen/$(klas)/kleuterrapporten/$(periode)).data;
+        return bericht.tijd == request.time && bericht.uid == request.auth.uid
+          && kind in bericht.aanpassen && bericht.tekst.size() > 0;
       }
       allow read: if beschikbaar() && (eigenSchoolRol() in ['directie','zorgcoordinator'] || schrijver());
       allow create: if beschikbaar() && geldig(1) && invoer('');

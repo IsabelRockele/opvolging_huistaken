@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kleuterrapporten · De Linde</title>
 <link rel="stylesheet" href="vendor/quill/quill.core.css">
-<link rel="stylesheet" href="kleuterrapporten.css?v=7">
+<link rel="stylesheet" href="kleuterrapporten.css?v=8">
 <script src="vendor/quill/quill.js"></script>
 <script defer src="vendor/pdf-lib.min.js"></script>
-<script type="module" src="kleuterrapporten.js?v=7"></script>
+<script type="module" src="kleuterrapporten.js?v=8"></script>
 </head>
 <body>
 <header><a href="index.html">← Portaal</a><h1>Kleuterrapporten</h1><span id="rol"></span></header>
@@ -29,6 +29,13 @@
 <label>Rapport <select id="periode"><option value="kerst">December</option><option value="juni">Juni</option></select></label>
 <span id="teller"></span>
 </section>
+<section id="feedbackKader" hidden aria-labelledby="feedbackTitel">
+<h3 id="feedbackTitel"></h3>
+<p>Hier vind je het bericht voor de hele klas en de opmerkingen per kind. Klik op een naam om het rapport te openen. Staat er <b>Aanpassen</b>? Lees ook het klasbericht, pas het rapport aan en klik opnieuw op <b>Ik ben klaar</b>.</p>
+<div id="algemeneFeedback"></div>
+<div id="kindFeedback"></div>
+<small>Alleen voor het schoolteam. Deze feedback staat niet op de rapporten voor ouders.</small>
+</section>
 <div id="werk" hidden>
 <nav id="leesbalk" aria-label="Rapporten nalezen" hidden>
 <button id="overzichtTerug">← Overzicht</button>
@@ -36,7 +43,8 @@
 <button id="vorigRapport" aria-label="Vorig wachtend rapport">←</button>
 <button id="volgendRapport" class="primair">Volgende rapport →</button>
 <button id="naarBabbel">Babbelbox</button>
-<button id="naarFeedback">Feedback</button>
+<button id="naarFeedback">Dit kind</button>
+<button id="naarKlasfeedback">Klasfeedback</button>
 </nav>
 <aside>
 <section>
@@ -47,9 +55,12 @@
 <button id="juniOpen" hidden>Junirapport vorig schooljaar</button>
 <strong id="status"></strong>
 <p id="info"></p>
-<div id="reactie"></div>
+<button id="openFeedback" hidden>Klasfeedback schrijven</button>
+<button id="toonFeedback" hidden>Alle feedback bekijken ↑</button>
 <div id="review" hidden>
-<label>Feedback voor de leerkracht<textarea id="feedback" rows="4" maxlength="3000"></textarea></label>
+<label id="kindLabel" for="feedback">Feedback over dit kind</label>
+<p id="kindUitleg">Typ hier je opmerking over dit kind. De naam komt er automatisch bij. Kies <b>Nagelezen</b> als het rapport mag worden afgedrukt of <b>Aanpassing vragen</b> als er nog iets moet veranderen. Wil je één bericht over meerdere kinderen schrijven? Gebruik dan <b>Klasfeedback</b>.</p>
+<textarea id="feedback" aria-describedby="kindUitleg" rows="4" maxlength="3000" placeholder="Bijvoorbeeld ‘Mooi beschreven hoe ze nu zelf hulp vraagt.’"></textarea>
 <button id="terug">Aanpassing vragen</button>
 <button id="goed" class="primair">Nagelezen · mag afgedrukt</button>
 </div>
@@ -103,6 +114,23 @@
 </article>
 </div>
 </main>
+<dialog id="klasDialoog" aria-labelledby="klasTitel">
+<div class="rij"><h2 id="klasTitel"></h2><button id="sluitKlas">Sluiten</button></div>
+<label for="klasTekst"><b>Eén bericht over de hele klas</b></label>
+<p id="klasUitleg">Schrijf hier je algemene feedback. Je kunt ook per regel een naam en een aandachtspunt typen. De leerkracht ziet dit bericht samen met je opmerkingen uit <b>Dit kind</b>. Je kunt beide combineren. Ouders zien deze feedback niet.</p>
+<textarea id="klasTekst" aria-describedby="klasUitleg" rows="6" maxlength="10000" placeholder="Bijvoorbeeld ‘Wat een mooie rapporten!&#10;Mila – geef nog een voorbeeld van het samenspelen.&#10;Finn – kijk de laatste zin nog eens na.’"></textarea>
+<small>Sluit dit venster om verder te lezen. Je tekst blijft als kladje in dit tabblad. Bij verzenden vervangt de tekst hierboven het eerdere klasbericht voor deze periode.</small>
+<button id="stuurBericht">Alleen klasfeedback versturen</button>
+<small>De rapporten behouden hun huidige status.</small>
+<fieldset id="klasBesluit">
+<legend>Nazicht samen afronden</legend>
+<p>Moet er nog iets veranderen? Schrijf hierboven wat en bij wie. <b>Vink hieronder ook de kinderen aan</b> van wie het rapport aangepast moet worden. Een naam typen alleen verandert de status niet.</p>
+<p>De overige rapporten in deze lijst worden goedgekeurd. <b>Niets aangevinkt?</b> Dan keur je alle onderstaande rapporten goed. Je kunt daarbij ook gewoon een compliment geven.</p>
+<div id="klasSelectie"></div>
+<button class="primair" id="rondAf"></button>
+</fieldset>
+<p role="status" id="klasResultaat"></p>
+</dialog>
 <dialog id="juniDialoog" aria-labelledby="juniTitel">
 <div class="rij"><strong id="juniTitel"></strong><button id="juniSluit">Sluiten</button></div>
 <p id="juniMelding" role="status"></p>

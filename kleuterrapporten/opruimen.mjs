@@ -1,4 +1,4 @@
-import {collection,query,where,getDocsFromServer,writeBatch,doc} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import {collection,query,where,getDocsFromServer,getDocFromServer,deleteDoc,writeBatch,doc} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import {verlopen} from './rapport.mjs';
 
 // Dagelijks bij portaalgebruik door directie, beheerder of de kleuterzorgleerkracht.
@@ -16,6 +16,8 @@ export async function ruimOp(db,uid) {
     for(const klas of ['K1','K2','K3']) {
       for(const periode of ['kerst','juni']) {
         const map=collection(db,'schoolbeheer',j+'-'+(j+1),'klassen',klas,'kleuterrapporten',periode,'kinderen');
+        const bericht=await getDocFromServer(map.parent);
+        if(bericht.exists()&&verlopen(bericht.data(),nu)) await deleteDoc(bericht.ref);
         const oud=await getDocsFromServer(query(map,where('tijd','<=',grens)));
         for(const d of oud.docs) {
           if(!verlopen(d.data(),nu)) continue;

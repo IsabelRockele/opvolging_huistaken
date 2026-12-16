@@ -51,6 +51,21 @@ body[data-testklas] #positie{font-size:.9rem;color:#533c80}
 #nazicht .namen{text-align:left;background:#f7faf8}
 #nazicht .namen button,#nazichtPeriodes button{margin:3px}
 #werk{scroll-margin-top:10px}
+#feedbackKader{display:grid;grid-template-columns:minmax(0,1fr);background:#fff8df;border:1px solid #efdba2}
+#algemeneFeedback,#kindFeedback div{white-space:pre-wrap;overflow-wrap:anywhere}
+#kindFeedback>div{border-top:1px solid #e6d9ac;padding:8px 0}
+#kindFeedback button{margin-right:8px}
+#klasDialoog{width:min(670px,96vw);max-height:92vh;border:none;border-radius:16px;padding:20px;color:inherit}
+#klasDialoog::backdrop{background:#102d29aa}
+#klasDialoog[open]{display:grid;gap:12px}
+#klasTekst{width:100%;resize:vertical}
+#klasBesluit{border:1px solid #b5cfc4;border-radius:10px;padding:12px;min-width:0}
+#klasBesluit legend,#klasResultaat{font-weight:bold}
+#klasSelectie{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:5px;margin:12px 0}
+#klasSelectie label{padding:7px;background:#eff8f4;border-radius:6px;cursor:pointer}
+#klasSelectie label:has(input:checked){background:#ffeddb;color:#8d3905}
+#rondAf{width:100%}
+.lezen #openFeedback,.lezen #toonFeedback{display:none}
 #leesbalk{grid-column:1/-1;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:#fff;padding:9px;border-radius:12px;box-shadow:0 3px 12px #16342a24}
 #leestitel{flex:1 1 235px}
 main.lezen>:not(#werk):not(#melding),.lezen aside .rij,.lezen #kind,.lezen #naarNazicht{display:none}

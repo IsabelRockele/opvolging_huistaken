@@ -1,4 +1,5 @@
 import {sjabloon} from './rapport.mjs';
+import {beslissingen} from './klasfeedback.mjs';
 
 const namen=[
   ['Mila','Appelboom',''],
@@ -40,6 +41,21 @@ export function oefenklas(uid) {
   }
   return {
     klaslijst,rapporten,
+    bericht:(jaar,klas,periode)=>lees()[['feedback',jaar,klas,periode].join('/')],
+    beoordeel(jaar,klas,periode,bericht,wachtend){
+      const opslag=lees(),pad=[jaar,klas,periode].join('/'),sleutelBericht='feedback/'+pad;
+      const huidig=rapporten(jaar,klas,periode);
+      if((opslag[sleutelBericht]?.versie||0)!==bericht.versie-1 ||
+          wachtend.some(([id,d])=>huidig.get(id)?.versie!==d.versie)) {
+        throw Error('De voorbeelden zijn gewijzigd. Vernieuw de pagina.');
+      }
+      const updates=beslissingen(wachtend,bericht.aanpassen);
+      opslag[sleutelBericht]=bericht;
+      opslag[pad]??={};
+      for(const [id,d] of updates) opslag[pad][id]=d;
+      localStorage.setItem(sleutel,JSON.stringify(opslag));
+      return updates;
+    },
     dienKlasIn(jaar,klas,periode,concepten) {
       const opslag=lees(),pad=[jaar,klas,periode].join('/');
       const huidig=rapporten(jaar,klas,periode);
