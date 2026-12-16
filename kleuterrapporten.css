@@ -6,6 +6,12 @@ header{background:#124d42;color:white;padding:16px 4vw}
 a{color:inherit}h1{font-size:1.45rem;margin:0 auto 0 12px}
 main{width:min(1200px,96%);margin:18px auto}
 #testmelding{padding:10px 14px;background:#fff2ce;border-radius:9px;margin-bottom:12px}
+body[data-testklas]{background:#f5f1fc}
+body[data-testklas] header{background:#533c80}
+#testkeuze{background:#ede5fe;color:#412968;border:1px solid #d4c3f4}
+#testkeuze>div{flex:1 1 310px}
+#testkeuze>p{width:100%}
+body[data-testklas] #positie{font-size:.9rem;color:#533c80}
 section,.blad{background:white;border-radius:14px;box-shadow:0 2px 9px #113e3014;margin-bottom:16px;position:relative}
 section{padding:16px}
 #melding:not(:empty),#reactie:not(:empty){padding:12px;background:#fff2ce;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:9px;margin-bottom:12px}

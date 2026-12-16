@@ -3,12 +3,15 @@ import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.
 import {getFirestore,collection,doc,getDoc,getDocs,query,where,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import {leerlingActief} from './klaswissel-model.mjs';
 import {leerling,sjabloon,kleuterKlassen,magKleuterrapporten,verlopen} from './kleuterrapporten/rapport.mjs';
-import {maakPdf} from './kleuterrapporten/pdf.mjs?v=2';
+import {maakPdf} from './kleuterrapporten/pdf.mjs?v=4';
 import {startEditor,leesweergave} from './kleuterrapporten/babbelbox.mjs';
 import {vorigeJuni} from './kleuterrapporten/overgang.mjs';
 
 const app=initializeApp({apiKey:'AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ',authDomain:'huiswerkapp-a311e.firebaseapp.com',projectId:'huiswerkapp-a311e'});
-const db=getFirestore(app);
+const oefenen=location.pathname.endsWith('/kleuterrapporten-test.html');
+if(oefenen!==document.body.hasAttribute('data-testklas')) throw Error('Onbekende rapportpagina');
+const db=oefenen?null:getFirestore(app);
+let test;
 const $=id=>document.getElementById(id);
 const editor=startEditor(gewijzigd);
 const labels={leeg:'Nog niet gestart',concept:'Concept',klaar:'Bij de directie',aanpassen:'Aanpassen',nagelezen:'Nagelezen · klaar voor afdruk'};
@@ -28,21 +31,56 @@ function fout(e) {
   meld(e.code==='permission-denied'?'Geen toegang. Controleer de klaskoppeling en de Firebase-regels voor kleuterrapporten.':e.message);
 }
 
+function kiesRol(naam) {
+  rol=naam;
+  breed=['beheerder','directie','zorgleerkracht','zorgcoordinator'].includes(rol);
+  schrijf=['','klasleerkracht','zorgleerkracht','beheerder'].includes(rol);
+  controle=['directie','beheerder'].includes(rol);
+  $('rol').textContent=({zorgcoordinator:'Zorgcoördinator · alleen lezen',directie:'Directie',beheerder:'Beheerder',zorgleerkracht:'Zorgleerkracht'}[rol]||'Klasleerkracht');
+}
+
 onAuthStateChanged(getAuth(app),async user=>{
   if(gebruiker) { location.reload(); return; }
   if(!user) { location.replace('index.html'); return; }
   gebruiker=user;
   try {
-    const profiel=(await getDoc(doc(db,'schoolrollen',user.uid))).data();
+    const profiel=(await getDoc(doc(getFirestore(app),'schoolrollen',user.uid))).data();
     const echt=profiel?.rol || '';
-    const testrol=new URLSearchParams(location.search).get('rol');
-    rol=echt==='beheerder'?testrol||localStorage.getItem('lindeSimuleerRol_'+user.uid)||'klasleerkracht':echt;
-    breed=['beheerder','directie','zorgleerkracht','zorgcoordinator'].includes(rol);
-    schrijf=['','klasleerkracht','zorgleerkracht','beheerder'].includes(rol);
-    controle=['directie','beheerder'].includes(rol);
-    if(!magKleuterrapporten(rol,profiel?.kleuterrapporten,true)) throw Error('Geen toegang tot kleuterrapporten.');
-    $('testmelding').hidden=echt!=='beheerder'||(!schrijf&&!controle);
-    $('rol').textContent=(echt==='beheerder'?'Testrol · ':'')+({zorgcoordinator:'Zorgcoördinator · alleen lezen',directie:'Directie',beheerder:'Beheerder',zorgleerkracht:'Zorgleerkracht'}[rol]||'Klasleerkracht');
+    if(oefenen) {
+      if(echt!=='beheerder') throw Error('Het testklasje is alleen beschikbaar voor de beheerder.');
+      const {oefenklas}=await import('./kleuterrapporten/testklas.mjs');
+      test=oefenklas(user.uid);
+      kiesRol('klasleerkracht');
+      $('testkeuze').hidden=false;
+      $('jaar').disabled=true;
+      $('klas').replaceChildren(...['K1','K2','K3'].map(k=>new Option('Test '+k,k)));
+      $('klas').value='K2';
+      $('periode').value='kerst';
+      $('oefenrol').value=rol;
+      $('oefenrol').onchange=()=>{
+        const volgende=$('oefenrol').value;
+        $('oefenrol').value=rol;
+        actie(async()=>{
+          if(feedbackVuil&&!confirm('Niet verzonden oefenfeedback laten vallen?')) return;
+          if(!await bewaar()) return;
+          kiesRol(volgende);
+          $('oefenrol').value=rol;
+          toon();
+        });
+      };
+      $('herbegin').onclick=()=>actie(async()=>{
+        if(!confirm('Alleen de oefenrapporten van K1, K2 en K3 in deze browser terugzetten naar de voorbeelden?')) return;
+        clearTimeout(timer);
+        if(bezig) await bezig;
+        test.reset();
+        vuil=feedbackVuil=false;
+        await laad(false);
+      });
+    } else {
+      kiesRol(echt==='beheerder'?localStorage.getItem('lindeSimuleerRol_'+user.uid)||'klasleerkracht':echt);
+      if(!magKleuterrapporten(rol,profiel?.kleuterrapporten,true)) throw Error('Geen toegang tot kleuterrapporten.');
+      $('testmelding').hidden=echt!=='beheerder';
+    }
     $('keuze').hidden=false;
     await laad(true);
   } catch(e) { fout(e); }
@@ -59,6 +97,21 @@ async function laad(ookKlassen) {
   try {
     jaar=$('jaar').value;
     periode=$('periode').value;
+    if(oefenen) {
+      klas=$('klas').value;
+      model=sjabloon(klas,periode);
+      kinderen=test.klaslijst(klas);
+      for(const kind of kinderen) if(kind.juni) kind.juni.jaar=(start-1)+'-'+start;
+      rapporten=test.rapporten(jaar,klas,periode);
+      decemberData=test.rapporten(jaar,klas,'kerst');
+      $('december').hidden=periode!=='juni';
+      $('tabel').src='kleuterrapporten/sjablonen/'+model.nummer+'.png';
+      $('kop').src='kleuterrapporten/sjablonen/'+model.groep+'.png';
+      index=ookKlassen?0:index;
+      overzicht();
+      toon();
+      return;
+    }
     if(ookKlassen) {
       let ids=['K1','K2','K3'];
       if(breed) {
@@ -162,10 +215,7 @@ $('juniOpen').onclick=()=>{
   $('juniMelding').textContent='Junirapport laden…';
   $('juniDialoog').showModal();
   $('juniDialoog').scrollTop=0;
-  const ref=doc(db,'schoolbeheer',oud.jaar,'klassen',oud.klas,'junilezen',oud.id);
-  stopJuni=onSnapshot(ref,{includeMetadataChanges:true},snap=>{
-    if(snap.metadata.fromCache) return;
-    const data=snap.data();
+  function toonJuni(data) {
     if(!data) {sluitJuni();$('juniMelding').textContent='Geen junirapport beschikbaar.';return;}
     $('juniMelding').textContent='';
     $('juniInhoud').hidden=false;
@@ -174,6 +224,11 @@ $('juniOpen').onclick=()=>{
     $('juniNaam').style.fontSize=Math.min(3.2,32/kind.voor.length)+'cqw';
     leesweergave($('juniTekst'),data.tekst||'De babbelbox is leeg.');
     toonKruisjes($('juniVakjes'),modelOud,data.kruisjes);
+  }
+  if(oefenen) return toonJuni(test.vorig(oud));
+  const ref=doc(db,'schoolbeheer',oud.jaar,'klassen',oud.klas,'junilezen',oud.id);
+  stopJuni=onSnapshot(ref,{includeMetadataChanges:true},snap=>{
+    if(!snap.metadata.fromCache) toonJuni(snap.data());
   },()=>{
     sluitJuni();
     $('juniMelding').textContent='Er is geen goedgekeurd junirapport beschikbaar voor dit kind of de bewaartermijn is verstreken.';
@@ -200,7 +255,7 @@ function toon() {
   versie=d.versie;
   kruisjes=Array.from({length:model.aantal},(_,i)=>d.kruisjes[i]||'');
   $('werk').hidden=false;
-  $('positie').textContent=(index+1)+' van '+kinderen.length;
+  $('positie').textContent=(oefenen?'Test · ':'')+(index+1)+' van '+kinderen.length;
   $('vorige').disabled=index===0;
   $('volgende').disabled=index===kinderen.length-1;
   $('kind').value=index;
@@ -234,7 +289,7 @@ function status(d) {
   const datum=d.tijd?.toDate?.().toLocaleDateString('nl-BE');
   const vervalt=d.tijd?.toDate?.();
   if(vervalt) vervalt.setUTCFullYear(vervalt.getUTCFullYear()+1);
-  $('termijn').textContent=vervalt
+  $('termijn').textContent=oefenen?'Oefenrapporten worden alleen in deze browser bewaard.':vervalt
     ? 'Download de pdf vóór '+vervalt.toLocaleDateString('nl-BE',{timeZone:'Europe/Brussels'})+'. Daarna wordt dit rapport automatisch verwijderd.'
     : 'Elk rapport blijft één jaar na de laatste opslag beschikbaar. Download de pdf om het langer te bewaren.';
   $('status').textContent=labels[d.status]+(datum?' · '+datum:'');
@@ -260,13 +315,16 @@ async function bewaar(doel='concept') {
   clearTimeout(timer);
   if(bezig && !await bezig) return false;
   if(doel==='concept'&&!vuil) return true;
-  const kind=huidig(),ref=doc(pad,kind.id),basis=versie;
+  const kind=huidig(),basis=versie;
   const review=['aanpassen','nagelezen'].includes(doel);
   const tekst=review?rapport(kind).tekst:editor.waarde(),keuzes=[...kruisjes],feedback=$('feedback').value.trim();
   if(tekst.length>15000){$('opslag').textContent='De tekst met opmaak is te lang. Kort de tekst in of wis een deel van de opmaak.';return false;}
   if(doel==='aanpassen'&&!feedback){$('opslag').textContent='Vul eerst je feedback in.';return false;}
   $('opslag').textContent='Opslaan…';
-  bezig=runTransaction(db,async tx=>{
+  const opslaan=oefenen?test.bewaar(jaar,klas,periode,kind.id,basis,{
+    tekst,kruisjes:keuzes,status:doel,feedback:review?feedback:undefined
+  }):runTransaction(db,async tx=>{
+    const ref=doc(pad,kind.id);
     const oud=(await tx.get(ref)).data();
     if((oud?.versie||0)!==basis) throw Error('Een collega heeft dit rapport gewijzigd. Kopieer je eigen tekst en laad de laatste versie.');
     const data={versie:basis+1,status:doel,tekst,kruisjes:keuzes,feedback:review?feedback:oud?.feedback||'',tijd:serverTimestamp(),uid:gebruiker.uid};
@@ -275,14 +333,15 @@ async function bewaar(doel='concept') {
       tx.set(doc(db,'schoolbeheer',jaar,'klassen',klas,'junilezen',kind.id),{tekst,kruisjes:keuzes});
     }
     return data;
-  }).then(data=>{
+  });
+  bezig=opslaan.then(data=>{
     versie=data.versie;
     if(rapport(kind).versie<versie) rapporten.set(kind.id,data);
     vuil=tekst!==editor.waarde()||keuzes.some((v,i)=>kruisjes[i]!==v);
     overzicht();
     if(review || doel==='klaar') toon();
     else if(!vuil) status(rapport(kind));
-    $('opslag').textContent=vuil?'Nog niet opgeslagen':'Opgeslagen';
+    $('opslag').textContent=vuil?'Nog niet opgeslagen':oefenen?'Opgeslagen in het testklasje':'Opgeslagen';
     return true;
   }).catch(e=>{
     $('opslag').textContent='Niet opgeslagen. '+e.message;
@@ -292,7 +351,7 @@ async function bewaar(doel='concept') {
   return bezig;
 }
 $('herlaad').onclick=()=>{
-  if(confirm('Lokale wijzigingen laten vallen en de opgeslagen versie tonen?')) {clearTimeout(timer);toon();}
+  if(confirm('Lokale wijzigingen laten vallen en de opgeslagen versie tonen?')) {clearTimeout(timer);if(oefenen) laad(false);else toon();}
 };
 $('bewaar').onclick=()=>bewaar();
 async function actie(fn) {
@@ -333,11 +392,11 @@ async function uitvoer(modus) {
   const concept=selectie==='een' && rapport(huidig()).status!=='nagelezen';
   if(concept && modus!=='voorbeeld' && !confirm('De directie heeft deze versie nog niet goedgekeurd. Toch een proefversie maken?')) return;
   meld('PDF maken…');
-  const bestand=await maakPdf(model,jaar,groep.map(k=>({...k,...rapport(k)})),$('extra').checked,kaft);
+  const bestand=await maakPdf(model,jaar,groep.map(k=>({...k,...rapport(k)})),$('extra').checked,kaft,oefenen);
   const url=URL.createObjectURL(bestand);
   const link=document.createElement('a');
   link.href=url;
-  link.download=[klas,jaar,kaft?'voorblad':periode,enkel?huidig().naam:selectie].join('-')+'.pdf';
+  link.download=(oefenen?'TEST-':'')+[klas,jaar,kaft?'voorblad':periode,enkel?huidig().naam:selectie].join('-')+'.pdf';
   meld('');
   if(modus==='voorbeeld') {
     $('proefTitel').textContent=(concept?'Proefversie · ':'')+$('selectie').selectedOptions[0].text+' · '+(enkel?huidig().naam:klas);

@@ -581,6 +581,8 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
   if (voorbladenKnop) voorbladenKnop.style.display = 'none';
   const kleuterKnop = document.getElementById('kleuterRapportKnop');
   if (kleuterKnop) kleuterKnop.style.display = 'none';
+  const oefenKnop=document.getElementById('kleuterTestKnop');
+  if(oefenKnop) oefenKnop.style.display='none';
   if (!user) return;
 
   // Toon meteen op basis van gecachte rol (vorige sessie) — geen wachttijd
@@ -637,7 +639,7 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
       toonBeheerderRolwissel(user);
       const simuleerSleutel = 'lindeSimuleerRol_' + user.uid;
       const gesimuleerdRol = localStorage.getItem(simuleerSleutel) || 'beheerder';
-      if(kleuterKnop) kleuterKnop.href='kleuterrapporten.html?rol='+encodeURIComponent(gesimuleerdRol);
+      if(oefenKnop) oefenKnop.style.display='';
       const puntenboekKnop = document.getElementById('puntenboekKeuzeKnop');
       if (puntenboekKnop) {
         puntenboekKnop.style.display = gesimuleerdRol === 'beheerder' ? '' : 'none';

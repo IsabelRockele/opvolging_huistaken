@@ -39,7 +39,7 @@ function verdeel(tekst,meet) {
   return paginas;
 }
 
-export async function maakPdf(model,jaar,kinderen,extra,alleenKaft) {
+export async function maakPdf(model,jaar,kinderen,extra,alleenKaft,oefenen=false) {
   const {PDFDocument,StandardFonts,rgb} = window.PDFLib;
   const pdf = await PDFDocument.create();
   const fonts=await Promise.all(['Helvetica','HelveticaBold','HelveticaOblique','HelveticaBoldOblique'].map(f=>pdf.embedFont(StandardFonts[f])));
@@ -151,5 +151,8 @@ export async function maakPdf(model,jaar,kinderen,extra,alleenKaft) {
     }
   }
   blad.scaleContent(595.28/1500,841.89/hoogte);
+  if(oefenen) for(const pagina of pdf.getPages()) {
+    pagina.drawText('TESTKLAS',{x:18,y:12,size:10,font:fonts[1],color:rgb(.36,.18,.52)});
+  }
   return new Blob([await pdf.save()],{type:'application/pdf'});
 }

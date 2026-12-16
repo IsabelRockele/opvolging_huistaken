@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testklasje · Kleuterrapporten</title>
+<link rel="stylesheet" href="vendor/quill/quill.core.css">
+<link rel="stylesheet" href="kleuterrapporten.css?v=4">
+<script src="vendor/quill/quill.js"></script>
+<script defer src="vendor/pdf-lib.min.js"></script>
+</head>
+<body data-testklas>
+<header><a href="index.html">← Portaal</a><h1>Testklasje · Kleuterrapporten</h1><span id="rol"></span></header>
+<template id="testbalk">
+<section id="testkeuze" hidden>
+<div><strong>Testklasje met fictieve kinderen</strong>
+<p>Je oefent alleen in deze browser. Echte rapporten blijven ongewijzigd.</p></div>
+<label>Oefen als <select id="oefenrol">
+<option value="klasleerkracht">Klasleerkracht</option>
+<option value="directie">Directie</option>
+<option value="zorgcoordinator">Zorgcoördinator</option>
+<option value="zorgleerkracht">Zorgleerkracht</option>
+</select></label>
+<button id="herbegin">Voorbeelden terugzetten</button>
+<p>Probeer bij Mila <b>Ik ben klaar</b> en wissel daarna naar <b>Directie</b>. Bij Finn staat al een rapport klaar om na te lezen.</p>
+</section>
+</template>
+<main id="laden">Testklasje laden…</main>
+<script type="module">
+// Hergebruik alleen de opmaak van de rapportpagina. Geen scripts uit de opgehaalde pagina uitvoeren.
+try {
+  const res=await fetch('kleuterrapporten.html?v=4');
+  if(!res.ok) throw Error('Rapportpagina ontbreekt');
+  const pagina=new DOMParser().parseFromString(await res.text(),'text/html');
+  const inhoud=pagina.querySelector('main');
+  inhoud.prepend(document.getElementById('testbalk').content.cloneNode(true));
+  document.getElementById('laden').replaceWith(inhoud,...pagina.querySelectorAll('dialog'));
+  await import('./kleuterrapporten.js?v=4');
+} catch(e) {
+  console.error(e);
+  document.querySelector('main').textContent='Testklasje laden mislukt. Vernieuw deze pagina.';
+}
+</script>
+</body></html>
