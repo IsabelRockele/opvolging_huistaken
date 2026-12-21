@@ -41,7 +41,7 @@ let gate;
 export function vereisZorgToegang(tool) {
   return gate ||= (async()=>{
     const user=await readyUser();
-    if(!user){location.replace('index.html');return new Promise(()=>{});}
+    if(!user){location.replace(tool==='inspectie'?'inspectie-aanmelden.html':'index.html');return new Promise(()=>{});}
     try {
       const t=await toegang(user);
       if(t.rol==='inspectie'||t.simulatie){
@@ -70,7 +70,7 @@ function activeerLeesstand(user,t,tool){
   bar.append(nav);
   const back=document.createElement('a');back.href='index.html';back.textContent='Startscherm';
   bar.append(back);document.body.prepend(bar);
-  const logout=document.createElement('button');logout.type='button';logout.textContent='Uitloggen';logout.onclick=()=>signOut(auth).then(()=>location.replace('index.html'));bar.append(logout);
+  const logout=document.createElement('button');logout.type='button';logout.textContent='Uitloggen';logout.onclick=()=>signOut(auth).then(()=>location.replace(t.simulatie?'index.html':'inspectie-aanmelden.html'));bar.append(logout);
   const navField=el=>el.closest('#inspectieLeesbalk') || /zoek|search|filter|schooljaar|maandSelect|klasSelect|keuzeKlas|keuzeLeerling|jaarSelect|rapportPeriode|ptFilter|sort/i.test(el.id||'') || /filter|search/.test(el.className||'');
   const mutation=el=>{
     if(el.closest('#inspectieLeesbalk'))return false;

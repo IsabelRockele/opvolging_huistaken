@@ -46,7 +46,7 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <p>Voor de tweede stap heb je een authenticator-app op je eigen telefoon nodig. De app maakt telkens een nieuwe zescijferige code. Geef de sleutel of een code nooit door.</p>
 <p>Personeel beheren, inspectietoegang en de nieuwe back-up komen hier beschikbaar na de overstap.</p>
 <button id="begin" hidden>Tweede stap instellen</button></section>
-<section id="login" hidden><p>Werk je al met de schooltools? Gebruik je huidige e-mailadres en wachtwoord en kies <strong>Inloggen</strong>. Registreer je alleen als je nog geen account hebt.</p><form id="account">
+<section id="login" hidden><p><a href="inspectie-aanmelden.html">Aanmelden als inspecteur</a></p><p>Werk je al met de schooltools? Gebruik je huidige e-mailadres en wachtwoord en kies <strong>Inloggen</strong>. Registreer je alleen als je nog geen account hebt.</p><form id="account">
 <label>Persoonlijk schooladres<input required type="email" id="mail" autocomplete="username"></label>
 <label>Wachtwoord<input required type="password" id="wachtwoord" autocomplete="current-password"></label>
 <button>Inloggen</button><button id="registreren" class="secondary" value="nieuw">Eerste keer registreren</button>
@@ -103,14 +103,14 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <details><summary>Een collega vertrekt definitief</summary>
 <p>Stop eerst een eventuele vervanging. Kies bij <strong>Personeel en rollen</strong> de bestaande toegang, controleer het e-mailadres en kies <strong>Toegang intrekken</strong>. Laat de leerlingen en de klaslijst staan. Ontbreekt het adres in de lijst? Vraag de hoofdbeheerder om de koppeling na te kijken.</p></details>
 <details><summary>De inspectie komt op bezoek</summary>
-<p>Kies <strong>Inspectiebezoek regelen</strong>. Vul het werkadres in en kies wanneer de inspecteur mag meelezen. Dat kan al vóór het fysieke bezoek. Bewaar de gegevens. Kies <strong>Voorbeeldmail</strong> voor de uitleg. Klik zodra de toegang ingaat voor elke inspecteur op <strong>Aanmeldlink versturen</strong>.</p></details>
+<p>Kies <strong>Inspectiebezoek regelen</strong>. Vul het werkadres in en kies wanneer de inspecteur mag meelezen. Dat kan al vóór het fysieke bezoek. Bewaar de gegevens. Kies <strong>Voorbeeldmail</strong> voor de uitleg. Klik bij de start van de toegang per inspecteur één keer op <strong>Uitnodiging versturen</strong>. Daarna meldt de inspecteur zich zelf aan met een eigen wachtwoord.</p></details>
 <details><summary>Het volgende schooljaar voorbereiden</summary>
 <p>Kies <strong>Administratie → Volgend schooljaar voorbereiden</strong>. Controleer de leerlingen en uitzonderingen vóór je de doorschuiving bewaart. Koppel daarna de leerkrachten voor het nieuwe jaar. Controleer bij de start van het schooljaar ook hun toegang in Beheer.</p></details>
 <details><summary>Een back-up bewaren</summary><p>Kies <strong>Back-up maken</strong> en volg de uitleg. Bewaar het JSON-bestand in een beveiligde schoolmap. Je hoeft het niet te openen.</p></details>
 </section>
 <section id="mails" hidden><h2 id="mailtitel">Voorbeeldmail</h2>
 <p id="mailuitleg"></p>
-<div id="inspectieroute" hidden><a href="inspectiebeheer.html">Toegangsperiode kiezen en aanmeldlinks versturen</a></div>
+<div id="inspectieroute" hidden><a href="inspectiebeheer.html">Toegangsperiode kiezen en uitnodigingen versturen</a></div>
 <label id="personeelsmail">Vul de gegevens automatisch in (optioneel)<select id="ontvanger"></select></label>
 <div id="mailvak" hidden>
 <label>Onderwerp<input readonly id="onderwerp"></label><button type="button" class="secondary" id="kopieOnderwerp">Onderwerp kopiëren</button>
@@ -163,4 +163,4 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <label>Toegang tot en met<input type="date" id="einde"></label>
 <small>Gebruik voor een tijdelijke collega ‘Vervanging regelen’. Na het bewaren kun je de voorbeeldmail kopiëren.</small>
 <button>Toegang opslaan</button><button type="button" id="stop" hidden>Toegang intrekken</button>
-</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=tussen3"></script></html>
+</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=tussen4"></script></html>

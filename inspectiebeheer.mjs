@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id), user=await readyUser();
 
 import {voorbeeldRol,toonVoorbeeld} from './beheervoorbeeld.mjs';
 import {beheerders} from './backup.mjs';
-import {koppelVoorbeeldmail} from './inspectiemail.mjs?v=toegang3';
+import {koppelVoorbeeldmail} from './inspectiemail.mjs?v=toegang4';
 async function beheerRol(){
   if(!user?.email)return null;
   const token=await user.getIdTokenResult();
@@ -59,21 +59,21 @@ if(!echteRol||simulatie&&(echteRol!=='beheerder'||simulatie==='ongeldig')){
     row.append(kop,info);
     if(geldig){
       const mail=knop('Voorbeeldmail',()=>voorbeeld.open(s.id).catch(e=>feedback.textContent=e.message));
-      const stuur=knop('Aanmeldlink versturen',simulatie?null:async()=>{
-        if(!confirm('Persoonlijke aanmeldlink nu versturen naar '+s.id+'?'))return;
+      const stuur=knop('Uitnodiging versturen',simulatie?null:async()=>{
+        if(!confirm('Persoonlijke uitnodiging nu versturen naar '+s.id+'?'))return;
         stuur.disabled=true;
         try{
           const recent=(await getDocFromServer(s.ref)).data();
           if(!recent?.actief||recent.tot.toMillis()<=Date.now()||!recent.gewijzigdOp.isEqual(g.gewijzigdOp))throw Error('Het bezoek is gewijzigd. Vernieuw de lijst.');
-          if(recent.vanaf.toMillis()>Date.now())throw Error('De toegang begint later. Verstuur de link vanaf '+tijd(recent.vanaf)+'.');
+          if(recent.vanaf.toMillis()>Date.now())throw Error('De toegang begint later. Verstuur de uitnodiging vanaf '+tijd(recent.vanaf)+'.');
           await sendSignInLinkToEmail(auth,s.id,{url:new URL('inspectie-aanmelden.html',location.href).href,handleCodeInApp:true});
-          feedback.textContent='Link verstuurd naar '+s.id+' om '+new Date().toLocaleTimeString('nl-BE')+'.';
+          feedback.textContent='Uitnodiging verstuurd naar '+s.id+' om '+new Date().toLocaleTimeString('nl-BE')+'.';
           verzonden.set(s.id,feedback.textContent);
-        }catch(e){feedback.textContent='Geen link verstuurd. '+e.message}
+        }catch(e){feedback.textContent='Geen uitnodiging verstuurd. '+(e.code==='auth/quota-exceeded'?'De daglimiet is bereikt. Probeer morgen opnieuw.':e.message)}
         finally{stuur.disabled=false}
       });
       const stap2=document.createElement('strong');stap2.textContent='2. Stuur zelf de uitleg via je mailprogramma';
-      const stap3=document.createElement('strong');stap3.textContent='3. Verstuur de link zodra de toegang ingaat';
+      const stap3=document.createElement('strong');stap3.textContent='3. Verstuur de uitnodiging zodra de toegang ingaat';
       row.append(stap2,mail,stap3,stuur,feedback);
     }
     const edit=knop(geldig?'Uren wijzigen':'Nieuw bezoek plannen',()=>{

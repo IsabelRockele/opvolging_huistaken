@@ -213,11 +213,19 @@ function standaardMail(soort){
    onderwerp:'Uw bezoek aan GO! Basisschool De Linde',
    tekst:`Beste inspecteur,
 
-U kunt onze schooltools al vóór uw fysieke bezoek raadplegen zodra de afgesproken toegangsperiode ingaat. U kunt de gegevens alleen lezen. We sturen u dan een persoonlijke aanmeldlink naar uw werkmailadres. De afzender is noreply@huiswerkapp-a311e.firebaseapp.com. Kijk ook bij ongewenste e-mail.
+U kunt de schooltools al vóór uw fysieke bezoek raadplegen zodra de afgesproken toegangsperiode ingaat. U kunt de gegevens alleen lezen.
 
-Open de link en vul het e-mailadres in waarop u hem kreeg. U hebt geen wachtwoord nodig. Elke inspecteur krijgt een eigen link. Deel die niet en meld u na afloop af.
+De eerste keer
+1. Open de persoonlijke uitnodiging die u apart ontvangt van noreply@huiswerkapp-a311e.firebaseapp.com. Kijk ook bij ongewenste e-mail.
+2. Klik op de link en vul het werkmailadres in waarop u de uitnodiging ontving.
+3. Kies zelf een wachtwoord van minstens 12 tekens, herhaal het en klik op ‘Bewaren en verdergaan’.
 
-Is de link verlopen of al gebruikt? Antwoord op deze mail om tijdens de toegangsperiode een nieuwe link te vragen.
+Bij elk volgend bezoek
+Bewaar deze vaste aanmeldpagina bij uw favorieten.
+${new URL('inspectie-aanmelden.html',location.href).href}
+Meld u daar aan met uw werkmailadres en wachtwoord. U hebt geen nieuwe uitnodiging nodig. Via ‘Wachtwoord vergeten?’ kunt u zelf een nieuw wachtwoord kiezen.
+
+Deel uw uitnodiging en wachtwoord met niemand. Is de uitnodiging verlopen voordat u een wachtwoord kon kiezen? Neem dan contact op met de school. Meld u na gebruik af. Op de afgesproken eindtijd stopt uw toegang automatisch.
 
 Met vriendelijke groeten
 De directie
@@ -257,7 +265,7 @@ function verbindMails(alle){
    const inspectie=type==='inspectie';
    toon('inspectieroute',inspectie);toon('personeelsmail',!inspectie);
    el('mailtitel').textContent='Voorbeeldmail · '+({vast:'Nieuwe collega',tijdelijk:'Vervanger',inspectie:'Inspectie'})[type];
-   el('mailuitleg').textContent=inspectie?'Kopieer deze uitleg naar je mailprogramma. Verstuur de persoonlijke aanmeldlink apart zodra de toegang ingaat. Dat kan al vóór het fysieke bezoek.':'Kopieer de mail naar je mailprogramma. Stuur hem zodra je de toegang hebt ingesteld.';
+   el('mailuitleg').textContent=inspectie?'Kopieer deze uitleg naar je mailprogramma. Verstuur eenmalig de persoonlijke uitnodiging zodra de toegang ingaat. Dat kan al vóór het fysieke bezoek.':'Kopieer de mail naar je mailprogramma. Stuur hem zodra je de toegang hebt ingesteld.';
    toonMail(standaardMail(type));
    lijst.replaceChildren(new Option('Algemene mail',''));
    if(inspectie)return;

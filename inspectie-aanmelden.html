@@ -1,7 +1,42 @@
-<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inspectie aanmelden</title><link rel="stylesheet" href="inspectie-stijl.css"><main><h1>Inspectie aanmelden</h1><section class="card"><p>Vul het persoonlijke e-mailadres in waarop je de aanmeldlink ontvangen hebt.</p><form id="form"><label>Werkmailadres<input id="email" type="email" autocomplete="email" required></label><button id="submit">Aanmelden</button></form><p id="status" role="status"></p></section><a href="index.html">Terug naar start</a></main><script type="module">
-import {auth} from './inspectie-toegang.mjs?v=20261022-1';
-import {isSignInWithEmailLink,signInWithEmailLink} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-const form=document.getElementById('form'),status=document.getElementById('status');
-if(!isSignInWithEmailLink(auth,location.href)){form.hidden=true;status.textContent='Open de persoonlijke aanmeldlink uit je e-mail. Vraag de beheerder om een nieuwe link als die verlopen of al gebruikt is.';}
-form.onsubmit=async e=>{e.preventDefault();document.getElementById('submit').disabled=true;try{await signInWithEmailLink(auth,document.getElementById('email').value.trim().toLowerCase(),location.href);history.replaceState(null,'','inspectie-aanmelden.html');location.replace('inspectie.html');}catch(e){status.textContent='Aanmelden is niet gelukt. Controleer je e-mailadres of vraag een nieuwe link aan de beheerder.';document.getElementById('submit').disabled=false;}};
-</script></html>
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Inspectie aanmelden · GO! Basisschool De Linde</title>
+<link rel="stylesheet" href="inspectie-stijl.css">
+<style>
+main{max-width:520px;padding:clamp(14px,4vw,36px)}h1,h2{line-height:1.2;margin:8px 0}
+input{width:100%;min-width:0}label{min-width:0;grid-template-columns:minmax(0,1fr)}
+button[type=submit]{background:#20583b;color:white;border:0}
+#status:not(:empty){border-left:4px solid #926100;background:#fff5ce;padding:12px}
+#adres{overflow-wrap:anywhere}p{margin:12px 0}
+</style>
+</head>
+<body><main>
+<div class="muted">GO! Basisschool De Linde</div>
+<h1>Toegang voor inspectie</h1>
+<section class="card">
+<form id="login" hidden>
+<h2 id="titel">Aanmelden</h2>
+<p id="info">Gebruik uw werkadres en het wachtwoord dat u na de uitnodiging hebt gekozen.</p>
+<label>Werkmailadres<input id="email" type="email" autocomplete="username" required autocapitalize="none" spellcheck="false"></label>
+<label id="huidig">Wachtwoord<input id="wachtwoord" type="password" autocomplete="current-password"></label>
+<div class="actions"><button type="submit" id="submit">Aanmelden</button><button type="button" id="herstel">Wachtwoord vergeten?</button></div>
+</form>
+<form id="keuze" hidden>
+<h2>Kies uw wachtwoord</h2>
+<p>Voor <strong id="adres"></strong>. Gebruik minstens 12 tekens en kies een uniek wachtwoord.</p>
+<input id="gebruiker" type="email" autocomplete="username" hidden readonly>
+<label>Nieuw wachtwoord<input id="nieuw" type="password" autocomplete="new-password" minlength="12" required></label>
+<label>Herhaal uw wachtwoord<input id="herhaal" type="password" autocomplete="new-password" minlength="12" required></label>
+<div class="actions"><button type="submit">Bewaren en verdergaan</button><button id="stop" type="button">Afmelden</button></div>
+</form>
+<p id="status" role="status" tabindex="-1">Even geduld…</p>
+<p id="terug" hidden><a href="inspectie-aanmelden.html">Ik heb al een wachtwoord</a></p>
+</section>
+<p id="tip">Eerste keer? Open de persoonlijke uitnodiging van de school. Kijk ook bij ongewenste e-mail.</p>
+<p>U kunt alleen lezen tijdens de afgesproken periode. Meld u na gebruik af.</p>
+<a href="index.html">Naar het startscherm van de school</a>
+</main><script type="module" src="inspectie-wachtwoord.mjs?v=1"></script></body></html>
