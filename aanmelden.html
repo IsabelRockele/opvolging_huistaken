@@ -24,9 +24,14 @@ button,a{background:#006961;color:white;border:0;text-align:center;cursor:pointe
 <button type="button" class="secondary" id="herstel">Wachtwoord vergeten</button></form></section>
 <section id="factor" hidden><h2>Tweestapsverificatie</h2>
 <div id="uitleg" hidden>
-<p>Open je authenticator-app op je telefoon. Voeg een account toe en kies ‘QR-code scannen’. Scan deze code en vul hieronder de zes cijfers in.</p>
+<p>Open Microsoft Authenticator op je gsm. Tik op <strong>+ → Ander account (Google, Facebook, enz.)</strong>. Laat je bestaande werk- of schoolaccount staan.</p>
+<p>Scan de QR-code vanuit de app. Zoek de nieuwe vermelding <strong>Schooltools / DeLinde</strong> en vul hieronder de zes cijfers in.</p>
 <img id="qr" hidden alt="Persoonlijke QR-code voor je authenticator" style="max-width:100%;display:block;margin:auto">
-<details><summary>Kun je niet scannen?</summary>Kies handmatig toevoegen en een tijdgebonden code. Geef het account de naam De Linde en vul deze sleutel in.<br><code id="sleutel"></code></details>
+<details><summary style="cursor:pointer;color:#006961;font-weight:700;padding:12px 0">QR-code niet ondersteund? Voer de sleutel handmatig in</summary>
+<ol><li>Kies in Authenticator bij ‘Ander account’ voor handmatig invoeren.</li>
+<li>Vul als accountnaam <strong>Schooltools DeLinde</strong> in. Typ de geheime sleutel hieronder over in het veld voor de sleutel. Kies een tijdgebonden code als de app erom vraagt.</li>
+<li>Sla op en vul de zes cijfers uit de app op deze pagina in. Laat deze pagina open tot je de code hebt bevestigd.</li></ol>
+<strong>Geheime sleutel</strong><br><code style="font-size:19px;letter-spacing:1px" id="sleutel"></code></details>
 <small>Hou de QR-code en sleutel privé. Maak geen schermafbeelding.</small></div>
 <form id="controle"><label>Code uit je authenticator-app<input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><button>Code bevestigen</button></form></section>
 <a href="index.html" id="verder" hidden>Naar mijn schooltools</a>
@@ -56,4 +61,4 @@ button,a{background:#006961;color:white;border:0;text-align:center;cursor:pointe
 <label>Toegang tot en met<input type="date" id="einde"></label>
 <small>Bij vervanging is een einddatum verplicht. Geef de collega zelf de aanmeldlink.</small>
 <button>Toegang opslaan</button><button type="button" id="stop" hidden>Toegang intrekken</button>
-</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=20261221-1"></script></html>
+</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=20261221-2"></script></html>

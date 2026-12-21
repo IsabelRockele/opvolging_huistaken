@@ -110,9 +110,11 @@ async function aanmelding(user){
    el('sleutel').textContent=secret.secretKey;
    if(typeof window.qrcode==='function'){
      const qr=window.qrcode(0,'M');
-     qr.addData(secret.generateQrCodeUrl(user.email,'De Linde'));
+     // Firebase 10.12 plaatst beide labels letterlijk in de otpauth-URI.
+     // Houd deze vrij van spaties en onderscheid de vermelding van Microsoft 365.
+     qr.addData(secret.generateQrCodeUrl('DeLinde','Schooltools'));
      qr.make();
-     el('qr').src=qr.createDataURL(5,20);
+     el('qr').src=qr.createDataURL(7,28);
      toon('qr');
    }
    toon('voorbereiding',false);
