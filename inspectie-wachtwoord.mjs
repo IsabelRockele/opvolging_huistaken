@@ -8,6 +8,29 @@ if(location.search || location.hash) history.replaceState(null,'','inspectie-aan
 const email=()=>el('email').value.trim().toLowerCase();
 const melding=tekst=>{el('status').textContent=tekst;if(tekst)el('status').focus()};
 const geweigerd='Dit account heeft nu geen inspectietoegang. Controleer het werkadres en de afgesproken periode bij de school.';
+function toonVelden(schakelaar, velden){
+  const vak=el(schakelaar);
+  const pasAan=()=>{for(const veld of velden)el(veld).type=vak.checked?'text':'password'};
+  const verberg=()=>{vak.checked=false;pasAan()};
+  vak.addEventListener('change',pasAan);
+  vak.form.addEventListener('submit',verberg);
+  vak.form.addEventListener('reset',verberg);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)verberg()});
+  window.addEventListener('pagehide',verberg);
+  verberg();
+}
+toonVelden('zichtbaar',['wachtwoord']);
+toonVelden('vergelijk',['nieuw','herhaal']);
+function controleer(){
+  const eerste=el('nieuw').value, tweede=el('herhaal').value;
+  const rest=el('nieuw').minLength-Array.from(eerste).length;
+  const lengte=rest>0?'Nog '+rest+(rest===1?' teken.':' tekens.'):'Lang genoeg.';
+  const gelijk=!tweede?'':eerste===tweede?' De wachtwoorden zijn gelijk.':' De wachtwoorden verschillen.';
+  el('controle').textContent=lengte+gelijk;
+  if(el('status').textContent.startsWith('De wachtwoorden verschillen'))el('status').textContent='';
+  return rest<=0;
+}
+el('keuze').addEventListener('input',controleer);
 let bezig=false, inspecteur=null;
 async function actief(user){
   if(!user?.emailVerified || user!==auth.currentUser)return false;
@@ -73,6 +96,7 @@ el('keuze').onsubmit=e=>{
   e.preventDefault();
   voerUit(async()=>{
     const wachtwoord=el('nieuw').value;
+    if(!controleer()){el('nieuw').focus();return}
     if(wachtwoord!==el('herhaal').value){melding('De wachtwoorden verschillen. Vul twee keer hetzelfde wachtwoord in.');return}
     if(!await actief(inspecteur)){
       await signOut(auth);
@@ -94,7 +118,7 @@ el('herstel').onclick=()=>voerUit(async()=>{
   catch(e){if(e.code!=='auth/user-not-found')throw e}
   melding('Als dit adres een account heeft, ontvangt u een e-mail om uw wachtwoord te herstellen. Kijk ook bij ongewenste e-mail. Kom daarna terug naar deze pagina.');
 });
-el('huidig').hidden=el('herstel').hidden=el('wachtwoord').disabled=uitnodiging;
+el('toonLogin').hidden=el('huidig').hidden=el('herstel').hidden=el('wachtwoord').disabled=uitnodiging;
 el('wachtwoord').required=!uitnodiging;
 el('terug').hidden=!uitnodiging;
 el('tip').hidden=uitnodiging;
