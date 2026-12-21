@@ -804,8 +804,19 @@ window.login = function () {
             await resolver.resolveSignIn(bewijs);
             venster.close();
           } catch (fout) {
-            melding.textContent = fout.code === 'auth/invalid-verification-code'
-              ? 'Probeer de actuele code uit je app.' : 'Sluit dit venster en meld opnieuw aan.';
+            const reden = /^auth\/[a-z0-9-]{1,70}$/.test(fout?.code) ? fout.code : '';
+            const uitleg = {
+              'auth/invalid-verification-code':'Wacht op de volgende code bij De Linde en vul die meteen in.',
+              'auth/invalid-totp-code':'Wacht op de volgende code bij De Linde en vul die meteen in.',
+              'auth/invalid-totp-verification-code':'Wacht op de volgende code bij De Linde en vul die meteen in.',
+              'auth/too-many-requests':'Te veel pogingen. Wacht even voor je opnieuw aanmeldt.',
+              'auth/network-request-failed':'Controleer je internetverbinding en probeer opnieuw.',
+              'auth/invalid-multi-factor-session':'De aanmeldsessie is verlopen. Klik op Annuleren en meld opnieuw aan.',
+              'auth/session-expired':'De aanmeldsessie is verlopen. Klik op Annuleren en meld opnieuw aan.'
+            };
+            melding.textContent = (uitleg[reden] || 'De aanmelding is niet gelukt. Klik op Annuleren en meld opnieuw aan.')
+              + (reden ? ' (' + reden + ')' : ' (controlevenster)');
+            form.elements.code.focus?.();
           } finally { form.reset(); knop.disabled = false; }
         };
         venster.onclose = () => { form.reset(); form.onsubmit = null; };
