@@ -1,4 +1,5 @@
 import {firebaseConfig,fase} from './config.js';
+import {controleerAccount} from './schoolcontrole.mjs';
 import {backUp} from './beheer-backup.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import {getAuth,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,
@@ -63,7 +64,11 @@ actie('controle','submit',async()=>{
 async function start(user){
  if(fase!=='school'){
    toon('verder');
-   if(!user){meld('Meld eerst aan via de startpagina.');return}
+   if(!user){
+     meld('Beheer vindt geen actieve aanmelding. Meld hier aan met je bestaande schoolaccount.');
+     toon('registreren',false);toon('login');return;
+   }
+   toon('login',false);toon('factor',false);
    toon('uit');
    const rol=(await getDocFromServer(doc(db,'schoolrollen',user.uid))).data()?.rol;
    if(rol!=='beheerder'){meld('De proef is alleen voor de hoofdbeheerder.');return}
@@ -73,10 +78,8 @@ async function start(user){
      meld('De voorbereiding loopt. Je huidige aanmelding blijft werken.');
      return;
    }
-   if((await user.getIdTokenResult(true)).claims.firebase?.sign_in_second_factor==='totp'){
-     meld('De aanmelding met wachtwoord en authenticatorcode is gelukt.');
-     return;
-   }
+   const status=await controleerAccount(auth,user,multiFactor);
+   if(!status.instellen){meld(status.tekst);return}
    meld(user.emailVerified?'Test de tweede stap met je beheeraccount.':'Bevestig eerst je schooladres. Open daarna opnieuw Beheer.');
    if(!user.emailVerified)el('begin').textContent='Bevestigingsmail sturen';
    toon('begin');

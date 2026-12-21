@@ -35,6 +35,8 @@ function toonPortaalLaden(isLaden, fout=false) {
 }
 
 onAuthStateChanged(auth, (user) => {
+  document.getElementById('schoolBeheerKnop')?.remove();
+  document.getElementById('beheerControle')?.close();
   if (!user) {
     const authBox = document.getElementById('auth');
     if (authBox) authBox.style.display = '';
@@ -666,11 +668,30 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
     const isBeheerder = rol === 'beheerder';
     // Alleen tijdens de proef. De definitieve versie controleert de toegangspas.
     if (isBeheerder && !document.getElementById('schoolBeheerKnop')) {
-      const link = document.createElement('a');
+      const link = document.createElement('button');
+      link.type = 'button';
       link.id = 'schoolBeheerKnop';
       link.className = 'knop-banner';
       link.textContent = 'Beheer';
-      link.href = 'beheer.html';
+      link.onclick = async () => {
+        const venster = document.getElementById('beheerControle');
+        const status = document.getElementById('beheerStatus');
+        const instellen = document.getElementById('beheerInstellen');
+        instellen.hidden = true;
+        status.textContent = 'Je aanmelding wordt gecontroleerd…';
+        venster.showModal();
+        try {
+          const [{controleerAccount},{multiFactor}] = await Promise.all([
+            import('./schoolcontrole.mjs'),
+            import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js')
+          ]);
+          const resultaat = await controleerAccount(auth,user,multiFactor);
+          status.textContent = resultaat.tekst;
+          instellen.hidden = !resultaat.instellen;
+        } catch {
+          status.textContent = 'De controle is niet gelukt. Controleer je verbinding en meld opnieuw aan. Laat je authenticator staan.';
+        }
+      };
       document.querySelector('.banner-account-tekst')?.after(link);
     }
     // Einde proefknop.

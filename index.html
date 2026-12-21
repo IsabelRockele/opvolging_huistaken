@@ -1541,7 +1541,14 @@
       <button type="button" onclick="this.closest('dialog').close()">Annuleren</button>
     </form>
   </dialog>
-  <script type="module" src="script.js?v=20261221-proef-2"></script>
+  <dialog id="beheerControle" aria-labelledby="beheerKop" style="border:0;border-radius:16px;padding:24px;max-width:min(82vw,410px);color:#163d47;line-height:1.55">
+    <h2 id="beheerKop">Beheer</h2>
+    <strong>Tweestapsverificatie</strong>
+    <p id="beheerStatus" role="status"></p>
+    <a hidden id="beheerInstellen" href="beheer.html?v=20261221-3">Tweede stap instellen</a>
+    <form method="dialog" style="margin-top:16px"><button style="cursor:pointer;border:none;background:#006961;color:white;padding:12px 18px;border-radius:8px;font:inherit">Terug naar mijn schooltools</button></form>
+  </dialog>
+  <script type="module" src="script.js?v=20261221-proef-3"></script>
   <script type="module" src="secretariaat-meldingenbalk.js?v=20260824-2"></script>
 </body>
 </html>
