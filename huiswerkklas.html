@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="nl">
-<head>
+<head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Huiswerkklas – De Linde</title>
@@ -200,7 +200,7 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc as firestoreSetDoc, collection, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { probeerVeiligheidskopie } from "./firebase-veiligheid.js";
-const firebaseConfig={apiKey:"AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",authDomain:"huiswerkapp-a311e.firebaseapp.com",projectId:"huiswerkapp-a311e",storageBucket:"huiswerkapp-a311e.appspot.com",messagingSenderId:"797169941164",appId:"1:797169941164:web:511d9618079f1378d0fd09"};
+import {firebaseConfig as firebaseConfig} from './config.js';
 const app=getApps().length?getApp():initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const qrMobileMode=new URLSearchParams(location.search).get("modus")==="gsm";
 if(qrMobileMode)document.body.classList.add("qr-mobile");
@@ -252,7 +252,22 @@ function supervisorKey(x){return String(x.uid||x.email||x.name||"").trim().toLow
 function supervisorNameKey(x){return String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).filter(Boolean).sort().join(" ")}
 function supervisorMatchesName(x,name){const doel=supervisorNameKey(name),mailNaam=supervisorNameKey(String(x?.email||"").split("@")[0]);return supervisorNameKey(x?.name)===doel||!!mailNaam&&mailNaam===doel}
 function isConfiguredSupervisor(){const email=(user?.email||"").toLowerCase();return supervisorConfig.some(x=>(x.uid&&x.uid===user?.uid)||(x.email&&x.email.toLowerCase()===email));}
-function magAanwezighedenInvullen(){return isSecretariaat()||realRole==="beheerder"||isConfiguredSupervisor();}
+function magPlannen(){return isSecretariaat()||realRole==="beheerder"||isConfiguredSupervisor();}
+function magAanwezighedenInvullen(){return ["beheerder","directie","secretariaat","zorgcoordinator","klasleerkracht","zorgleerkracht"].includes(realRole);}
+function enkelAanwezigheden(){return magAanwezighedenInvullen()&&!magPlannen();}
+async function bewaarAanwezigheden(){
+  const mobiel=gebruiktMobielFormulier(),dag=mobiel?mobileSelectedDate:gekozenWerkdatum();
+  if(!dag||isCancelledDate(dag)||voorbijeDatumVergrendeld(dag)||hw.processedDates?.[dag])throw Error("Deze dag is gesloten.");
+  const vinkjes=[...document.querySelectorAll(mobiel?"[data-mobile-present]":"[data-present]")];
+  const waarden={};
+  for(const vak of vinkjes){
+    if(vak.disabled||(!mobiel&&vak.dataset.date!==dag))continue;
+    const sleutel=mobiel?vak.dataset.mobilePresent:vak.dataset.present;
+    if(sleutel)waarden[sleutel]=vak.checked;
+  }
+  if(!Object.keys(waarden).length)throw Error("Geen open aanwezigheidslijst. Vraag het secretariaat om de maandlijst te bewaren.");
+  await firestoreSetDoc(monthRef(),{attendance:{[dag]:waarden},aanwezigheidsdag:dag,updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});
+}
 function isCancelledDate(d){return !!hw.cancelledDates?.[d];}
 function colorForClass(klas){const i=Math.max(0,DEFAULT_CLASSES.indexOf(klas));return COLORS[i%COLORS.length];}
 function monthRef(){return doc(db,"huiswerkklas",schooljaar,"maanden",demoMode?`test-${user.uid}-${month}`:month);}
@@ -270,8 +285,8 @@ async function loadRole(){
 async function loadClasses(){
   const email=(user.email||"").toLowerCase(), found=new Set();
   const snaps=await Promise.all([
-    getDocs(query(collection(db,"klasleerkrachten"),where("leerkracht_uids","array-contains",user.uid))),
-    getDocs(query(collection(db,"klasleerkrachten"),where("leerkracht_emails","array-contains",email)))
+    getDocs(query(collection(db,"klasleerkrachten"),window.schoolFilter(where,"leerkracht_uids","array-contains",user.uid))),
+    getDocs(query(collection(db,"klasleerkrachten"),window.schoolFilter(where,"leerkracht_emails","array-contains",email)))
   ]);
   snaps.forEach(s=>s.forEach(d=>{const item=d.data(); if(String(item.schooljaar||schooljaar)===schooljaar)found.add(String(item.klas||item.klasId||"").trim());}));
   ownClasses=[...found].filter(Boolean).sort((a,b)=>vergelijkKlassen(a,b));
@@ -308,7 +323,14 @@ async function loadSupervisorConfig(){
 }
 async function loadData(){
   schooljaar=$("schooljaarInput").value||schooljaar; month=$("monthInput").value||month; date=$("dateInput").value||date;
-  await Promise.all([loadClasses(),loadSupervisorConfig()]);
+  await loadSupervisorConfig();
+  if(enkelAanwezigheden()&&!isSchoolBreed()){
+    // Lees geen klasdossiers van andere klassen om de daglijst op te bouwen.
+    const mail=user.email.toLowerCase();
+    const koppelingen=await Promise.all([getDocs(query(collection(db,"klasleerkrachten"),window.schoolFilter(where,"leerkracht_emails","array-contains",mail))),getDocs(query(collection(db,"klasleerkrachten"),window.schoolFilter(where,"leerkracht_uids","array-contains",user.uid)))]);
+    ownClasses=[...new Set(koppelingen.flatMap(s=>s.docs).map(d=>d.data()).filter(k=>k.schooljaar===schooljaar&&k.actief!==false).map(k=>k.klas).filter(Boolean))];
+    allClasses=ownClasses;
+  }else await loadClasses();
   classStudents={};calendarFreeDays=[];
   await Promise.all(allClasses.map(async klas=>{
     const snap=await getDoc(doc(db,"schoolbeheer",schooljaar,"klassen",klas));
@@ -322,11 +344,23 @@ async function loadData(){
   const hwSnap=await getDoc(monthRef());
   hw=hwSnap.exists()?hwSnap.data():(demoMode?maakTestgegevens():{enrolled:{},attendance:{},dates:[],processedDates:{},supervisors:{}});
   hw.enrolled||={}; hw.attendance||={}; hw.dates||=[]; hw.processedDates||={}; hw.supervisors||={}; hw.cancelledDates||={};
+  if(enkelAanwezigheden()) {
+    desktopEntryOpen=true;
+    render();
+    if(!hw.dates.length||!Object.keys(hw.enrolled).length){
+      const melding="De maandlijst staat nog niet klaar. Vraag het secretariaat om de inschrijvingen voor deze maand te bewaren.";
+      $("status").textContent=melding;$("mobileTodayBody").textContent=melding;
+    }
+    return;
+  }
   hw.dates=[...new Set([...hw.dates,...automatischeHuiswerkdatums()])].filter(d=>!vrijeSchooldag(d)).sort();
   if(!isSecretariaat()&&magAanwezighedenInvullen())desktopEntryOpen=true;
   render();
 }
 function localRows(){
+  if(enkelAanwezigheden())return Object.entries(hw.enrolled||{}).filter(([,v])=>v?.active!==false)
+    .map(([key,v])=>({...v,key,local:ownClasses.includes(v.klas)}))
+    .sort((a,b)=>vergelijkKlassen(a.klas,b.klas)||String(a.name).localeCompare(b.name,"nl"));
   const rows=[];
   const actieveSleutels=new Set();
   allClasses.forEach(klas=>(classStudents[klas]||[]).forEach(s=>{
@@ -344,7 +378,7 @@ function localRows(){
   });
   return rows.sort((a,b)=>vergelijkKlassen(a.klas,b.klas)||(a.name||"").localeCompare(b.name||"","nl"));
 }
-function quickAddClasses(){return (isSchoolBreed()||isSecretariaat()||isConfiguredSupervisor())?allClasses:ownClasses;}
+function quickAddClasses(){if(enkelAanwezigheden())return [];return (isSchoolBreed()||isSecretariaat()||isConfiguredSupervisor())?allClasses:ownClasses;}
 function quickAddCandidates(){
   const klas=$("quickAddClass")?.value||"", zoek=($("quickAddSearch")?.value||"").trim().toLocaleLowerCase("nl");
   return (classStudents[klas]||[]).filter(s=>!s.homeworkClass&&!hw.enrolled?.[studentKey(klas,s)]?.active).filter(s=>!zoek||name(s).toLocaleLowerCase("nl").includes(zoek));
@@ -466,13 +500,14 @@ function renderRoleTools(){
   if(secretary)$("workingNotice").open=false;
   $("helpTopBtn").style.display=secretary?"none":"inline-block";
   $("dateInput").closest("label").style.display="block";
-  $("dateLabel").textContent=secretary?"Datum":"Datum kiezen / toevoegen";
-  $("addDateBtn").style.display=magAanwezighedenInvullen()?"inline-block":"none";
+  $("dateLabel").textContent=(secretary||enkelAanwezigheden())?"Datum":"Datum kiezen / toevoegen";
+  $("addDateBtn").style.display=magPlannen()?"inline-block":"none";
   const gekozenDatum=$("dateInput").value||date,bestaandeDatum=(hw.dates||[]).includes(gekozenDatum);
-  $("cancelDateBtn").style.display=magAanwezighedenInvullen()&&bestaandeDatum?"inline-block":"none";
+  $("cancelDateBtn").style.display=magPlannen()&&bestaandeDatum?"inline-block":"none";
   $("cancelDateBtn").textContent=isCancelledDate(gekozenDatum)?"Dag opnieuw activeren":"Deze dag gaat niet door";
-  $("workHelp").innerHTML=secretary
-    ? "Secretariaat ziet hier de aanwezigheden voor de facturatie. Verwerk tot een datum of verwerk de hele maand; die dagen worden dan geblokkeerd voor klasleerkrachten. Secretariaat kan fouten wel nog aanpassen."
+  if(secretary)$("saveBtn").title="Bewaar de maandlijst bij de start van de maand en na elke wijziging in de inschrijvingen.";
+  $("workHelp").innerHTML=enkelAanwezigheden()?"Vink de aanwezige kinderen aan en kies Bewaren. Vraag het secretariaat om ontbrekende inschrijvingen aan te vullen.":secretary
+    ? "Kies Bewaren bij de start van de maand en na gewijzigde inschrijvingen. Zo staat de lijst klaar voor iedereen die begeleidt. Verwerk tot een datum of verwerk de hele maand; die dagen worden dan geblokkeerd voor klasleerkrachten. Secretariaat kan fouten wel nog aanpassen."
     : isConfiguredSupervisor()
       ? 'Als aangeduide begeleider zie je hier alle klassen. Je kunt aanwezigheden invullen en een vergeten inschrijving rechtstreeks toevoegen.'
       : 'Klasleerkrachten duiden in Klaslijsten bij hun eigen klas aan welke kinderen naar de huiswerkklas gaan. Ontbreekt een leerling? Voeg die eerst toe via <a href="schoolbeheer.html" target="_blank" rel="noopener">Klaslijsten → Nieuwe leerling</a>. Hier verschijnen alleen kinderen die daar voor de huiswerkklas zijn aangeduid.';
@@ -571,20 +606,21 @@ function renderMobileToday(){
   if(!dates.includes(mobileSelectedDate))mobileSelectedDate=dates.includes(todayIso())?todayIso():(dates.find(d=>d>todayIso())||"");
   if(!mobileSelectedDate){keuze.value=todayIso();annuleerKnop.style.display="none";body.innerHTML='<div class="empty">Er is vandaag geen huiswerkklas om in te vullen. Voorbije dagen zijn afgesloten.</div>';$("mobileSaveBtn").disabled=true;return;}
   keuze.value=mobileSelectedDate;
-  annuleerKnop.style.display="inline-block";annuleerKnop.textContent=isCancelledDate(mobileSelectedDate)?"Dag opnieuw activeren":"Deze dag gaat niet door";
+  annuleerKnop.style.display=magPlannen()?"inline-block":"none";annuleerKnop.textContent=isCancelledDate(mobileSelectedDate)?"Dag opnieuw activeren":"Deze dag gaat niet door";
   if(isCancelledDate(mobileSelectedDate)){body.innerHTML=`<div class="notice"><strong>Huiswerkklas gaat niet door op ${esc(formatSupervisorDate(mobileSelectedDate))}.</strong></div>`;$("mobileSaveBtn").disabled=true;return;}
   const dag=mobileDagSleutel(mobileSelectedDate),alle=localRows(),gepland=alle.filter(r=>dag?geplandOpDatum(r,mobileSelectedDate):planningVoorDatum(r,mobileSelectedDate).active),rows=[...new Map(gepland.map(r=>[r.key,r])).values()],locked=(!!hw.processedDates?.[mobileSelectedDate]&&!isSecretariaat()&&realRole!=="beheerder")||voorbijeDatumVergrendeld(mobileSelectedDate)||!magAanwezighedenInvullen(),gekozen=new Set(zichtbareBegeleiderNamen(hw.supervisors?.[mobileSelectedDate]));
   const klasGroepen=[...new Map(rows.map(r=>[r.klas,rows.filter(x=>x.klas===r.klas)])).entries()];
   const kinderenHtml=klasGroepen.map(([klas,leerlingen])=>`<section class="mobile-class-group"><h4 class="mobile-class-heading"><span class="stripe-dot" style="background:${colorForClass(klas)}"></span>Klas ${esc(klas)} <small class="muted">(${leerlingen.length})</small></h4>${leerlingen.map(r=>`<label class="mobile-person"><input type="checkbox" data-mobile-present="${esc(r.key)}" ${hw.attendance?.[mobileSelectedDate]?.[r.key]?"checked":""} ${locked?"disabled":""}><span>${esc(r.name)}${r.mayGoHomeAlone?'<small>mag alleen naar huis</small>':''}${r.free?'<small>gratis</small>':''}</span></label>`).join("")}</section>`).join("");
   const slotMelding=oudeDatumDefinitiefVergrendeld(mobileSelectedDate)?'<div class="notice"><strong>Deze dag is verwerkt door het secretariaat.</strong><p class="muted">Alleen beheerder of secretariaat kan nog iets wijzigen.</p></div>':voorbijeDatumVergrendeld(mobileSelectedDate)?'<div class="notice"><strong>Deze voorbije dag is alleen-lezen.</strong><p class="muted">Meld een fout aan het secretariaat.</p></div>':locked?'<div class="notice"><strong>Deze datum is verwerkt en vergrendeld.</strong></div>':"";
   body.innerHTML=`<details class="mobile-help" ${gekozen.size>=2?'':'open'}><summary>Begeleiders vandaag (${gekozen.size} aangeduid)</summary><div class="mobile-supervisors">${supervisorNames().map(n=>`<label><input type="checkbox" data-mobile-supervisor="${esc(n)}" ${gekozen.has(n)?"checked":""} ${locked?"disabled":""}> ${esc(n)}</label>`).join("")}</div></details><h3>Aanwezige kinderen (${rows.length})</h3>${slotMelding}<div>${kinderenHtml||'<div class="empty">Geen verwachte kinderen voor deze dag.</div>'}</div>`;
+  if(enkelAanwezigheden()){body.querySelector(".mobile-help")?.remove();$("mobileQuickAddBtn").style.display="none";annuleerKnop.style.display="none";}
   $("mobileSaveBtn").disabled=locked;
   body.querySelectorAll("[data-mobile-supervisor],[data-mobile-present]").forEach(ch=>ch.addEventListener("change",markMobileDirty));
   updateMobileSaveButton();
 }
 function renderAttendanceSupervisorPicker(){
   const doel=$("attendanceSupervisorPicker");if(!doel)return;
-  if(isSecretariaat()||!desktopEntryOpen||!magAanwezighedenInvullen()){doel.innerHTML="";return;}
+  if(isSecretariaat()||!desktopEntryOpen||!magPlannen()){doel.innerHTML="";return;}
   const d=gekozenWerkdatum();if(!d){doel.innerHTML="";return;}
   if(isCancelledDate(d)){doel.innerHTML="";return;}
   const gekozen=new Set(zichtbareBegeleiderNamen(hw.supervisors?.[d])),locked=(!!hw.processedDates?.[d]&&realRole!=="beheerder")||voorbijeDatumVergrendeld(d);
@@ -613,20 +649,21 @@ function collect(){
     document.querySelectorAll("[data-lock-date]").forEach(ch=>{hw.processedDates[ch.dataset.lockDate]=ch.checked;});
   }
 }
-async function save(){
+async function save(){try{await slaInvoerOp()}catch(e){setDesktopSaveButton("error");$("status").textContent="Niet bewaard";alert("Niet bewaard. "+e.message)}}
+async function slaInvoerOp(){
   setDesktopSaveButton("saving");
   collect();
-  await setDoc(monthRef(),{...hw,schooljaar,month,bewaarTot:bewaarTotVoorSchooljaar(),bewaartermijnJaren:BEWAAR_JAREN_HUISWERKKLAS,updatedAt:serverTimestamp(),updatedBy:user.email||user.uid},{merge:true});
+  if(enkelAanwezigheden())await bewaarAanwezigheden();else await setDoc(monthRef(),{...hw,schooljaar,month,bewaarTot:bewaarTotVoorSchooljaar(),bewaartermijnJaren:BEWAAR_JAREN_HUISWERKKLAS,updatedAt:serverTimestamp(),updatedBy:user.email||user.uid},{merge:true});
   mobileHasUnsavedChanges=false;
   render();
   $("status").textContent=demoMode?"TESTMODUS · ✓ Testgegevens bewaard":"✓ Bewaard";
   setDesktopSaveButton("saved");
-  toonBewaarmelding(demoMode?"✓ Testgegevens bewaard":`✓ Aanwezigheden en begeleiders voor ${formatSupervisorDate(mobileSelectedDate||gekozenWerkdatum())} bewaard`);
+  toonBewaarmelding(enkelAanwezigheden()?"✓ Aanwezigheden bewaard":demoMode?"✓ Testgegevens bewaard":`✓ Aanwezigheden en begeleiders voor ${formatSupervisorDate(mobileSelectedDate||gekozenWerkdatum())} bewaard`);
   updateMobileSaveButton();
 }
 async function saveNoRender(){
   collect();
-  await setDoc(monthRef(),{...hw,schooljaar,month,bewaarTot:bewaarTotVoorSchooljaar(),bewaartermijnJaren:BEWAAR_JAREN_HUISWERKKLAS,updatedAt:serverTimestamp(),updatedBy:user.email||user.uid},{merge:true});
+  if(enkelAanwezigheden())await bewaarAanwezigheden();else await setDoc(monthRef(),{...hw,schooljaar,month,bewaarTot:bewaarTotVoorSchooljaar(),bewaartermijnJaren:BEWAAR_JAREN_HUISWERKKLAS,updatedAt:serverTimestamp(),updatedBy:user.email||user.uid},{merge:true});
   $("status").textContent=demoMode?"Testgegevens bewaard":"Bewaard";
   setDesktopSaveButton("saved");
 }
@@ -645,7 +682,7 @@ async function openMonth(value,gewensteDatum=""){
 }
 async function shiftMonth(amount){const [y,m]=($("monthInput").value||month).split("-").map(Number),d=new Date(y,m-1+amount,1);await openMonth(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`);}
 async function addDate(){
-  if(!magAanwezighedenInvullen())return;
+  if(!magPlannen())return;
   collect();
   const d=$("dateInput").value;
   if(!d)return alert("Kies eerst een datum.");
@@ -657,12 +694,12 @@ async function addDate(){
   render();await save();
 }
 async function toggleCancelledDate(){
-  if(!magAanwezighedenInvullen())return;
+  if(!magPlannen())return;
   const d=$("dateInput").value||date;await toggleCancelledDateFor(d);
 }
 async function toggleCancelledDateFor(d){
   if(voorbijeDatumVergrendeld(d))return alert("Een voorbije huiswerkklasdag is afgesloten. Alleen beheerder of secretariaat kan die nog corrigeren.");
-  if(!magAanwezighedenInvullen())return;
+  if(!magPlannen())return;
   if(!(hw.dates||[]).includes(d))return alert("Voeg deze datum eerst toe.");
   hw.cancelledDates||={};
   if(isCancelledDate(d)){
@@ -686,6 +723,7 @@ async function openMobileDate(d){
   if(!mobileDagSleutel(d)){$("mobileDate").value=mobileSelectedDate||todayIso();return alert("De huiswerkklas kan alleen op een dinsdag of donderdag worden ingevuld.")}
   const doelMaand=d.slice(0,7);if(doelMaand!==month)await openMonth(doelMaand);
   if((hw.dates||[]).includes(d)){date=d;mobileSelectedDate=d;mobileHasUnsavedChanges=false;$("dateInput").value=d;renderMobileToday();return}
+  if(enkelAanwezigheden())return alert("Vraag het secretariaat om deze datum klaar te zetten.");
   hw.dates=[...new Set([...(hw.dates||[]),d])].sort();date=d;mobileSelectedDate=d;$("dateInput").value=d;
   render();await save();
 }

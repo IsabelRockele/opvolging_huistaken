@@ -1,26 +1,22 @@
 <!doctype html>
 <html lang="nl">
-<head>
+<head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#173f3a">
   <title>Groeiboek · intelligent puntenboek</title>
   <link rel="stylesheet" href="intelligent-puntenboek.css">
   <script type="module">
+    import { magPuntenboek } from './puntenboek-toegang.mjs';
+
     import { leerlingActief } from './klaswissel-model.mjs';
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-    const app = initializeApp({
-      apiKey: "AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",
-      authDomain: "huiswerkapp-a311e.firebaseapp.com",
-      projectId: "huiswerkapp-a311e",
-      storageBucket: "huiswerkapp-a311e.appspot.com",
-      messagingSenderId: "797169941164",
-      appId: "1:797169941164:web:511d9618079f1378d0fd09"
-    });
-    onAuthStateChanged(getAuth(app), user => {
-      if (String(user?.email || "").toLowerCase() === "isabel.rockele@bsdelinde.net") {
+    import {firebaseConfig} from './config.js';const app=initializeApp(firebaseConfig);
+    onAuthStateChanged(getAuth(app), async user => {
+      document.body.classList.add("auth-pending");
+      if (magPuntenboek(user)) {
         window.haalTweedeLeerjaarOp = async () => {
           const now = new Date();
           const startjaar = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
@@ -44,7 +40,14 @@
           }
           throw new Error("In de centrale klaslijsten staat nog geen ingevulde klas 2A.");
         };
-        document.body.classList.remove("auth-pending");
+        await (window.puntenboekGeladen ??= new Promise((resolve,reject)=>{
+          const script=document.createElement("script");
+          script.src="intelligent-puntenboek.js";
+          script.onload=resolve;
+          script.onerror=reject;
+          document.body.append(script);
+        }));
+        if (getAuth(app).currentUser?.uid === user.uid) document.body.classList.remove("auth-pending");
       } else {
         window.location.replace("index.html");
       }
@@ -178,7 +181,6 @@
   </dialog>
 
   <div id="toast" role="status"></div>
-  <script src="intelligent-puntenboek.js"></script>
 <script src="tool-wegwijzer.js"></script>
 <script type="module" src="secretariaat-meldingenbalk.js?v=20260824-1"></script>
 </body>

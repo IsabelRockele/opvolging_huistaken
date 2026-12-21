@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="nl">
-<head>
+<head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
 <style>html.zorg-toegang-controleren body{visibility:hidden}html.zorg-toegang-controleren::after{content:'Toegang controleren...';position:fixed;inset:0;display:grid;place-items:center;background:#fff;color:#315b2b;font:18px Arial;z-index:2147483647}</style>
 <script>document.documentElement.classList.add('zorg-toegang-controleren');</script>
   <meta charset="utf-8">
@@ -215,7 +215,7 @@ import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/fi
 import { getFirestore, doc, getDoc, setDoc as firestoreSetDoc, collection, getDocs, query, where, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { probeerVeiligheidskopie } from "./firebase-veiligheid.js";
 import { bespreekStatus, registreerBespreking, legEerdereBesprekingenVast, laatsteBespreking, zetBesprekingTerug } from "./zorgoverleg-bespreking.mjs?v=20261210-overlegdatum";
-const firebaseConfig={apiKey:"AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",authDomain:"huiswerkapp-a311e.firebaseapp.com",projectId:"huiswerkapp-a311e",storageBucket:"huiswerkapp-a311e.appspot.com",messagingSenderId:"797169941164",appId:"1:797169941164:web:511d9618079f1378d0fd09"};
+const {firebaseConfig:firebaseConfig}=await import('./config.js');
 const app=getApps().length?getApp():initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const DEFAULT_CLASSES=["K1","K2","K3","1A","2A","3A","4A","5A","6A"], $=id=>document.getElementById(id);
 const BEWAAR_JAREN_ZORGOVERLEG = 12; // Maximum: K1 tot einde lager onderwijs plus marge.
@@ -310,7 +310,7 @@ async function loadRole(){
 async function loadClasses(){
   if(isBreed()||isSecretariaat()){const snap=await getDocs(collection(db,"schoolbeheer",schooljaar,"klassen"));classes=[...new Set([...DEFAULT_CLASSES,...snap.docs.map(d=>d.id)])].sort((a,b)=>vergelijkKlassen(a,b));return;}
   const email=(user.email||"").toLowerCase(), found=new Set();
-  const snaps=await Promise.all([getDocs(query(collection(db,"klasleerkrachten"),where("leerkracht_uids","array-contains",user.uid))),getDocs(query(collection(db,"klasleerkrachten"),where("leerkracht_emails","array-contains",email)))]);
+  const snaps=await Promise.all([getDocs(query(collection(db,"klasleerkrachten"),window.schoolFilter(where,"leerkracht_uids","array-contains",user.uid))),getDocs(query(collection(db,"klasleerkrachten"),window.schoolFilter(where,"leerkracht_emails","array-contains",email)))]);
   snaps.forEach(s=>s.forEach(d=>{const item=d.data(); if(String(item.schooljaar||schooljaar)===schooljaar) found.add(String(item.klas||item.klasId||"").trim());}));
   classes=[...found].filter(Boolean).sort((a,b)=>vergelijkKlassen(a,b));
 }
@@ -346,7 +346,15 @@ async function openOverleg(){
   overlegHistoriek=monthSnaps.map((s,i)=>({maand:months[i],data:s.exists()?s.data():null})).filter(x=>x.data&&x.maand!==maand);
   // Leg de bevestigde beginsituatie vast vóór er nieuwe aanvullingen worden getypt.
   data.besprekingen=legEerdereBesprekingenVast(data.besprekingen,leerlingen.map(key),[...overlegHistoriek,{maand,data}],maand,[...FIELD_TABS.map(([field])=>field),...FASE_VELDEN],new Date().toISOString());
-  await laadZorgOverdracht();
+  const keuze=JSON.parse(sessionStorage.getItem('lindeKlasKeuze')||'null');
+  if(keuze?.klas){
+    zorgOverdracht={};
+    if(!document.getElementById('tijdelijkeZorgInfo')){
+      const melding=document.createElement('p');melding.id='tijdelijkeZorgInfo';
+      melding.textContent='Je ziet de zorgoverleggen van '+activeKlas+' van dit schooljaar. Voor informatie uit de vorige klas kun je terecht bij de zorgcoördinator.';
+      $('titelInput').closest('label').parentElement.before(melding);
+    }
+  }else await laadZorgOverdracht();
   $("titelInput").value=data.titel||`Zorgoverleg ${maand}`;
   zetBewaarstatus("");
   renderGroupActions();

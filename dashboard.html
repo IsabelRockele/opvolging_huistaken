@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl">
-<head>
+<head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Huistaken – De Linde</title>
@@ -495,7 +495,7 @@
         <button class="klasbeheer" onclick="window.location.href='klasbeheer.html'">
           📦 Klasbeheer
         </button>
-        <button class="klasagenda" onclick="window.location.href='intelligent-puntenboek.html'">
+        <button id="dashboardPuntenboek" style="display:none" class="klasagenda" onclick="window.location.href='intelligent-puntenboek.html'">
           📚 Intelligent puntenboek
         </button>
       </div>
@@ -579,8 +579,8 @@
     })();
   </script>
 
-  <script type="module" src="script.js?v=6"></script>
-  <script type="module" src="dashboard.js?v=20261130-2"></script>
+  <script type="module" src="script.js?v=20261221-proef-4"></script>
+  <script type="module" src="dashboard.js?v=schooltoegang1"></script>
   <script type="module" src="secretariaat-meldingenbalk.js?v=20260824-1"></script>
 </body>
 </html>

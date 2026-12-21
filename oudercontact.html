@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl">
-<head>
+<head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
 <style>html.zorg-toegang-controleren body{visibility:hidden}html.zorg-toegang-controleren::after{content:'Toegang controleren...';position:fixed;inset:0;display:grid;place-items:center;background:#fff;color:#315b2b;font:18px Arial;z-index:2147483647}</style>
 <script>document.documentElement.classList.add('zorg-toegang-controleren');</script>
 <meta charset="UTF-8"/>
@@ -322,14 +322,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, getDoc, getDocs, setDoc as firestoreSetDoc, collection, query, where, orderBy, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { probeerVeiligheidskopie } from "./firebase-veiligheid.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",
-  authDomain: "huiswerkapp-a311e.firebaseapp.com",
-  projectId: "huiswerkapp-a311e",
-  storageBucket: "huiswerkapp-a311e.appspot.com",
-  messagingSenderId: "797169941164",
-  appId: "1:797169941164:web:511d9618079f1378d0fd09"
-};
+import {firebaseConfig as firebaseConfig} from './config.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -380,9 +373,20 @@ let activeKlasId = params.get('klasId') || '';
 let activeKlasNaam = beheerKlas || '';
 
 const ready = new Promise(resolve => {
-  onAuthStateChanged(auth, user => {
+  onAuthStateChanged(auth, async user => {
     if (!user) { window.location.href = "index.html"; return; }
     currentUser = user;
+    const toegang = window.inspectieAlleenLezen ? null : window.schoolPas((await getDoc(doc(db,'schooltoegang',user.email.toLowerCase()))).data());
+    if(toegang?.bron){
+      const projecten=groep=>doc(db,groep,toegang.jaar,'projecten',toegang.bron);
+      const perKlas=async groep=>!(await getDoc(projecten(groep))).exists() &&
+        (await getDoc(doc(db,groep,toegang.jaar,'projecten','klas_'+toegang.klas))).exists();
+      klasProjectMode=await perKlas('oudercontacten');
+      window.overgangPerKlas=await perKlas('overgangsbesprekingen');
+      window.klasVervanging=toegang;
+      targetUid=toegang.bron;
+      activeKlasId=activeKlasNaam=beheerKlas=toegang.klas;beheerNaam='Vervanging';
+    }
     resolve(user);
   });
 });
@@ -418,7 +422,7 @@ async function saveToFirebase() {
   await setDoc(projectRef(), {
     ...state,
     eigenaar_uid: targetUid || currentUser.uid,
-    eigenaar_email: currentUser.email || "",
+    ...(window.klasVervanging ? {bijgewerktDoor:currentUser.uid} : {eigenaar_email:currentUser.email||""}),
     klasProject: klasProjectMode || false,
     klasId: activeKlasId || '',
     klasNaam: activeKlasNaam || beheerKlas || '',
@@ -584,7 +588,7 @@ Object.keys(ICON_URLS).forEach(k => loadIcon(k));
 // ── LEERLINGEN LADEN UIT OVERGANGSBESPREKING ──
 async function laadLeerlingenUitOvergangsbespreking() {
   try {
-    const ovRef = doc(db, "overgangsbesprekingen", schooljaar, "projecten", targetUid || currentUser.uid);
+    const ovRef = doc(db, "overgangsbesprekingen", schooljaar, "projecten", window.overgangPerKlas ? "klas_"+activeKlasId : targetUid || currentUser.uid);
     const snap = await getDoc(ovRef);
     if (snap.exists()) {
       const data = snap.data();
@@ -714,8 +718,8 @@ async function bepaalEigenKlasVoorOudercontact() {
   const email = (currentUser.email || '').toLowerCase();
   const gevonden = [];
   try {
-    const uidQuery = query(collection(db, "klasleerkrachten"), where("leerkracht_uids", "array-contains", currentUser.uid));
-    const emailQuery = query(collection(db, "klasleerkrachten"), where("leerkracht_emails", "array-contains", email));
+    const uidQuery = query(collection(db, "klasleerkrachten"), window.schoolFilter(where,"leerkracht_uids", "array-contains", currentUser.uid));
+    const emailQuery = query(collection(db, "klasleerkrachten"), window.schoolFilter(where,"leerkracht_emails", "array-contains", email));
     const snaps = await Promise.all([getDocs(uidQuery), getDocs(emailQuery)]);
     snaps.forEach(snap => snap.forEach(d => {
       const item = { id: d.id, ...d.data() };

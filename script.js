@@ -1,3 +1,4 @@
+import { magPuntenboek } from './puntenboek-toegang.mjs';
 import { periodeStart, periodeDagen, periodeEind, periodes, periodeRecord, magBevestigen } from "./refter-periodes.js?v=20261130-1";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signOut, updatePassword, updateEmail, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -8,15 +9,7 @@ import { volgNazicht, testOverzicht, telWachtend, melding as nazichtMelding } fr
 import { oefenklas } from './kleuterrapporten/testklas.mjs';
 import { deadlineVoorbij } from './nieuwjaarsbrieven-model.mjs';
 
-const firebaseConfig = {
-  apiKey: "AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",
-  authDomain: "huiswerkapp-a311e.firebaseapp.com",
-  projectId: "huiswerkapp-a311e",
-  storageBucket: "huiswerkapp-a311e.appspot.com",
-  messagingSenderId: "797169941164",
-  appId: "1:797169941164:web:511d9618079f1378d0fd09"
-};
-
+import {firebaseConfig} from './config.js';
 const app = initializeApp(firebaseConfig);
 import { initAccountbeheer } from './accountbeheer-info.js?v=20260904-1';
 import { initKlassenBackup } from './klassen-backup.js?v=20260904-1';
@@ -34,10 +27,14 @@ function toonPortaalLaden(isLaden, fout=false) {
   }
 }
 
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
   document.getElementById('schoolBeheerKnop')?.remove();
   document.getElementById('beheerControle')?.close();
   if (!user) {
+    sessionStorage.removeItem('lindeKlasKeuze');
+    const boek = document.getElementById('puntenboekKeuzeKnop');
+    if (boek) boek.style.display = 'none';
+    if (document.getElementById('auth')) location.replace('aanmelden.html'+location.search);
     const authBox = document.getElementById('auth');
     if (authBox) authBox.style.display = '';
     return;
@@ -49,6 +46,24 @@ onAuthStateChanged(auth, (user) => {
     location.pathname.endsWith('/opvolging_huistaken/');
 
   if (isIndex) {
+    try {
+      const t = (await user.getIdTokenResult()).claims;
+      if (t.firebase?.sign_in_provider !== 'password') throw Error();
+      const p = (await import('./bewaking.mjs')).portaal((await getDoc(doc(db,'schooltoegang', user.email.toLowerCase()))).data(),user);
+      if (!p?.actief || p.uid !== user.uid || (p.tot && p.tot.toMillis() <= Date.now())) throw Error();
+      window.vervangKlas = p.bron ? p.klas : '';
+      if ((await getDoc(doc(db,'schoolrollen',user.uid))).data()?.rol!==p.rol) throw Error();
+      if (['beheerder','secretariaat','zorgcoordinator','directie'].includes(p.rol)) {
+        const a=document.createElement('a');
+        a.href='beheer.html'; a.textContent='Beheer'; a.className='knop-banner'; a.id='schoolBeheerKnop';
+        if(p.rol==='beheerder') document.querySelector('.banner-account-tekst')?.after(a);
+        else {
+          a.className='portaal-pdfknop';
+          a.style.cssText='display:inline-flex;background:#006961;color:white;padding:10px 24px;border-radius:10px;margin-bottom:12px;font-weight:bold;text-decoration:none';
+          document.querySelector('#portaalLaadmelding')?.before(a);
+        }
+      }
+    } catch { location.replace('aanmelden.html'); return; }
     const naLogin = new URLSearchParams(location.search).get('naLogin');
     if (naLogin === 'huiswerkklas' || naLogin === 'huiswerkklas-gsm') {
       location.href = naLogin === 'huiswerkklas-gsm'
@@ -60,10 +75,7 @@ onAuthStateChanged(auth, (user) => {
     const emailSpan = document.getElementById('ingelogd-email');
     const puntenboekKnop = document.getElementById('puntenboekKeuzeKnop');
     if (puntenboekKnop) {
-      const simuleerSleutel = 'lindeSimuleerRol_' + user.uid;
-      const gesimuleerdRol = localStorage.getItem(simuleerSleutel) || 'beheerder';
-      puntenboekKnop.style.display =
-        magKlasafsprakenTesten(user) && gesimuleerdRol === 'beheerder' ? '' : 'none';
+      puntenboekKnop.style.display = magPuntenboek(user) ? '' : 'none';
     }
     if (kaart) {
       if (emailSpan) emailSpan.textContent = user.email || '';
@@ -90,6 +102,7 @@ onAuthStateChanged(auth, (user) => {
 
 // Past knoppen toe op basis van rol-data (gebruikt door cache én verse data)
 function magKlasafsprakenTesten(user) {
+  if(window.vervangKlas) return true;
   return String(user?.email || '').toLowerCase() === 'isabel.rockele@bsdelinde.net';
 }
 
@@ -138,7 +151,7 @@ function toonRefterHerinneringOpStart(rol, klasDocs) {
   blok.id = 'portaalRefterHerinnering';
   blok.className = 'portaal-refter-herinnering';
   blok.href = 'schoolbeheer.html?v=20260910-compacte-klaslijst-1&open=refter';
-  blok.target = '_blank';
+  blok.target = '_self';
   blok.rel = 'noopener';
   blok.innerHTML = `<span><strong>⚠ Refterlijst nakijken en bevestigen</strong>Controleer ${format(weekSleutel)} tot en met ${format(periodeEind(weekSleutel))}. Ook een kort maanddeel moet apart bevestigd worden, ook wanneer niemand afwezig was.</span><span class="refter-herinnering-knop">Nu nakijken</span>`;
   document.getElementById('administratiePortaalGrid')?.insertAdjacentElement('beforebegin', blok);
@@ -200,7 +213,7 @@ async function toonOpvallendeStartmeldingen(user, rol, koppelingSnaps = [], plan
   blok.id = 'portaalActieveMeldingen';
   blok.style.cssText = 'margin:0 0 18px;background:#fff4bf;border:2px solid #e1a900;border-radius:16px;padding:16px 18px;box-shadow:0 5px 16px rgba(91,65,0,.13);color:#463500';
   const regels = [...meldingen.values()].slice(0,3).map(m => `<li style="margin:5px 0"><strong>${String(m.text||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}</strong>${m.due?` <span style="font-size:14px">(in orde tegen ${m.due})</span>`:''}</li>`).join('');
-  blok.innerHTML = `<div style="display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><strong style="font-size:20px">📣 Nieuwe melding${meldingen.size===1?'':'en'}</strong><ul style="margin:7px 0 0;padding-left:22px">${regels}</ul>${meldingen.size>3?`<div style="font-size:14px">en nog ${meldingen.size-3} andere</div>`:''}</div><a href="schoolbeheer.html" target="_blank" rel="noopener" style="background:#2f7450;color:white;text-decoration:none;font-weight:800;padding:11px 16px;border-radius:12px">Bekijken en antwoorden</a></div>`;
+  blok.innerHTML = `<div style="display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><strong style="font-size:20px">📣 Nieuwe melding${meldingen.size===1?'':'en'}</strong><ul style="margin:7px 0 0;padding-left:22px">${regels}</ul>${meldingen.size>3?`<div style="font-size:14px">en nog ${meldingen.size-3} andere</div>`:''}</div><a href="schoolbeheer.html" target="_self" rel="noopener" style="background:#2f7450;color:white;text-decoration:none;font-weight:800;padding:11px 16px;border-radius:12px">Bekijken en antwoorden</a></div>`;
   document.getElementById('portaalHulpbalk')?.insertAdjacentElement('beforebegin', blok);
 }
 
@@ -324,7 +337,7 @@ function toonNieuwjaarsHerinnering(tegel, tonen) {
     blok.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
-      window.open('schoolbeheer.html?open=nieuwjaarsbrieven', '_blank', 'noopener');
+      window.open('schoolbeheer.html?open=nieuwjaarsbrieven', '_self', 'noopener');
     });
     tegel.querySelector('.portaal-open')?.before(blok);
   }, err => console.warn('Nieuwjaarsbrievenherinnering laden mislukt', err));
@@ -334,7 +347,7 @@ function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestelling
   function vulTegel(tegel, href, icoon, titel, tekst) {
     if (!tegel) return;
     tegel.href = href;
-    tegel.target = '_blank';
+    tegel.target = '_self';
     tegel.rel = 'noopener';
     tegel.innerHTML =
       '<span class="portaal-tegel-icoon">' + icoon + '</span>' +
@@ -369,7 +382,7 @@ function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestelling
   if (zorgoverlegKnop) zorgoverlegKnop.style.display = (isSchoolBreed || heeftKlasbeheer) ? '' : 'none';
   const handelingsplanKnop = document.getElementById('handelingsplanKeuzeKnop');
   if (handelingsplanKnop) handelingsplanKnop.style.display = (isSchoolBreed || rolNaam === 'beheerder' || rolNaam === 'klasleerkracht') ? '' : 'none';
-  if (huiswerkklasKnop) huiswerkklasKnop.style.display = (isSchoolBreed || isSecretariaat || heeftKlasbeheer) ? '' : 'none';
+  if (huiswerkklasKnop) huiswerkklasKnop.style.display = ['beheerder','directie','secretariaat','zorgcoordinator','klasleerkracht','zorgleerkracht'].includes(rolNaam) ? '' : 'none';
   if (klasafsprakenKnop) klasafsprakenKnop.style.display = 'none';
   const naametikettenKnop = document.getElementById('naametikettenKeuzeKnop');
   if (naametikettenKnop) naametikettenKnop.style.display = (isSchoolBreed || isSecretariaat || heeftKlasbeheer) ? '' : 'none';
@@ -645,56 +658,19 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
 
   // Toon meteen op basis van gecachte rol (vorige sessie) — geen wachttijd
   const cacheKey = 'lindeRolCache_' + user.uid;
-  try {
-    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-    if (cached && cached.rol !== 'inspectie') {
-      pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestellingenKnop, oudercontactKnop, schoolKnop, groeigroepenKnop, zorgoverlegKnop, huiswerkklasKnop,
-        klasafsprakenKnop,
-        cached.isSchoolBreed, cached.isSecretariaat, cached.heeftKlasbeheer, cached.rol || '');
-      if (klasafsprakenKnop) klasafsprakenKnop.style.display = cached.rol !== 'inspectie' && magKlasafsprakenTesten(user) ? '' : 'none';
-    }
-  } catch (e) { /* cache onleesbaar, gewoon doorgaan */ }
+
 
   // Haal verse rol op van Firestore op de achtergrond en update + sla op in cache
   try {
     const rolRef = doc(db, "schoolrollen", user.uid);
     const email = (user.email || '').toLowerCase();
-    const uidQuery = query(collection(db, "klasleerkrachten"), where("leerkracht_uids", "array-contains", user.uid));
-    const emailQuery = query(collection(db, "klasleerkrachten"), where("leerkracht_emails", "array-contains", email));
+    const uidQuery = query(collection(db, "klasleerkrachten"), window.schoolFilter(where,"leerkracht_uids", "array-contains", user.uid));
+    const emailQuery = query(collection(db, "klasleerkrachten"), window.schoolFilter(where,"leerkracht_emails", "array-contains", email));
     const [rolResult, uidResult, emailResult] = await Promise.allSettled([getDoc(rolRef), getDocs(uidQuery), getDocs(emailQuery)]);
     if (rolResult.status !== 'fulfilled') throw rolResult.reason;
     const rolSnap = rolResult.value;
     const rol = rolSnap.exists() ? String(rolSnap.data().rol || '').toLowerCase() : '';
     const isBeheerder = rol === 'beheerder';
-    // Alleen tijdens de proef. De definitieve versie controleert de toegangspas.
-    if (isBeheerder && !document.getElementById('schoolBeheerKnop')) {
-      const link = document.createElement('button');
-      link.type = 'button';
-      link.id = 'schoolBeheerKnop';
-      link.className = 'knop-banner';
-      link.textContent = 'Beheer';
-      link.onclick = async () => {
-        const venster = document.getElementById('beheerControle');
-        const status = document.getElementById('beheerStatus');
-        const instellen = document.getElementById('beheerInstellen');
-        instellen.hidden = true;
-        status.textContent = 'Je aanmelding wordt gecontroleerd…';
-        venster.showModal();
-        try {
-          const [{controleerAccount},{multiFactor}] = await Promise.all([
-            import('./schoolcontrole.mjs'),
-            import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js')
-          ]);
-          const resultaat = await controleerAccount(auth,user,multiFactor);
-          status.textContent = resultaat.tekst;
-          instellen.hidden = !resultaat.instellen;
-        } catch {
-          status.textContent = 'De controle is niet gelukt. Controleer je verbinding en meld opnieuw aan. Laat je authenticator staan.';
-        }
-      };
-      document.querySelector('.banner-account-tekst')?.after(link);
-    }
-    // Einde proefknop.
     const gekoppeld = kleuterKlassen([uidResult,emailResult],huidigSchooljaarVoorMeldingen()).length>0;
     if (isBeheerder || rol === 'directie' || (rol === 'zorgleerkracht' && rolSnap.data()?.kleuterrapporten === true)) {
       import('./kleuterrapporten/opruimen.mjs?v=9').then(m=>m.ruimOp(db,user.uid,rol==='directie'))
@@ -717,12 +693,9 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
         toonPortaalLaden(false);return;
       }
       document.body.classList.add('beheerder-account');
-      if (!document.getElementById('inspectiebeheerKnop')) {
-        const link=document.createElement('a');link.id='inspectiebeheerKnop';link.href='inspectiebeheer.html';link.className='knop-banner';link.textContent='Inspectiebezoek voorbereiden';
-        (document.querySelector('.banner-account') || document.getElementById('ingelogd-kaart'))?.append(link);
-      }
+
       initAccountbeheer(app, auth);
-      initKlassenBackup(app, auth);
+
       toonBeheerderRolwissel(user);
       const simuleerSleutel = 'lindeSimuleerRol_' + user.uid;
       const gesimuleerdRol = localStorage.getItem(simuleerSleutel) || 'beheerder';
@@ -730,7 +703,7 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
       startRapportMeldingen(user,gesimuleerdRol,true);
       const puntenboekKnop = document.getElementById('puntenboekKeuzeKnop');
       if (puntenboekKnop) {
-        puntenboekKnop.style.display = gesimuleerdRol === 'beheerder' ? '' : 'none';
+        puntenboekKnop.style.display = magPuntenboek(user) ? '' : 'none';
       }
       const { isSchoolBreed, isSecretariaat, heeftKlasbeheer } = gesimuleerdePaspoorten(gesimuleerdRol);
       pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestellingenKnop, oudercontactKnop, schoolKnop, groeigroepenKnop, zorgoverlegKnop, huiswerkklasKnop,

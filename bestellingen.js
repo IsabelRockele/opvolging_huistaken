@@ -1,3 +1,4 @@
+import {plaatsBesteljaar,lopendBesteljaar} from './besteljaar.mjs';
 // ==============================================
 // BESTELLINGEN - automatische klas/graadgroep versie
 // ==============================================
@@ -10,14 +11,7 @@ import {
 import { probeerVeiligheidskopie } from "./firebase-veiligheid.js";
 
 // Firebase-config (zelfde als script.js/dashboard.js van de huiswerkapp)
-const firebaseConfig = {
-  apiKey: "AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",
-  authDomain: "huiswerkapp-a311e.firebaseapp.com",
-  projectId: "huiswerkapp-a311e",
-  storageBucket: "huiswerkapp-a311e.appspot.com",
-  messagingSenderId: "797169941164",
-  appId: "1:797169941164:web:511d9618079f1378d0fd09"
-};
+import {firebaseConfig as firebaseConfig} from './config.js';
 
 // Init (hergebruik app indien al geïnitialiseerd)
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
@@ -350,6 +344,10 @@ function standaardData(eigenaarUid, eigenaarEmail) {
 // ==============================================
 onAuthStateChanged(auth, async (user) => {
   try {
+    if(huidigeUser && huidigeUser.uid!==user?.uid){
+      document.getElementById('app-scherm').hidden=true;
+      location.replace('index.html');return;
+    }
     if (!user) {
       tooSchermen({ loading: false, login: true, team: false, app: false });
       return;
@@ -386,6 +384,8 @@ async function opzoekenTeam() {
       ? actieveGroep.klassen[0]
       : (actieveGroep.klassen.find(k => toegelatenKlassen.includes(k)) || actieveGroep.klassen[0]);
 
+    const gekozen=JSON.parse(sessionStorage.getItem('lindeKlasKeuze')||'null')?.klas;
+    if(actieveGroep.klassen.includes(gekozen))actieveKlas=gekozen;
     await openBestellingenGroep(actieveGroep.id, actieveKlas);
   } catch (err) {
     console.error('Bestellingen starten mislukt:', err);
@@ -403,8 +403,8 @@ async function laadBestellingenRolEnKlassen() {
     toegelatenKlassen = alleKlassen();
   } else {
     const email = (huidigeUser.email || '').toLowerCase();
-    const uidQuery = query(collection(db, 'klasleerkrachten'), where('leerkracht_uids', 'array-contains', huidigeUser.uid));
-    const emailQuery = query(collection(db, 'klasleerkrachten'), where('leerkracht_emails', 'array-contains', email));
+    const uidQuery = query(collection(db, 'klasleerkrachten'), window.schoolFilter(where,'leerkracht_uids', 'array-contains', huidigeUser.uid));
+    const emailQuery = query(collection(db, 'klasleerkrachten'), window.schoolFilter(where,'leerkracht_emails', 'array-contains', email));
     const snaps = await Promise.all([getDocs(uidQuery), getDocs(emailQuery)]);
     const found = new Set();
     klasLeerkrachtDocs = [];
@@ -414,6 +414,11 @@ async function laadBestellingenRolEnKlassen() {
       if (item.klas) found.add(String(item.klas).trim());
     }));
     toegelatenKlassen = [...found];
+    const c=JSON.parse(sessionStorage.getItem('lindeKlasKeuze')||'null');
+    if(c && found.has(c.klas)){
+      const graad=groepVoorKlas(c.klas);
+      if(graad)toegelatenKlassen=[...graad.klassen];
+    }
   }
 }
 
@@ -450,7 +455,9 @@ async function zorgDatBestellingenDocumentBestaat(groep) {
   try {
     const snap = await getDoc(ref);
     if (snap.exists()) return;
+    if(sessionStorage.getItem('lindeKlasKeuze'))throw Error('Geen bestaande bestelling voor deze vervanging.');
   } catch (err) {
+    if(sessionStorage.getItem('lindeKlasKeuze'))throw err;
     console.warn('Bestellingen-document kon niet gelezen worden; we proberen het eerst aan te maken.', err);
   }
 
@@ -475,10 +482,19 @@ function koppelRealtime() {
         }
 
         teamData = snap.data();
+        if(sessionStorage.getItem('lindeKlasKeuze')){
+          if(actieveGroep.klassen.some((k,i)=>teamData.instellingen?.['L'+(i+1)]?.klasNr!==k))
+            throw Error('Controleer de klasindeling bij Bestellingen.');
+          document.getElementById('klas-nr').readOnly=true;
+        }
         normaliseerTeamData();
         zorgDatGroepVeldenKloppen();
+    beginGraad=JSON.stringify(teamData);
         tooSchermen({ loading: false, login: false, team: false, app: true });
         allesRenderen();
+        const tijdelijk=JSON.parse(sessionStorage.getItem('lindeKlasKeuze')||'null');
+        const eigen=tijdelijk?[tijdelijk.klas]:klasLeerkrachtDocs.filter(k=>k.actief!==false&&k.schooljaar===lopendBesteljaar()).map(k=>k.klas);
+        plaatsBesteljaar({db,user:huidigeUser,rol,eigen,actief:actieveKlas,bron:()=>teamData});
         zetSyncStatus('Bewaard in cloud', false);
       } catch (err) {
         toonBestellingenFout(
@@ -790,13 +806,30 @@ function planBewaren() {
   bewaarTimer = setTimeout(bewaarNu, 400);
 }
 
+let beginGraad;
+function gewijzigdeVelden(){
+  const voor=JSON.parse(beginGraad), patch={laatst_gewijzigd:serverTimestamp()};
+  const verander=(pad,a,b)=>{if(b!==undefined && JSON.stringify(a)!==JSON.stringify(b))patch[pad]=b;};
+  for(const key of ['budget','bestelKinderen','lyreco','actions','knutsels','stockCats','archief'])
+    verander(key,voor[key],teamData[key]);
+  for(const slot of ['L1','L2']){
+    for(const key of ['instellingen','werkboeken'])
+      verander(key+'.'+slot,voor[key]?.[slot],teamData[key]?.[slot]);
+  }
+  if(true){
+    patch.laatst_gewijzigd_door=huidigeUser.email;
+    verander('bestellingenMeldingen',voor.bestellingenMeldingen,teamData.bestellingenMeldingen);
+  }
+  return patch;
+}
 async function bewaarNu() {
   if (!teamData || !teamId || aanHetBewarenBezig) return;
   aanHetBewarenBezig = true;
   try {
     zorgDatGroepVeldenKloppen();
     const ref = bestellingenDocRef(actieveGroep);
-    await setDoc(ref, {
+    if(rol==='klasleerkracht') await updateDoc(ref,gewijzigdeVelden());
+    else await setDoc(ref, {
       ...teamData,
       laatst_gewijzigd: serverTimestamp(),
       laatst_gewijzigd_door: huidigeUser?.email || huidigeUser?.uid || ''
@@ -1358,7 +1391,7 @@ function renderBestellingenMeldingen() {
           <div class="deadline-grid compact">
             <div>
               <label>Schooljaar werkboeken</label>
-              <input data-secretariaat-deadline type="text" id="deadline-wb-schooljaar" value="${escape(cyclus.schooljaar || '')}" placeholder="2026-2027">
+              <input data-secretariaat-deadline type="text" id="deadline-wb-schooljaar" readonly value="${escape(cyclus.schooljaar || '')}" placeholder="2026-2027">
             </div>
             <div>
               <label>Werkboeken invullen tegen</label>
@@ -1383,7 +1416,7 @@ function renderBestellingenMeldingen() {
           </div>
           <div class="deadline-acties">
             <button data-secretariaat-deadline class="knop groen" onclick="bestellingenMeldingenOpslaan()">Melding bewaren</button>
-            <button data-secretariaat-deadline class="knop grijs" onclick="nieuwWerkboekenjaarStarten()">Nieuw werkboekenjaar starten</button>
+            <small>Gebruik de schooljaarkeuze bovenaan voor de volgende bestelling.</small>
           </div>
           <h3 class="status-titel">Overzicht klassen</h3>
           <p class="status-hint">Klik op een klas om de bestelling van die klas af te werken.</p>

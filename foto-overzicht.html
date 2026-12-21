@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="nl">
-<head>
+<head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -74,7 +74,7 @@ import { leerlingActief } from './klaswissel-model.mjs';
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    const app=initializeApp({apiKey:"AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",authDomain:"huiswerkapp-a311e.firebaseapp.com",projectId:"huiswerkapp-a311e",storageBucket:"huiswerkapp-a311e.appspot.com",messagingSenderId:"797169941164",appId:"1:797169941164:web:511d9618079f1378d0fd09"});
+    const app=initializeApp((await import('./config.js')).firebaseConfig);
     const auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
     const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
     const huidigSchooljaar=()=>{const n=new Date(),y=n.getMonth()>=8?n.getFullYear():n.getFullYear()-1;return `${y}-${y+1}`};
@@ -160,8 +160,8 @@ import { leerlingActief } from './klaswissel-model.mjs';
       }
       const email=(user.email||'').trim().toLowerCase();
       const koppelingen=await Promise.all([
-        getDocs(query(collection(db,'klasleerkrachten'),where('leerkracht_uids','array-contains',user.uid))),
-        email?getDocs(query(collection(db,'klasleerkrachten'),where('leerkracht_emails','array-contains',email))):Promise.resolve({docs:[]})
+        getDocs(query(collection(db,'klasleerkrachten'),window.schoolFilter(where,'leerkracht_uids','array-contains',user.uid))),
+        email?getDocs(query(collection(db,'klasleerkrachten'),window.schoolFilter(where,'leerkracht_emails','array-contains',email))):Promise.resolve({docs:[]})
       ]);
       const klassen=new Set();
       koppelingen.forEach(snap=>snap.docs.forEach(d=>{const x=d.data();if(String(x.schooljaar||schooljaar)===schooljaar&&x.klas)klassen.add(String(x.klas).trim())}));

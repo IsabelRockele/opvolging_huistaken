@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl">
-<head>
+<head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Klasagenda L5–L6 – A4 liggend (Arial)</title>
@@ -460,6 +460,8 @@
    '<svg viewBox="0 0 48 36" xmlns="http://www.w3.org/2000/svg"><rect x="1.5" y="1.5" width="45" height="33" rx="2.5"/><polyline points="2,2 24,18 46,2"/><polyline points="2,34 20,20"/><polyline points="46,34 28,20"/></svg>';
 
   const tplSel=$('#tpl'), swimChk=$('#zwemweek');
+  const agendaKeuze=JSON.parse(sessionStorage.getItem('lindeKlasKeuze')||'null');
+  if(agendaKeuze && Date.now()<agendaKeuze.tot && [...tplSel.options].some(o=>o.value==='L'+agendaKeuze.klas[0]))tplSel.value='L'+agendaKeuze.klas[0];
   const btnAddBullet=$('#btnAddBullet');
     const linesToggle = $('#linesToggle');
   const lineStepSel = $('#lineStep');
@@ -1349,6 +1351,7 @@ hostEl.appendChild(node);
       if(obj.meta.classIcon){ classIconSlot.innerHTML='<img alt="klaspictogram" src="'+obj.meta.classIcon+'">'; } else { classIconSlot.innerHTML=''; }
       if(obj.meta.notes){ $('#notesBody').innerHTML=obj.meta.notes; }
       applyTemplate();
+      if(obj.meta.title)document.getElementById('titlePill').textContent=obj.meta.title;
     }
 
     if(obj.days){ $$('.day').forEach(n=>{ const i=n.dataset.dayIndex; if(obj.days[i]) applyDay(n,obj.days[i]); }); }

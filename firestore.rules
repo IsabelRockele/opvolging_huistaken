@@ -2,6 +2,330 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // De vaste aanstelling blijft ongewijzigd. Een tijdelijke aanstelling heeft een eigen logboek.
+    function loopt(v) {
+      return v.actief && request.time >= v.vanaf && request.time < v.tot && v.jaar == hpJaar();
+    }
+    function juisteBron(v) {
+      let k = get(/databases/$(database)/documents/klasleerkrachten/$(v.jaar + '_' + v.klas)).data;
+      return k.get('actief',true) && k.klas == v.klas && k.schooljaar == v.jaar
+        && (v.bron in k.get('leerkracht_uids',[])
+          || (k.get('leerkracht_uids',[]).size()==0 && v.bronMail in k.leerkracht_emails
+            && get(/databases/$(database)/documents/schooltoegang/$(v.bronMail)).data.uid == v.bron));
+    }
+    function magVervanging(mail,p) {
+      let v=p.extra;
+      return magBeheren() && mail != inspectieEmail() && mail.matches('[^/ @]+@[^/ @]+[.][^/ @]+')
+        && mail == mail.lower() && (p.rol == 'klasleerkracht' || (p.rol=='zorgleerkracht' && p.get('los',false)))
+        && p.uid != request.auth.uid
+        && (resource == null
+          ? p.keys().hasOnly(['rol','actief','uid','klas','jaar','tot','bron','door','op','los','extra'])
+            && p.los && p.actief && p.uid=='' && p.klas=='' && p.bron=='' && p.tot==null
+            && p.door==request.auth.uid && p.op==request.time && v.actief
+          : p.diff(resource.data).affectedKeys().hasOnly(['extra']) && p.bron=='')
+        && v.keys().hasOnly(['id','naam','bron','bronMail','jaar','klas','vanaf','tot','actief','door','op'])
+        && v.id.matches('[A-Za-z0-9]{20}') && v.door==request.auth.uid && v.op==request.time
+        && v.naam is string && v.naam.size()>0 && v.naam.size()<=100
+        && v.vanaf is timestamp && v.tot is timestamp && v.tot>v.vanaf && v.actief is bool
+        && (v.actief ? p.actief && v.jaar==hpJaar() && v.tot>request.time
+            && (p.rol=='zorgleerkracht' ? v.klas=='' && v.bron=='' && v.bronMail==''
+              : v.klas.matches('[^/]+') && v.bron.matches('[^/]+') && v.bron!=p.uid
+              && v.bronMail!=mail && juisteBron(v))
+          : resource.data.extra.actief && v.diff(resource.data.extra).affectedKeys().hasOnly(['actief','door','op','id']))
+        && !exists(/databases/$(database)/documents/vervangHistoriek/$(v.id))
+        && getAfter(/databases/$(database)/documents/vervangHistoriek/$(v.id)).data == {'mail':mail,'extra':v};
+    }
+    match /vervangHistoriek/{id} {
+      allow read: if magBeheren();
+      allow create: if magBeheren() && request.resource.data.extra.id==id
+        && request.resource.data.extra.op==request.time && request.resource.data.extra.door==request.auth.uid
+        && request.resource.data.keys().hasOnly(['mail','extra'])
+        && getAfter(/databases/$(database)/documents/schooltoegang/$(request.resource.data.mail)).data.extra == request.resource.data.extra;
+    }
+    match /schooltoegang/{mail} {
+      allow create,update: if 'extra' in request.resource.data && magVervanging(mail,request.resource.data);
+    }
+    match /klasleerkrachten/{id} {
+      allow read: if personeel() && tijdelijk() && id==pas().jaar+'_'+pas().klas;
+    }
+    match /schoolbeheer/{jaar}/klassen/{klas} {
+      allow get: if vervanging(jaar,klas);
+      allow update: if vervanging(jaar,klas) && veiligeKlasRegistratie()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['juniKoppelingen','schooljaar','klas']);
+    }
+    match /zorgoverleggen/{jaar}/klassen/{klas}/maanden/{maand} {
+      allow read,create,update: if vervanging(jaar,klas);
+    }
+
+    // Werkboeken per klas. De bestaande materiaalbestellingen blijven per graad.
+    match /werkboekjaren/{jaar} {
+      function opvolging() { return eigenSchoolRol() in ['secretariaat','directie','beheerder']; }
+      function lopend() {
+        let dag=request.time + duration.value(2,'h');
+        let y=dag.month()>=9 ? dag.year() : dag.year()-1;
+        return jaar==hpJaar() || jaar==string(y+1)+'-'+string(y+2);
+      }
+      function versie() {
+        let n=request.resource.data;
+        return n.door==request.auth.uid && n.op==request.time && n.versie is int
+          && n.versie==(resource==null ? 1 : resource.data.versie+1);
+      }
+      allow get: if personeel() && (opvolging() || isKlasleerkracht());
+      allow create,update: if personeel() && opvolging() && lopend() && versie()
+        && request.resource.data.keys().hasOnly(['datum','tekst','door','op','versie'])
+        && request.resource.data.tekst is string && request.resource.data.tekst.size()<=500
+        && request.resource.data.datum is string && request.resource.data.datum.size()<=10;
+      match /klassen/{klas} {
+        function eigen() {
+          return (isKlasleerkracht() || eigenSchoolRol()=='beheerder') && (vervanging(hpJaar(),klas) ||
+            (!alleenTijdelijk() && vasteKlas(hpJaar(),klas)
+              && get(/databases/$(database)/documents/klasleerkrachten/$(hpJaar()+'_'+klas)).data.get('actief',true)));
+        }
+        function geldig() {
+          let n=request.resource.data;
+          return n.keys().hasOnly(['kinderen','reserve','methodes','fase','door','op','versie'])
+            && n.kinderen is int && n.kinderen>=0 && n.kinderen<=999
+            && n.reserve is int && n.reserve>=0 && n.reserve<=999
+            && n.methodes is list && n.methodes.size()<=150;
+        }
+        function wijzigen() {
+          let n=request.resource.data;
+          return (n.fase in ['bezig','klaar'] && (resource==null || resource.data.fase in ['bezig','klaar'])
+              && (n.fase=='bezig'||n.methodes.size()>0) && eigen())
+            || (resource!=null && opvolging()
+              && n.diff(resource.data).affectedKeys().hasOnly(['fase','versie','door','op'])
+              && ((resource.data.fase=='klaar' && n.fase=='besteld')
+                || (resource.data.fase=='besteld' && n.fase in ['klaar','geleverd'])
+                || (resource.data.fase=='geleverd' && n.fase=='besteld')));
+        }
+        allow get: if personeel() && klas.matches('[1-6]A') && (opvolging()||eigen());
+        allow create,update: if personeel() && klas.matches('[1-6]A') && lopend() && versie() && geldig() && wijzigen();
+      }
+    }
+
+    function schoolLogin() {
+      return request.auth != null && request.auth.token.firebase.get('sign_in_provider','') == 'password'
+        && request.auth.token.get('email','') != '';
+    }
+    function basisPas() {
+      return get(/databases/$(database)/documents/schooltoegang/$(inspectieEmail())).data;
+    }
+    function pas() {
+      let p=basisPas();
+      return p.get('extra',p);
+    }
+    function geldig(p) {
+      return p.actief && (p.tot == null || request.time < p.tot)
+        && (!p.get('los',false) || (loopt(p.extra) && (p.rol=='zorgleerkracht' || juisteBron(p.extra))))
+        && p.rol in ['beheerder','directie','secretariaat','zorgcoordinator','klasleerkracht','zorgleerkracht'];
+    }
+    function personeel() {
+      return schoolLogin() && bevoegd(basisPas());
+    }
+    function bevoegd(p) {
+      return geldig(p) && p.uid == request.auth.uid
+        && p.rol == get(/databases/$(database)/documents/schoolrollen/$(request.auth.uid)).data.rol
+        && (p.bron == '' || klasbron(p));
+    }
+    function magBeheren() {
+      return personeel() && eigenSchoolRol() in ['beheerder','directie','secretariaat','zorgcoordinator'];
+    }
+    function magRol(r) {
+      return r in ['klasleerkracht','zorgleerkracht']
+        || (eigenSchoolRol() == 'beheerder' && r in ['directie','secretariaat','zorgcoordinator']);
+    }
+    function magToewijzen(mail, p) {
+      return magBeheren() && mail != inspectieEmail() && mail == mail.lower()
+        && mail.matches('[^/ @]+@[^/ @]+[.][^/ @]+')
+        && p.keys().hasOnly(['rol','actief','uid','klas','jaar','tot','bron','door','op','extra'])
+        && (!('extra' in p) || (resource!=null && p.extra==resource.data.extra && p.rol=='klasleerkracht'))
+        && magRol(p.rol) && p.actief is bool && p.uid is string
+        && p.jaar is string && p.klas is string && p.bron is string
+        && (p.tot == null || p.tot is timestamp)
+        && p.door == request.auth.uid && p.op == request.time
+        && (!p.actief || (
+          (p.rol != 'klasleerkracht' || p.klas != '')
+          && (p.klas == '' || (p.jaar == hpJaar() && p.klas.matches('[^/]+')
+            && exists(/databases/$(database)/documents/klasleerkrachten/$(p.jaar + "_" + p.klas))))
+          && (p.bron == '' || (p.rol == 'klasleerkracht' && p.tot is timestamp
+            && p.bron in get(/databases/$(database)/documents/klasleerkrachten/$(p.jaar + "_" + p.klas)).data.leerkracht_uids))
+        ));
+    }
+    match /schooltoegang/{mail} {
+      allow get: if (schoolLogin() && inspectieEmail() == mail
+        && (request.auth.token.get('email_verified',false) || resource.data.uid == request.auth.uid)) || magBeheren();
+      allow list: if magBeheren();
+      allow create: if magToewijzen(mail, request.resource.data) && request.resource.data.uid == '';
+      allow update: if (magToewijzen(mail, request.resource.data) && magRol(resource.data.rol)
+          && !resource.data.get('los',false)
+          && (!('extra' in resource.data) || request.resource.data.extra == resource.data.extra)
+          && request.resource.data.uid == resource.data.uid && resource.data.uid != request.auth.uid)
+        || (schoolLogin() && request.auth.token.get('email_verified',false) && mail == inspectieEmail() && geldig(resource.data)
+          && resource.data.uid == '' && request.resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid']));
+    }
+    match /schoolrollen/{id} {
+      allow create, update: if schoolLogin() && request.auth.uid == id
+        && geldig(basisPas()) && basisPas().uid == id
+        && request.resource.data.rol == basisPas().rol
+        && (resource == null ? request.resource.data.keys().hasOnly(['rol'])
+          : (resource.data.get('rol','') != 'inspectie'
+             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol'])));
+    }
+    function vervangt(id) {
+      let p = pas();
+      return p.bron == id && tijdelijk() && resource.data.schooljaar == p.jaar
+        && resource.data.klas == p.klas && personeel();
+    }
+    match /leerkrachten/{id} {
+      allow get: if vervangt(id);
+      allow update: if vervangt(id) && request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['leerlingen','sancties','huistakenWeek','huistakenDag','weekKolommen','dagKolommen','weekDatums',
+          'huistakenSignalen','huistakenSignalenSchooljaar']);
+    }
+    match /klasleerkrachten/{id} {
+      function koppel(mail) {
+        let p = getAfter(/databases/$(database)/documents/schooltoegang/$(mail)).data;
+        let oud = resource.data.get('leerkracht_emails', []);
+        let nieuw = request.resource.data.leerkracht_emails;
+        return mail != inspectieEmail() && magRol(p.rol) && p.op == request.time && p.door == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leerkracht_emails','laatsteKoppeling'])
+          && (p.actief && id == p.jaar + '_' + p.klas
+              ? nieuw == oud.removeAll([mail]).concat([mail])
+              : nieuw == oud.removeAll([mail]));
+      }
+      allow update: if magBeheren() && koppel(request.resource.data.laatsteKoppeling);
+    }
+
+    function tijdelijk() {
+      let p=basisPas();
+      return 'extra' in p ? (p.rol=='klasleerkracht' && (p.get('los',false) || (loopt(p.extra) && juisteBron(p.extra)))) : p.get('bron','') != '';
+    }
+    function alleenTijdelijk() {
+      let p=basisPas();
+      return (p.rol=='klasleerkracht' && p.get('los',false)) || p.get('bron','') != '';
+    }
+    function klasbron(p) {
+      let k = get(/databases/$(database)/documents/klasleerkrachten/$(p.jaar + '_' + p.klas)).data;
+      return p.rol == 'klasleerkracht' && p.jaar == hpJaar() && p.tot is timestamp
+        && p.bron in k.leerkracht_uids && k.get('actief',true)
+        && inspectieEmail() in k.leerkracht_emails;
+    }
+    function vervanging(jaar,klas) {
+      return personeel() && tijdelijk() && pas().jaar == jaar && pas().klas == klas;
+    }
+    function project(jaar,id) {
+      return vervanging(jaar,pas().klas) && (id == pas().bron || id == 'klas_' + pas().klas);
+    }
+    function klopt(d,veld) {
+      return d.get(veld,'') == pas().klas && d.get('schooljaar',pas().jaar) == pas().jaar
+        && d.get('eigenaar_uid',pas().bron) == pas().bron;
+    }
+    function zelfdeEigenaar() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['eigenaar_uid','eigenaar_email','schooljaar','eigenaar_klas','klas','klasId']);
+    }
+    match /oudercontacten/{jaar}/projecten/{id} {
+      allow get: if project(jaar,id) && (resource == null || klopt(resource.data,'klasId'));
+      allow create: if project(jaar,id) && klopt(request.resource.data,'klasId');
+      allow update: if project(jaar,id) && klopt(resource.data,'klasId') && zelfdeEigenaar();
+    }
+    match /overgangsbesprekingen/{jaar}/projecten/{id} {
+      allow get: if project(jaar,id) && (resource == null || klopt(resource.data,'klas'));
+      allow create: if project(jaar,id) && klopt(request.resource.data,'klas');
+      allow update: if project(jaar,id) && klopt(resource.data,'klas') && zelfdeEigenaar();
+    }
+    match /overgangsbesprekingen/{jaar}/dossiers/{id} {
+      function uitgaand(d) {
+        let p=pas();
+        return jaar == p.jaar && d.get('eigenaar_klas','') == p.klas && d.get('eigenaar_uid','') == p.bron;
+      }
+      function inkomend(d) {
+        let p=pas();
+        let start = int(p.jaar.split('-')[0]);
+        return (jaar == p.jaar || jaar == string(start - 1) + '-' + string(start))
+          && (d.get('volgende_klas','') == p.klas || d.get('naar_leerjaar','') == p.klas);
+      }
+      allow read: if personeel() && tijdelijk() && (uitgaand(resource.data) || inkomend(resource.data));
+      allow create: if personeel() && tijdelijk() && uitgaand(request.resource.data);
+      allow update: if personeel() && tijdelijk() && zelfdeEigenaar()
+        && (uitgaand(resource.data) || (inkomend(resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['volgende_klas','naar_leerjaar','volgende_leerkracht_email'])));
+    }
+    match /klasafspraken/{jaar}/klassen/{klas} {
+      allow get,create,update: if vervanging(jaar,klas);
+    }
+    match /groeiboek/{pad=**} { allow read, write: if false; }
+    match /klasbeheer_teams/{team} {
+      function gedeeld() {
+        let i = resource.data.instellingen;
+        return i.schooljaar == pas().jaar && pas().bron in resource.data.leden_uids
+          && (i.get('L1',{}).get('klasNr','') == pas().klas || i.get('L2',{}).get('klasNr','') == pas().klas);
+      }
+      function eigenWijziging(slot,andere) {
+        let oud=resource.data;
+        let nieuw=request.resource.data;
+        let klas=pas().klas;
+        let m=nieuw.get('bestellingenMeldingen',{});
+        let vorig=oud.get('bestellingenMeldingen',{});
+        return oud.instellingen.get(slot,{}).get('klasNr','') == klas
+          && oud.instellingen.get(andere,{}).get('klasNr','') != klas
+          && nieuw.instellingen.diff(oud.instellingen).affectedKeys().hasOnly([slot])
+          && nieuw.instellingen[slot].klasNr == klas
+          && nieuw.get('werkboeken',{}).diff(oud.get('werkboeken',{})).affectedKeys().hasOnly([slot])
+          && m.diff(vorig).affectedKeys().hasOnly(['werkboekenStatusPerKlas'])
+          && m.get('werkboekenStatusPerKlas',{}).diff(vorig.get('werkboekenStatusPerKlas',{})).affectedKeys().hasOnly([klas]);
+      }
+      function gekoppeldeBestelling() {
+        let d=resource.data;
+        let i=d.instellingen;
+        let g=d.get('groepId','');
+        return d.get('bestellingenApp',false) && team=='bestellingen_'+hpJaar()+'_'+g
+          && i.schooljaar==hpJaar() && isKlasleerkracht()
+          && ((g=='graad1' && i.L1.klasNr=='1A' && i.L2.klasNr=='2A')
+           || (g=='graad2' && i.L1.klasNr=='3A' && i.L2.klasNr=='4A')
+           || (g=='graad3' && i.L1.klasNr=='5A' && i.L2.klasNr=='6A'))
+          && (isGekoppeldAanKlas(i.schooljaar,i.L1.klasNr) || isGekoppeldAanKlas(i.schooljaar,i.L2.klasNr));
+      }
+      function graadBestelling() {
+        let oud=resource.data;
+        let i=oud.instellingen;
+        let n=request.resource.data.instellingen;
+        return oud.get('bestellingenApp',false) && team=='bestellingen_'+pas().jaar+'_'+oud.groepId
+          && n.diff(i).affectedKeys().hasOnly(['L1','L2'])
+          && n.L1.klasNr==i.L1.klasNr && n.L2.klasNr==i.L2.klasNr;
+      }
+      allow read: if personeel() && tijdelijk() && gedeeld();
+      allow get: if personeel() && gekoppeldeBestelling();
+      allow update: if personeel() && ((tijdelijk() && gedeeld()) || gekoppeldeBestelling())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'instellingen','werkboeken','bestellingenMeldingen','laatst_gewijzigd','laatst_gewijzigd_door',
+          'budget','bestelKinderen','lyreco','actions','knutsels','stockCats','archief'])
+        && (graadBestelling() || eigenWijziging('L1','L2') || eigenWijziging('L2','L1'));
+    }
+
+    // Aanwezigheden voor het hele schoolteam. De andere maandvelden blijven beschermd.
+    match /huiswerkklas/{jaar}/maanden/{maand} {
+      function dagRegistratie() {
+        let nieuw = request.resource.data;
+        let dag = nieuw.get('aanwezigheidsdag','');
+        let oud = resource.data.get('attendance',{});
+        return jaar == hpJaar() && maand.matches('[0-9]{4}-[0-9]{2}')
+          && dag.matches(maand + '-[0-9]{2}') && dag >= hpDag()
+          && dag in resource.data.get('dates',[])
+          && !resource.data.get('processedDates',{}).get(dag,false)
+          && !(dag in resource.data.get('cancelledDates',{}))
+          && nieuw.diff(resource.data).affectedKeys().hasOnly(['attendance','aanwezigheidsdag','updatedAt','updatedBy'])
+          && nieuw.updatedAt == request.time && nieuw.updatedBy == request.auth.uid
+          && nieuw.attendance is map && nieuw.attendance[dag] is map
+          && nieuw.attendance.diff(oud).affectedKeys().hasOnly([dag])
+          && nieuw.attendance[dag].diff(oud.get(dag,{})).removedKeys().size()==0
+          && nieuw.attendance[dag].diff(oud.get(dag,{})).affectedKeys().hasOnly(resource.data.get('enrolled',{}).keys())
+          && nieuw.attendance[dag].values().hasOnly([true,false]);
+      }
+      allow update: if personeel() && dagRegistratie();
+    }
+
     // Inspectie krijgt uitsluitend expliciete, tijdelijke leesrechten hieronder.
     function eigenSchoolRol() {
       return request.auth != null
@@ -17,18 +341,23 @@ service cloud.firestore {
     }
     function isActieveInspectie() {
       let pad = /databases/$(database)/documents/inspectiebezoeken/$(inspectieEmail());
-      return isInspectieAccount() && request.auth.token.get('email_verified', false) == true
+      return isInspectieAccount() && request.auth.token.get('email_verified',false) == true
+        && !exists(/databases/$(database)/documents/schooltoegang/$(inspectieEmail()))
+        && (eigenSchoolRol() == '' || get(/databases/$(database)/documents/schoolrollen/$(request.auth.uid)).data.inspectieEmail == inspectieEmail())
         && exists(pad) && get(pad).data.actief == true
         && get(pad).data.vanaf is timestamp && get(pad).data.tot is timestamp
         && request.time >= get(pad).data.vanaf && request.time < get(pad).data.tot;
     }
     match /inspectiebezoeken/{email} {
-      allow get: if isBeheerder() || (request.auth != null
+      allow get: if magBeheren() || (request.auth != null
         && request.auth.token.get('email', '').lower() == email);
-      allow list: if isBeheerder();
+      allow list: if magBeheren();
       // Keep inactive grants as tombstones: deleting one must not restore legacy rights.
       allow delete: if false;
-      allow create, update: if isBeheerder()
+      allow create, update: if magBeheren()
+        && (!request.resource.data.actief || (
+          email == email.lower() && email != inspectieEmail()
+          && !exists(/databases/$(database)/documents/schooltoegang/$(email))))
         && email.matches('[^/ ]+@[^/ ]+[.][^/ ]+')
         && request.resource.data.keys().hasOnly(['actief','vanaf','tot','gewijzigdDoor','gewijzigdOp'])
         && request.resource.data.actief is bool
@@ -37,14 +366,16 @@ service cloud.firestore {
         && request.resource.data.gewijzigdDoor == request.auth.uid
         && request.resource.data.gewijzigdOp == request.time;
     }
-    // Ondersteunende klaslijsten en koppelingen voor de zes leesvensters.
-    match /schoolrollen/{uid} {
-      allow get: if request.auth != null && request.auth.uid == uid;
-      allow create: if request.auth != null && request.auth.uid == uid
+    match /schoolrollen/{inspecteur} {
+      allow create: if request.auth != null && request.auth.uid == inspecteur
         && isActieveInspectie()
         && request.resource.data.keys().hasOnly(['rol','inspectieEmail'])
         && request.resource.data.rol == 'inspectie'
         && request.resource.data.inspectieEmail == inspectieEmail();
+    }
+    // Ondersteunende klaslijsten en koppelingen voor de zes leesvensters.
+    match /schoolrollen/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
     }
     match /schoolbeheer/{jaar}/klassen/{klas} { allow read: if isActieveInspectie(); }
     match /schoolbeheer/{jaar}/instellingen/fototoestemming { allow read: if isActieveInspectie(); }
@@ -66,7 +397,7 @@ service cloud.firestore {
 
 
     function isBeheerder() {
-      return request.auth != null
+      return personeel()
         && exists(/databases/$(database)/documents/schoolrollen/$(request.auth.uid))
         && get(/databases/$(database)/documents/schoolrollen/$(request.auth.uid)).data.rol == 'beheerder';
     }
@@ -118,6 +449,9 @@ service cloud.firestore {
 }
 
 function isGekoppeldAanKlas(schooljaar, klasId) {
+  return request.auth != null && (pas().klas == klasId && vervanging(schooljaar,klasId)) || vasteKlas(schooljaar,klasId);
+}
+function vasteKlas(schooljaar, klasId) {
   return request.auth != null
     && exists(
       /databases/$(database)/documents/klasleerkrachten/$(schooljaar + "_" + klasId)
@@ -137,43 +471,43 @@ function isGekoppeldAanGroep(groep) {
   return (
     groep.groepId == "graad1"
     && (
-      isGekoppeldAanKlas(groep.schooljaar, "1A")
-      || isGekoppeldAanKlas(groep.schooljaar, "2A")
+      vasteKlas(groep.schooljaar, "1A")
+      || vasteKlas(groep.schooljaar, "2A")
     )
   )
   || (
     groep.groepId == "graad2"
     && (
-      isGekoppeldAanKlas(groep.schooljaar, "3A")
-      || isGekoppeldAanKlas(groep.schooljaar, "4A")
+      vasteKlas(groep.schooljaar, "3A")
+      || vasteKlas(groep.schooljaar, "4A")
     )
   )
   || (
     groep.groepId == "graad3"
     && (
-      isGekoppeldAanKlas(groep.schooljaar, "5A")
-      || isGekoppeldAanKlas(groep.schooljaar, "6A")
+      vasteKlas(groep.schooljaar, "5A")
+      || vasteKlas(groep.schooljaar, "6A")
     )
   );
 }
 
     match /agenda_graad1/{docId} {
-      allow read, write: if !isInspectieAccount() && (isSchoolBreed() || isKlasleerkracht());
+      allow read, write: if personeel() && (isSchoolBreed() || isKlasleerkracht());
     }
 
     match /agenda_graad2/{docId} {
-      allow read, write: if !isInspectieAccount() && (isSchoolBreed() || isKlasleerkracht());
+      allow read, write: if personeel() && (isSchoolBreed() || isKlasleerkracht());
     }
 
     match /agenda_graad3/{docId} {
-      allow read, write: if !isInspectieAccount() && (isSchoolBreed() || isKlasleerkracht());
+      allow read, write: if personeel() && (isSchoolBreed() || isKlasleerkracht());
     }
 
     match /leerkrachten/{userId} {
-      allow read: if !isInspectieAccount() && (request.auth != null
+      allow read: if personeel() && (request.auth != null
         && (request.auth.uid == userId || isSchoolBreed() || isSecretariaat()));
 
-      allow write: if !isInspectieAccount() && (request.auth != null
+      allow write: if personeel() && (request.auth != null
         && (request.auth.uid == userId || isSchoolBreed()));
 
       match /borden/contractbord {
@@ -193,7 +527,7 @@ function isGekoppeldAanGroep(groep) {
         return teamId.matches('bestellingen_.*');
       }
 
-      allow read: if !isInspectieAccount() && (request.auth != null
+      allow read: if !alleenTijdelijk() && personeel() && (request.auth != null
         && (
           isSchoolBreed()
           || (isSecretariaat() && isBestellingenDoc())
@@ -201,7 +535,7 @@ function isGekoppeldAanGroep(groep) {
           || request.auth.token.email in resource.data.leden_emails
         ));
 
-      allow create: if !isInspectieAccount() && (request.auth != null
+      allow create: if !alleenTijdelijk() && personeel() && (request.auth != null
         && (
           isSchoolBreed()
           || isSecretariaat()
@@ -210,7 +544,7 @@ function isGekoppeldAanGroep(groep) {
           || request.auth.token.email in request.resource.data.leden_emails
         ));
 
-      allow update: if !isInspectieAccount() && (request.auth != null
+      allow update: if !alleenTijdelijk() && personeel() && (request.auth != null
         && (
           isSchoolBreed()
           || (isSecretariaat() && isBestellingenDoc())
@@ -218,7 +552,7 @@ function isGekoppeldAanGroep(groep) {
           || request.auth.token.email in resource.data.leden_emails
         ));
 
-      allow delete: if !isInspectieAccount() && (request.auth != null
+      allow delete: if !alleenTijdelijk() && personeel() && (request.auth != null
         && (
           isSchoolBreed()
           || request.auth.uid in resource.data.leden_uids
@@ -227,14 +561,14 @@ function isGekoppeldAanGroep(groep) {
     }
 
     match /schoolrollen/{userId} {
-      allow read: if !isInspectieAccount() && (request.auth != null
+      allow read: if personeel() && (request.auth != null
         && (request.auth.uid == userId || isSchoolBreed() || isSecretariaat()));
 
-      allow write: if !isInspectieAccount() && (false);
+      allow write: if false;
     }
 
     match /klasleerkrachten/{klasId} {
-      allow read: if !isInspectieAccount() && (request.auth != null
+      allow read: if personeel() && (request.auth != null
         && (
           isSchoolBreed()
           || isSecretariaat()
@@ -242,9 +576,9 @@ function isGekoppeldAanGroep(groep) {
           || request.auth.uid in resource.data.leerkracht_uids
         ));
 
-      allow create, update: if !isInspectieAccount() && (isSecretariaat());
+      allow create, update: if personeel() && (isSecretariaat());
 
-      allow delete: if !isInspectieAccount() && (false);
+      allow delete: if false;
     }
 
     // BEGIN SCHOOLBEHEER REGISTRATIEVERSIE
@@ -257,7 +591,7 @@ function isGekoppeldAanGroep(groep) {
     // END SCHOOLBEHEER REGISTRATIEVERSIE
 
     match /schoolbeheer/{schooljaar}/klassen/{klasId} {
-      allow read: if !isInspectieAccount() && (request.auth != null
+      allow read: if personeel() && (request.auth != null
         && (
           isSecretariaat()
           || isSchoolBreed()
@@ -272,7 +606,7 @@ function isGekoppeldAanGroep(groep) {
         ));
       allow update: if veiligeKlasRegistratie()
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['juniKoppelingen']) || isSecretariaat())
-        && (!isInspectieAccount() && (request.auth != null
+        && (personeel() && (request.auth != null
         && (
           isSecretariaat()
           || isSchoolBreed()
@@ -286,16 +620,16 @@ function isGekoppeldAanGroep(groep) {
           )
         )));
 
-      allow create, delete: if !isInspectieAccount() && (isSecretariaat());
+      allow create, delete: if personeel() && (isSecretariaat());
     }
 
     match /schoolbeheer/{schooljaar}/secretariaat/{docId} {
-      allow read, write: if !isInspectieAccount() && (isSecretariaat());
+      allow read, write: if personeel() && (isSecretariaat());
     }
 
     match /schoolbeheer/{schooljaar}/instellingen/{docId} {
-      allow read: if !isInspectieAccount() && (request.auth != null);
-      allow write: if !isInspectieAccount() && ((isSecretariaat() || (docId == 'fototoestemming' && isKlasleerkracht()))
+      allow read: if personeel() && (request.auth != null);
+      allow write: if personeel() && ((isSecretariaat() || (docId == 'fototoestemming' && isKlasleerkracht()))
         && (docId != 'nieuwjaarsbrieven' || (request.method != 'delete'
           && request.resource.data.keys().hasOnly(['prijsCent','deadline','sluitOp','gewijzigdDoor','gewijzigdOp'])
           && request.resource.data.prijsCent is int
@@ -304,8 +638,8 @@ function isGekoppeldAanGroep(groep) {
           && ((request.resource.data.deadline == '' && request.resource.data.sluitOp == null)
             || (request.resource.data.deadline.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && request.resource.data.sluitOp is timestamp)))));
       match /geschiedenis/{id} {
-        allow read, create: if !isInspectieAccount() && (docId == 'nieuwjaarsbrieven' && isSecretariaat());
-        allow update, delete: if !isInspectieAccount() && (false);
+        allow read, create: if personeel() && (docId == 'nieuwjaarsbrieven' && isSecretariaat());
+        allow update, delete: if false;
       }
     }
 
@@ -346,17 +680,17 @@ function isGekoppeldAanGroep(groep) {
           && eigenSchoolRol() in ['', 'klasleerkracht'] && isGekoppeldAanKlas(huidig,doel)
           && inKlas(get(/databases/$(database)/documents/schoolbeheer/$(huidig)/klassen/$(doel)).data);
       }
-      allow get: if request.auth != null && !isInspectieAccount() && gekoppeld()
+      allow get: if request.auth != null && personeel() && gekoppeld()
         && zelfdeRapport(resource.data,get(bron()).data) && !rapportVerlopen(get(bron()).data.tijd);
-      allow create, update: if eigenSchoolRol() in ['directie','beheerder'] && klas in ['K1','K2']
+      allow create, update: if personeel() && eigenSchoolRol() in ['directie','beheerder'] && klas in ['K1','K2']
         && zelfdeRapport(request.resource.data,getAfter(bron()).data);
-      allow delete: if request.auth != null && !isInspectieAccount() && isSchoolBreed()
+      allow delete: if request.auth != null && personeel() && isSchoolBreed()
         && !existsAfter(bron());
     }
 
     match /schoolbeheer/{jaar}/klassen/{klas}/kleuterrapporten/{periode} {
       function geldigPad() {
-        return request.auth != null && !isInspectieAccount()
+        return request.auth != null && personeel() && !isInspectieAccount()
           && klas.matches('K[123][A-Za-z0-9_-]*') && periode in ['kerst','juni'];
       }
       function magLezen() {
@@ -394,7 +728,7 @@ function isGekoppeldAanGroep(groep) {
 
     match /schoolbeheer/{jaar}/klassen/{klas}/kleuterrapporten/{periode}/kinderen/{kind} {
       function beschikbaar() {
-        return request.auth != null && !isInspectieAccount()
+        return request.auth != null && personeel() && !isInspectieAccount()
           && klas.matches('K[123][A-Za-z0-9_-]*') && periode in ['kerst','juni'];
       }
       function schrijver() {
@@ -457,22 +791,22 @@ function isGekoppeldAanGroep(groep) {
           && request.resource.data.naam is string && request.resource.data.gewijzigdOp is timestamp
           && (request.resource.data.gewijzigdDoor == request.auth.uid || request.resource.data.gewijzigdDoor == request.auth.token.email);
       }
-      allow read: if !isInspectieAccount() && (toegang());
-      allow create: if !isInspectieAccount() && (toegang() && geldig() && (isSecretariaat() || (invoerOpen() && !('verwerkt' in request.resource.data))));
-      allow update: if !isInspectieAccount() && (toegang() && (isSecretariaat() || (invoerOpen()
+      allow read: if personeel() && (toegang());
+      allow create: if personeel() && (toegang() && geldig() && (isSecretariaat() || (invoerOpen() && !('verwerkt' in request.resource.data))));
+      allow update: if personeel() && (toegang() && (isSecretariaat() || (invoerOpen()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aantal','naam','gewijzigdDoor','gewijzigdOp'])))
         && (isSecretariaat() || geldig()));
-      allow delete: if !isInspectieAccount() && (false);
+      allow delete: if false;
       match /geschiedenis/{id} {
-        allow read: if !isInspectieAccount() && (toegang());
-        allow create: if !isInspectieAccount() && (toegang() && (isSecretariaat() || (invoerOpen() && request.resource.data.actie == 'aantal'
+        allow read: if personeel() && (toegang());
+        allow create: if personeel() && (toegang() && (isSecretariaat() || (invoerOpen() && request.resource.data.actie == 'aantal'
           && request.resource.data.gewijzigdDoor == request.auth.token.email)));
-        allow update, delete: if !isInspectieAccount() && (false);
+        allow update, delete: if false;
       }
     }
 
     match /overgangsbesprekingen/{schooljaar}/projecten/{projectId} {
-      allow read: if !isInspectieAccount() && !isSecretariaatAccount() && (request.auth != null
+      allow read: if !alleenTijdelijk() && personeel() && !isSecretariaatAccount() && (request.auth != null
         && (
           isSchoolBreed()
           || isSecretariaat()
@@ -481,7 +815,7 @@ function isGekoppeldAanGroep(groep) {
           || resource.data.eigenaar_email == request.auth.token.email
         ));
 
-      allow create: if !isInspectieAccount() && !isSecretariaatAccount() && (request.auth != null
+      allow create: if !alleenTijdelijk() && personeel() && !isSecretariaatAccount() && (request.auth != null
         && (
           isSchoolBreed()
           || isSecretariaat()
@@ -490,7 +824,7 @@ function isGekoppeldAanGroep(groep) {
           || request.resource.data.eigenaar_email == request.auth.token.email
         ));
 
-      allow update, delete: if !isInspectieAccount() && !isSecretariaatAccount() && (request.auth != null
+      allow update, delete: if !alleenTijdelijk() && personeel() && !isSecretariaatAccount() && (request.auth != null
         && (
           isSchoolBreed()
           || isSecretariaat()
@@ -501,14 +835,14 @@ function isGekoppeldAanGroep(groep) {
     }
 
     match /overgangsbesprekingen/{schooljaar}/dossiers/{dossierId} {
-      allow create: if !isInspectieAccount() && !isSecretariaatAccount() && (request.auth != null
+      allow create: if !alleenTijdelijk() && personeel() && !isSecretariaatAccount() && (request.auth != null
         && (
           isSchoolBreed()
           || request.resource.data.eigenaar_uid == request.auth.uid
           || request.resource.data.eigenaar_email == request.auth.token.email
         ));
 
-      allow read: if !isInspectieAccount() && !isSecretariaatAccount() && (request.auth != null
+      allow read: if !alleenTijdelijk() && personeel() && !isSecretariaatAccount() && (request.auth != null
         && (
           isSchoolBreed()
           || resource.data.eigenaar_uid == request.auth.uid
@@ -516,7 +850,7 @@ function isGekoppeldAanGroep(groep) {
           || resource.data.volgende_leerkracht_email == request.auth.token.email
         ));
 
-      allow update: if !isInspectieAccount() && !isSecretariaatAccount() && (request.auth != null
+      allow update: if !alleenTijdelijk() && personeel() && !isSecretariaatAccount() && (request.auth != null
         && (
           isSchoolBreed()
           || resource.data.eigenaar_uid == request.auth.uid
@@ -524,7 +858,7 @@ function isGekoppeldAanGroep(groep) {
           || resource.data.volgende_leerkracht_email == request.auth.token.email
         ));
 
-      allow delete: if !isInspectieAccount() && !isSecretariaatAccount() && (request.auth != null
+      allow delete: if !alleenTijdelijk() && personeel() && !isSecretariaatAccount() && (request.auth != null
         && (
           isSchoolBreed()
           || resource.data.eigenaar_uid == request.auth.uid
@@ -534,7 +868,7 @@ function isGekoppeldAanGroep(groep) {
     match /zorgoverleggen/{schooljaar}/klassen/{klasId}/maanden/{maandId} {
       // Secretariaat kan dossiers meenemen bij een gelijktijdige centrale klaswissel.
       function secretariaatKlaswissel() {
-        let w = request.resource.data.klaswissel;
+        let w = request.resource.data.get('klaswissel',{'van':'','naar':'','datum':'','leerlingId':''});
         let bron = /databases/$(database)/documents/schoolbeheer/$(schooljaar)/klassen/$(w.van);
         let doel = /databases/$(database)/documents/schoolbeheer/$(schooljaar)/klassen/$(w.naar);
         let registratie = {'leerlingId':w.leerlingId,'van':w.van,'naar':w.naar,'datum':w.datum};
@@ -544,15 +878,15 @@ function isGekoppeldAanGroep(groep) {
           && getAfter(bron).data.klaswissels.hasAny([registratie])
           && getAfter(doel).data.klaswissels.hasAny([registratie]);
       }
-      allow get: if !isInspectieAccount() && !isSecretariaatAccount() && (isSecretariaat());
-      allow create: if !isInspectieAccount() && !isSecretariaatAccount() && (secretariaatKlaswissel()
+      allow get: if isBeheerder();
+      allow create: if eigenSchoolRol() == 'beheerder' && personeel() && (secretariaatKlaswissel()
         && request.resource.data.keys().hasOnly(['titel','schooljaar','klas','maand','bewaarTot','bewaartermijnJaren','entries','groupActions','klaswisselVersie','klaswissel'])
-        && request.resource.data.entries.keys().hasOnly([request.resource.data.klaswissel.zorgKey]));
-      allow update: if !isInspectieAccount() && !isSecretariaatAccount() && (secretariaatKlaswissel()
+        && request.resource.data.entries.keys().hasOnly([request.resource.data.get('klaswissel',{}).get('zorgKey','')]));
+      allow update: if eigenSchoolRol() == 'beheerder' && personeel() && (secretariaatKlaswissel()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entries','groupActions','klaswisselVersie','klaswissel'])
-        && request.resource.data.entries.diff(resource.data.get('entries',{})).affectedKeys().hasOnly([request.resource.data.klaswissel.zorgKey])
+        && request.resource.data.entries.diff(resource.data.get('entries',{})).affectedKeys().hasOnly([request.resource.data.get('klaswissel',{}).get('zorgKey','')])
         && request.resource.data.get('groupActions',[]).hasAll(resource.data.get('groupActions',[])));
-      allow read, write: if !isInspectieAccount() && !isSecretariaatAccount() && (request.auth != null && (
+      allow read, write: if personeel() && !isSecretariaatAccount() && (request.auth != null && (
            isSchoolBreed()
           || (
           exists(/databases/$(database)/documents/klasleerkrachten/$(schooljaar + "_" + klasId))
@@ -565,33 +899,33 @@ function isGekoppeldAanGroep(groep) {
     }
 
    match /huiswerkklas/{schooljaar}/maanden/configuratie {
-  allow read: if !isInspectieAccount() && (request.auth != null);
+  allow read: if personeel() && (request.auth != null);
 
-  allow create, update: if !isInspectieAccount() && (isSecretariaat());
+  allow create, update: if personeel() && (isSecretariaat());
 
-  allow delete: if !isInspectieAccount() && (isBeheerder());
+  allow delete: if personeel() && (isBeheerder());
 }
 
 match /huiswerkklas/{schooljaar}/maanden/{maandId} {
-  allow read: if !isInspectieAccount() && (request.auth != null);
+  allow read: if personeel() && (request.auth != null);
 
-  allow create, update: if !isInspectieAccount() && (maandId != 'configuratie'
+  allow create, update: if personeel() && (maandId != 'configuratie'
     && (
       isSecretariaat()
       || isHuiswerkklasBegeleider(schooljaar)
     ));
 
-  allow delete: if !isInspectieAccount() && (maandId != 'configuratie'
+  allow delete: if personeel() && (maandId != 'configuratie'
     && isBeheerder());
 }
 
      match /klasafspraken/{schooljaar}/klassen/{klasId} {
-       allow read, write: if !isInspectieAccount() && (request.auth != null
+       allow read, write: if personeel() && (request.auth != null
        && request.auth.token.email == "isabel.rockele@bsdelinde.net");
     }
 
     match /oudercontacten/{schooljaar}/projecten/{projectId} {
-      allow read: if !isInspectieAccount() && !isSecretariaatAccount() && (request.auth != null
+      allow read: if !alleenTijdelijk() && personeel() && !isSecretariaatAccount() && (request.auth != null
         && (
           isSchoolBreed()
           || isSecretariaat()
@@ -600,7 +934,7 @@ match /huiswerkklas/{schooljaar}/maanden/{maandId} {
           || resource.data.eigenaar_email == request.auth.token.email
         ));
 
-      allow create: if !isInspectieAccount() && !isSecretariaatAccount() && (request.auth != null
+      allow create: if !alleenTijdelijk() && personeel() && !isSecretariaatAccount() && (request.auth != null
         && (
           isZorgleerkracht()
           || isSecretariaat()
@@ -609,7 +943,7 @@ match /huiswerkklas/{schooljaar}/maanden/{maandId} {
           || request.resource.data.eigenaar_email == request.auth.token.email
         ));
 
-      allow update, delete: if !isInspectieAccount() && !isSecretariaatAccount() && (request.auth != null
+      allow update, delete: if !alleenTijdelijk() && personeel() && !isSecretariaatAccount() && (request.auth != null
         && (
           isZorgleerkracht()
           || isSecretariaat()
@@ -620,38 +954,38 @@ match /huiswerkklas/{schooljaar}/maanden/{maandId} {
     }
 
     match /zorggroepen/{groepId} {
-      allow read: if !isInspectieAccount() && !isSecretariaatAccount() && (isSchoolBreed() || isKlasleerkracht());
-      allow create, update, delete: if !isInspectieAccount() && !isSecretariaatAccount() && (isSchoolBreed());
+      allow read: if personeel() && !isSecretariaatAccount() && (isSchoolBreed() || isKlasleerkracht());
+      allow create, update, delete: if personeel() && !isSecretariaatAccount() && (isSchoolBreed());
     }
 
     match /veiligheidskopieen/{bronId}/versies/{versieId} {
-  allow create: if !isInspectieAccount() && (request.auth != null
+  allow create: if personeel() && (request.auth != null
     && (
       request.resource.data.gebruiker == request.auth.uid
       || request.resource.data.gebruiker == request.auth.token.email
     ));
 
-  allow read: if !isInspectieAccount() && (isSchoolBreed());
-  allow update, delete: if !isInspectieAccount() && (isBeheerder());
+  allow read: if personeel() && (isSchoolBreed());
+  allow update, delete: if personeel() && (isBeheerder());
 }
 
 match /schoolbeheer_groepen/{groepDocId} {
-  allow read, update: if !isInspectieAccount() && (request.auth != null
+  allow read, update: if personeel() && (request.auth != null
     && (
       isSchoolBreed()
       || isSecretariaat()
-      || isGekoppeldAanGroep(resource.data)
+      || (!alleenTijdelijk() && isGekoppeldAanGroep(resource.data))
     ));
 
-  allow create: if !isInspectieAccount() && (isSecretariaat());
-  allow delete: if !isInspectieAccount() && (isBeheerder());
+  allow create: if personeel() && (isSecretariaat());
+  allow delete: if personeel() && (isBeheerder());
 }
 
    match /tafelexpeditie_klassen/{toegangscode} {
   allow get: if !isInspectieAccount() && (request.auth != null);
   allow list: if !isInspectieAccount() && (false);
 
-  allow create: if !isInspectieAccount() && (request.auth != null
+  allow create: if personeel() && (request.auth != null
     && (
       isSchoolBreed()
       || isSecretariaat()
@@ -661,7 +995,7 @@ match /schoolbeheer_groepen/{groepDocId} {
       )
     ));
 
-  allow update, delete: if !isInspectieAccount() && (request.auth != null
+  allow update, delete: if personeel() && (request.auth != null
     && (
       isSchoolBreed()
       || isSecretariaat()
@@ -675,7 +1009,7 @@ match /schoolbeheer_groepen/{groepDocId} {
     allow get: if !isInspectieAccount() && (request.auth != null);
     allow list: if !isInspectieAccount() && (false);
 
-    allow create: if !isInspectieAccount() && (request.auth != null
+    allow create: if personeel() && (request.auth != null
       && (
         isSchoolBreed()
         || isSecretariaat()
@@ -685,7 +1019,7 @@ match /schoolbeheer_groepen/{groepDocId} {
         )
       ));
 
-    allow delete: if !isInspectieAccount() && (request.auth != null
+    allow delete: if personeel() && (request.auth != null
       && (
         isSchoolBreed()
         || isSecretariaat()
@@ -703,12 +1037,12 @@ match /schoolbeheer_groepen/{groepDocId} {
         'factStats',
         'completedAssignmentIds'
       ])
-    || isSchoolBreed()
+    || (personeel() && (isSchoolBreed()
     || isSecretariaat()
     || isGekoppeldAanKlas(
       resource.data.schoolyear,
       resource.data.className
-    )
+    )))
   ));
   }
 }
@@ -788,7 +1122,7 @@ match /schoolbeheer_groepen/{groepDocId} {
 
     // Zisa-klasrace: each game has its own owner and approved membership.
     function klasraceTeacher() {
-      return request.auth != null
+      return personeel()
         && exists(/databases/$(database)/documents/schoolrollen/$(request.auth.uid))
         && get(/databases/$(database)/documents/schoolrollen/$(request.auth.uid)).data.rol
           in ['klasleerkracht','beheerder','directie','zorgleerkracht','zorgcoordinator'];
@@ -901,7 +1235,7 @@ match /schoolbeheer_groepen/{groepDocId} {
         && s.get('actief',true) != false && s.get('inactief',false) != true
         && s.get('startNiet',false) != true && s.get('verhuisdNaar','') == ''
         && (start == '' || start <= hpDag()) && (eind == '' || eind >= hpDag())
-        && (isSchoolBreed() || (isKlasleerkracht() && isGekoppeldAanKlas(g.schooljaar,g.klas)));
+        && (isSchoolBreed() || (isKlasleerkracht() && ((tijdelijk() && pas().klas==g.klas && pas().jaar==g.schooljaar) || isGekoppeldAanKlas(g.schooljaar,g.klas))));
     }
     function hpOuder(s) {
       return s.get('previousStudentId','') != '' ? s.previousStudentId : s.get('sourceStudentId','');
@@ -925,18 +1259,18 @@ match /schoolbeheer_groepen/{groepDocId} {
     match /handelingsplanCodes/{leerlingId} {
       // Alleen koppelcodes, geen namen of zorginhoud. Nodig om de vorige code
       // te volgen zonder een oude klaslijst aan een nieuwe leerkracht te tonen.
-      allow get: if !isInspectieAccount() && (request.auth != null && hpRol());
-      allow list, update, delete: if !isInspectieAccount() && (false);
-      allow create: if !isInspectieAccount() && (request.auth != null
+      allow get: if personeel() && (request.auth != null && hpRol());
+      allow list, update, delete: if false;
+      allow create: if personeel() && (request.auth != null
         && request.resource.data.keys().hasOnly(['leerlingId','dossierId','schooljaar','klas','index'])
         && request.resource.data.leerlingId == leerlingId
         && hpInschrijving(request.resource.data)
         && request.resource.data.dossierId == hpBasis(hpLeerling(request.resource.data)));
     }
     match /handelingsplanToegang/{uid}/leerlingen/{root} {
-      allow get: if !isInspectieAccount() && (request.auth != null && request.auth.uid == uid);
-      allow list, delete: if !isInspectieAccount() && (false);
-      allow create, update: if !isInspectieAccount() && (request.auth != null && request.auth.uid == uid
+      allow get: if personeel() && (request.auth != null && request.auth.uid == uid);
+      allow list, delete: if false;
+      allow create, update: if personeel() && (request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['leerlingId','dossierId','schooljaar','klas','index'])
         && request.resource.data.dossierId == root
         && hpInschrijving(request.resource.data)
@@ -952,22 +1286,22 @@ match /schoolbeheer_groepen/{groepDocId} {
           && p.laatstSchooljaar == hpJaar() && p.laatsteKlas == hpGrant(root).klas
           && getAfter(/databases/$(database)/documents/handelingsplannen/$(root)/plannen/$(planId)/historiek/$(p.bewaaractie)).data.plan == p;
       }
-      allow read: if !isInspectieAccount() && (hpLezen(root));
-      allow create: if !isInspectieAccount() && (request.auth != null && hpEigen(root) && geldigPlan(request.resource.data)
+      allow read: if personeel() && (hpLezen(root));
+      allow create: if personeel() && (request.auth != null && hpEigen(root) && geldigPlan(request.resource.data)
         && request.resource.data.versie == 1 && request.resource.data.createdAt == request.time
         && request.resource.data.startSchooljaar == hpJaar() && request.resource.data.startKlas == hpGrant(root).klas);
-      allow update: if !isInspectieAccount() && (request.auth != null && hpEigen(root) && geldigPlan(request.resource.data)
+      allow update: if personeel() && (request.auth != null && hpEigen(root) && geldigPlan(request.resource.data)
         && request.resource.data.versie == resource.data.versie + 1
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.startSchooljaar == resource.data.startSchooljaar
         && request.resource.data.startKlas == resource.data.startKlas
         && request.resource.data.startdatum == resource.data.startdatum
         && request.resource.data.doel == resource.data.doel);
-      allow delete: if !isInspectieAccount() && (false);
+      allow delete: if false;
       match /historiek/{actieId} {
-        allow read: if !isInspectieAccount() && (hpLezen(root));
-        allow update, delete: if !isInspectieAccount() && (false);
-        allow create: if !isInspectieAccount() && (request.auth != null && hpEigen(root)
+        allow read: if personeel() && (hpLezen(root));
+        allow update, delete: if false;
+        allow create: if personeel() && (request.auth != null && hpEigen(root)
           && request.resource.data.auteurUid == request.auth.uid
           && request.resource.data.datum == request.time
           && request.resource.data.context.schooljaar == hpJaar()

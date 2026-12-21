@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl">
-<head>
+<head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
 <style>html.zorg-toegang-controleren body{visibility:hidden}html.zorg-toegang-controleren::after{content:'Toegang controleren...';position:fixed;inset:0;display:grid;place-items:center;background:#fff;color:#315b2b;font:18px Arial;z-index:2147483647}</style>
 <script>document.documentElement.classList.add('zorg-toegang-controleren');</script>
 <meta charset="UTF-8">
@@ -334,8 +334,8 @@ body.doelen-modal-open{overflow:hidden}
         <button class="tab" data-tab="leerlingen">Leerlingen</button>
         <button class="tab" data-tab="groeiplan">Groeiplan</button>
         <button class="tab" data-tab="logboek">Logboek</button>
-        <button class="tab" data-tab="toetsen">Toetsjes</button>
-        <button class="tab" data-tab="rapport">Rapport</button>
+        <button class="tab" style="display:none" data-tab="toetsen">Toetsjes</button>
+        <button class="tab" style="display:none" data-tab="rapport">Rapport</button>
       </div>
       <div id="tab-basis" class="tabPanel"></div>
       <div id="tab-leerlingen" class="tabPanel hidden"></div>
@@ -352,6 +352,7 @@ import {vergelijkKlassen} from "./klasvolgorde.mjs?v=20261021-1";
 import {vereisZorgToegang} from "./inspectie-toegang.mjs?v=20261022-1";
 await vereisZorgToegang("groeigroepen");
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { magPuntenboek } from './puntenboek-toegang.mjs';
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { GROEP_INDELINGEN, groepIndeling } from "./groeigroepen-indeling.mjs";
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc as firestoreSetDoc, deleteDoc as firestoreDeleteDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -360,7 +361,7 @@ import { LEERPLANDOELEN_NEDERLANDS } from "./leerplandoelen-nederlands.js";
 import { LEERPLANDOELEN_WISKUNDE } from "./leerplandoelen-wiskunde.js";
 import { LEERPLANDOELEN_AANVULLEND } from "./leerplandoelen-aanvullend.js";
 
-const firebaseConfig={apiKey:"AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",authDomain:"huiswerkapp-a311e.firebaseapp.com",projectId:"huiswerkapp-a311e",storageBucket:"huiswerkapp-a311e.appspot.com",messagingSenderId:"797169941164",appId:"1:797169941164:web:511d9618079f1378d0fd09"};
+const {firebaseConfig:firebaseConfig}=await import('./config.js');
 const app=getApps().length?getApp():initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
@@ -570,8 +571,8 @@ async function loadRole(){
   if(role==="klasleerkracht"||!allowedRoles.includes(role)){
     const email=String(user.email||"").toLowerCase();
     const resultaten=await Promise.all([
-      getDocs(query(collection(db,"klasleerkrachten"),where("leerkracht_uids","array-contains",user.uid))),
-      email?getDocs(query(collection(db,"klasleerkrachten"),where("leerkracht_emails","array-contains",email))):Promise.resolve({docs:[]})
+      getDocs(query(collection(db,"klasleerkrachten"),window.schoolFilter(where,"leerkracht_uids","array-contains",user.uid))),
+      email?getDocs(query(collection(db,"klasleerkrachten"),window.schoolFilter(where,"leerkracht_emails","array-contains",email))):Promise.resolve({docs:[]})
     ]);
     const prefix=year()+"_";
     eigenKlassen=[...new Set(resultaten.flatMap(s=>s.docs).map(d=>d.id).filter(id=>id.startsWith(prefix)).map(id=>id.slice(prefix.length)).filter(Boolean))];
@@ -658,6 +659,7 @@ async function nieuweGroep(indeling="overige"){
 }
 function domainName(id){return DOMAINEN.find(d=>d.id===id)?.naam||id;}
 function switchTab(next){
+  if(["toetsen","rapport"].includes(next) && !magPuntenboek(user)) return;
   if(magBewerken()&&active&&tab==="basis"){
     collectBasis();
     persistActiveGroup("Basis bewaard").catch(()=>{});
@@ -680,7 +682,8 @@ function renderWorkspace(){
   $("groupTitle").textContent=active.naam||"Groeigroep";
   $("groupMeta").textContent=`${active.leerlingen.length} leerling(en) - ${active.begeleiders||"geen begeleider ingevuld"}`;
   document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
-  renderBasis();renderLeerlingen();renderGroeiplan();renderLogboek();renderToetsen();renderRapport();
+  renderBasis();renderLeerlingen();renderGroeiplan();renderLogboek();
+  if(magPuntenboek(user)){renderToetsen();renderRapport();}
   document.querySelectorAll(".tabPanel").forEach(p=>p.classList.add("hidden"));
   $(`tab-${tab}`).classList.remove("hidden");
   pasRaadpleegstandToe();
@@ -2177,6 +2180,14 @@ $("logoutBtn").onclick=()=>signOut(auth);
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 
 onAuthStateChanged(auth,async u=>{
+  for(const naam of ["toetsen","rapport"]){
+    document.querySelector('.tab[data-tab="'+naam+'"]').style.display=magPuntenboek(u)?"":"none";
+    if(!magPuntenboek(u)){
+      $("tab-"+naam).replaceChildren();
+      $("tab-"+naam).classList.add("hidden");
+      if(tab===naam)tab="basis";
+    }
+  }
   if(!u){location.href="index.html";return;}
   user=u;
   try{await loadRole();await reloadAll();}

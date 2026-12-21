@@ -10,14 +10,7 @@ import {
 import { probeerVeiligheidskopie } from "./firebase-veiligheid.js";
 
 // Firebase-config (zelfde als script.js/dashboard.js van de huiswerkapp)
-const firebaseConfig = {
-  apiKey: "AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",
-  authDomain: "huiswerkapp-a311e.firebaseapp.com",
-  projectId: "huiswerkapp-a311e",
-  storageBucket: "huiswerkapp-a311e.appspot.com",
-  messagingSenderId: "797169941164",
-  appId: "1:797169941164:web:511d9618079f1378d0fd09"
-};
+import {firebaseConfig as firebaseConfig} from './config.js';
 
 // Init (hergebruik app indien al geïnitialiseerd)
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
@@ -295,6 +288,24 @@ async function opzoekenTeam() {
   tooSchermen({ loading: true, login: false, team: false, app: false });
 
   try {
+    const pas = window.schoolPas((await getDoc(doc(db,'schooltoegang',huidigeUser.email.toLowerCase()))).data());
+    if(pas?.bron){
+      const links=await getDoc(doc(db,'klasleerkrachten',pas.jaar+'_'+pas.klas));
+      teamId=links.data()?.klasbeheerTeam;
+      if(!teamId){
+        const teams=new Set();
+        for(const veld of ['L1.klasNr','L2.klasNr']){
+          const lijst=await getDocs(query(collection(db,'klasbeheer_teams'),
+            where('leden_uids','array-contains',pas.bron),
+            where('instellingen.schooljaar','==',pas.jaar),
+            where('instellingen.'+veld,'==',pas.klas)));
+          lijst.docs.forEach(d=>{if(!d.id.startsWith('bestellingen_'))teams.add(d.id)});
+        }
+        if(teams.size!==1)throw Error('Laat het klasbeheerteam koppelen aan '+pas.klas);
+        teamId=[...teams][0];
+      }
+      window.vervangTeamKlas=pas.klas; koppelRealtime();return;
+    }
     // Zoek teams waar de gebruiker lid van is (via uid)
     const q = query(
       collection(db, "klasbeheer_teams"),
@@ -347,8 +358,25 @@ function koppelRealtime() {
       return;
     }
     teamData = snap.data();
+    if(window.vervangTeamKlas){
+      const groep=window.vervangTeamKlas;
+      const i=teamData.instellingen;
+      const passend=['L1','L2'].filter(l=>i[l]?.klasNr===groep);
+      if(passend.length!==1){
+        tooSchermen({loading:false,login:false,team:true,app:false});
+        document.getElementById('team-scherm').textContent='Vraag het secretariaat om de klasinstelling voor '+groep+' te controleren.';return
+      }
+      huidigLeerjaar=passend[0];
+      document.getElementById('klas-nr').readOnly=true;
+      document.getElementById('klas-schooljaar').disabled=true;
+      document.querySelectorAll('.leerjaar-knop').forEach(k=>{
+        k.disabled=k.dataset.leerjaar!==huidigLeerjaar;
+        k.classList.toggle('actief',!k.disabled);
+      });
+    }
     // Zorg dat alle velden bestaan (backward compat)
     normaliseerTeamData();
+    beginGraad=JSON.stringify(teamData);
     // Eerste keer: app tonen
     tooSchermen({ loading: false, login: false, team: false, app: true });
     // Alles renderen
@@ -526,13 +554,30 @@ function planBewaren() {
   bewaarTimer = setTimeout(bewaarNu, 400);
 }
 
+let beginGraad;
+function gewijzigdeVelden(){
+  const voor=JSON.parse(beginGraad), patch={laatst_gewijzigd:serverTimestamp()};
+  const verander=(pad,a,b)=>{if(b!==undefined && JSON.stringify(a)!==JSON.stringify(b))patch[pad]=b;};
+  for(const key of ['budget','bestelKinderen','lyreco','actions','knutsels','stockCats','archief'])
+    verander(key,voor[key],teamData[key]);
+  for(const slot of [huidigLeerjaar]){
+    for(const key of ['instellingen','werkboeken'])
+      verander(key+'.'+slot,voor[key]?.[slot],teamData[key]?.[slot]);
+  }
+  if(false){
+    patch.laatst_gewijzigd_door=huidigeUser.email;
+    verander('bestellingenMeldingen',voor.bestellingenMeldingen,teamData.bestellingenMeldingen);
+  }
+  return patch;
+}
 async function bewaarNu() {
   if (!teamData || !teamId || aanHetBewarenBezig) return;
   aanHetBewarenBezig = true;
   try {
     const ref = doc(db, "klasbeheer_teams", teamId);
     // Alleen de velden die we bewerken — niet eigenaar/leden overschrijven
-    await updateDoc(ref, {
+    if(window.vervangTeamKlas) await updateDoc(ref,gewijzigdeVelden());
+    else await updateDoc(ref, {
       instellingen: teamData.instellingen,
       werkboeken: teamData.werkboeken,
       budget: teamData.budget,

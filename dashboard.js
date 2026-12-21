@@ -1,3 +1,4 @@
+import { magPuntenboek } from './puntenboek-toegang.mjs';
 import { leerlingActief } from './klaswissel-model.mjs';
 ﻿// Importeer Firebase services
 import { getAuth, onAuthStateChanged, signOut, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -81,8 +82,8 @@ async function bepaalDashboardToegang(params) {
 
   const email = String(currentUser.email || '').toLowerCase();
   const snaps = await Promise.all([
-    getDocs(query(collection(db, 'klasleerkrachten'), where('leerkracht_uids', 'array-contains', currentUser.uid))),
-    email ? getDocs(query(collection(db, 'klasleerkrachten'), where('leerkracht_emails', 'array-contains', email))) : Promise.resolve({ docs: [] })
+    getDocs(query(collection(db, 'klasleerkrachten'), window.schoolFilter(where,'leerkracht_uids', 'array-contains', currentUser.uid))),
+    email ? getDocs(query(collection(db, 'klasleerkrachten'), window.schoolFilter(where,'leerkracht_emails', 'array-contains', email))) : Promise.resolve({ docs: [] })
   ]);
   const eigenKlassen = new Set();
   snaps.forEach(snap => snap.docs.forEach(d => {
@@ -95,6 +96,14 @@ async function bepaalDashboardToegang(params) {
   // Een klasleerkracht werkt altijd in het eigen document. Parameters voor een
   // andere leerkracht of klas worden genegeerd, ook bij een handmatig aangepaste URL.
   targetUserId = currentUser.uid;
+  const pas = window.schoolPas((await getDoc(doc(db,'schooltoegang',currentUser.email.toLowerCase()))).data());
+  if (pas?.bron) {
+    if (pas.jaar !== schooljaar || !eigenKlassen.has(pas.klas)) throw Error('Controleer de vervanging.');
+    targetUserId = pas.bron;
+    beheerKlasId = beheerKlasLabel = pas.klas;
+    beheerNaamLabel = 'Vervanging';
+    return;
+  }
   const gevraagdeKlas = beheerKlasId || beheerKlasLabel;
   const eigenKlas = eigenKlassen.has(gevraagdeKlas)
     ? gevraagdeKlas
@@ -356,8 +365,8 @@ async function bepaalDashboardKlas() {
   const email = (currentUser.email || '').toLowerCase();
   const gevonden = [];
   try {
-    const uidQuery = query(collection(db, "klasleerkrachten"), where("leerkracht_uids", "array-contains", targetUserId || currentUser.uid));
-    const emailQuery = query(collection(db, "klasleerkrachten"), where("leerkracht_emails", "array-contains", email));
+    const uidQuery = query(collection(db, "klasleerkrachten"), window.schoolFilter(where,"leerkracht_uids", "array-contains", targetUserId || currentUser.uid));
+    const emailQuery = query(collection(db, "klasleerkrachten"), window.schoolFilter(where,"leerkracht_emails", "array-contains", email));
     const snaps = await Promise.all([getDocs(uidQuery), getDocs(emailQuery)]);
     snaps.forEach(snap => snap.forEach(d => {
       const item = d.data();
@@ -472,6 +481,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const startParams = new URLSearchParams(window.location.search);
   toonDashboardLaadstandVoorModus(startParams.get('modus'));
   onAuthStateChanged(auth, async (user) => {
+    const boek = document.getElementById('dashboardPuntenboek');
+    if (boek) boek.style.display = magPuntenboek(user) ? '' : 'none';
     if (user) {
       currentUser = user;
       const params = new URLSearchParams(window.location.search);

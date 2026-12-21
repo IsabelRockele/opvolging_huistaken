@@ -9,7 +9,25 @@ button,a{background:#006961;color:white;border:0;text-align:center;cursor:pointe
 .secondary{background:#e2f2ef;color:#114744}#stop{background:#942f37}h1,h2{line-height:1.2;margin:0 0 16px}
 #bericht{font-weight:600;overflow-wrap:anywhere}code{overflow-wrap:anywhere}small{display:block;color:#42646c}
 [hidden]{display:none}
-</style>
+body main{max-width:920px;margin:2vh auto}
+#keuzes nav{grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr));gap:10px}
+#keuzes nav button,#keuzes nav a{padding:14px;text-align:left;font-weight:700;margin:0}
+#keuzes nav button small{color:inherit;font-weight:400;margin-top:5px}
+#keuzes nav button:hover,.secondary:hover{box-shadow:inset 0 0 0 2px #00766d}
+#koppelingen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:12px}
+#koppelingen article{border:1px solid #bbd4d1;border-radius:12px;padding:14px;background:#f7fbfa;min-width:0}
+#koppelingen article h3,#koppelingen article p{margin:0 0 8px}
+#koppelingen article button{font-size:15px;margin-bottom:3px}
+#koppelingen article button+button{background:#e2f2ef;color:#114744}
+#handleiding details{border-top:1px solid #cfe0df;padding:14px 0}
+#handleiding summary{font-weight:bold;color:#006961}
+#handleiding li{margin:9px 0}
+#mailvak textarea{width:100%;padding:12px;line-height:1.55;font:inherit;resize:vertical;border-radius:8px}
+#voorbeeldstatus{font-weight:600}
+#lopende button+button:not(:last-child){background:#006961}
+#lopende button.stopzet{background:#942f37}
+@media(max-width:550px){body main{padding:12px}main section{padding:15px}#keuzes nav button{padding:11px}#keuzes nav button small{font-size:14px}}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}nav button{margin:0}section{overflow-wrap:anywhere}#lopende button{width:auto;display:inline-block;margin-right:8px}#lopende button+button{background:#942f37}summary{cursor:pointer}#melding{color:#942f37}</style>
 <main><small>OPVOLGING HUISTAKEN</small><h1>Beheer</h1>
 <p role="status" id="bericht">Even geduld…</p>
 <section id="voorbereiding" hidden><h2>Je beheeraccount</h2>
@@ -17,7 +35,7 @@ button,a{background:#006961;color:white;border:0;text-align:center;cursor:pointe
 <p>Voor de tweede stap heb je een authenticator-app op je eigen telefoon nodig. De app maakt telkens een nieuwe zescijferige code. Geef de sleutel of een code nooit door.</p>
 <p>Personeel beheren, inspectietoegang en de nieuwe back-up komen hier beschikbaar na de overstap.</p>
 <button id="begin" hidden>Tweede stap instellen</button></section>
-<section id="login" hidden><form id="account">
+<section id="login" hidden><p>Werk je al met de schooltools? Gebruik je huidige e-mailadres en wachtwoord en kies <strong>Inloggen</strong>. Registreer je alleen als je nog geen account hebt.</p><form id="account">
 <label>Persoonlijk schooladres<input required type="email" id="mail" autocomplete="username"></label>
 <label>Wachtwoord<input required type="password" id="wachtwoord" autocomplete="current-password"></label>
 <button>Inloggen</button><button id="registreren" class="secondary" value="nieuw">Eerste keer registreren</button>
@@ -35,9 +53,80 @@ button,a{background:#006961;color:white;border:0;text-align:center;cursor:pointe
 <small>Hou de QR-code en sleutel privé. Maak geen schermafbeelding.</small></div>
 <form id="controle"><label>Code uit je authenticator-app<input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><button>Code bevestigen</button></form></section>
 <a href="index.html" id="verder" hidden>Naar mijn schooltools</a>
+<section id="keuzes" hidden>
+<div id="naOpslag" hidden><p id="opslagtekst" role="status"></p><button id="naOpslagMail" type="button" hidden>Voorbeeldmail openen</button></div>
+<h2>Wat wil je doen?</h2>
+<p id="beheerjaar"></p>
+<nav aria-label="Beheer">
+<button data-scherm="overzicht">Wie heeft welke klas?<small>Bekijk de vaste en tijdelijke leerkrachten.</small></button>
+<button data-scherm="beheer">Personeel en rollen<small>Geef vaste toegang, pas een rol aan of trek toegang in.</small></button>
+<button data-scherm="regeling">Vervanging regelen<small>Plan, verleng of stop een tijdelijke aanstelling.</small></button>
+<button data-scherm="bezoek">Inspectiebezoek<small>Geef tijdelijk leesrechten.</small></button>
+<button data-scherm="mails">Voorbeeldmails<small>Kopieer de uitleg voor een collega, vervanger of inspecteur.</small></button>
+<button data-scherm="kopie">Back-up maken<small>Bewaar een kopie op de schoollaptop.</small></button>
+<button data-scherm="handleiding">Handleiding beheer<small>Lees de stappen per situatie.</small></button>
+</nav>
+<div id="leerlingroutes" hidden>
+<h3>Leerlingen en administratie</h3>
+<p>Voor een nieuwe leerling of een klaswissel open je de klaslijst. Bij een nieuwe leerkracht blijft de lijst staan.</p>
+<nav aria-label="Administratie"><a href="schoolbeheer.html?open=klaslijsten">Klaslijsten en leerlingen</a>
+<a href="schoolbeheer.html?open=nieuwjaar">Volgend schooljaar voorbereiden</a></nav>
+</div></section>
+<section id="handleiding" hidden><h2>Handleiding beheer</h2>
+<p>Controleer eerst het schooljaar en de klas bij <strong>Wie heeft welke klas?</strong> Kies daarna de situatie die van toepassing is.</p>
+<details open><summary>Een nieuwe leerling of een leerling die van klas verandert</summary>
+<p>Ga naar <strong>Administratie → Klaslijsten en leerlingen</strong>. Open de juiste klas en voeg de leerling toe of gebruik de klaswissel. Hiervoor hoef je geen personeelsaccount te maken.</p></details>
+<details><summary>Een nieuwe vaste collega start</summary>
+<ol><li>Kies <strong>Personeel en rollen → Nieuwe collega</strong>. Gebruik het eigen schooladres waarmee de collega inlogt.</li>
+<li>Kies de rol. Bij een klasleerkracht selecteer je de bestaande klas. Een zorgleerkracht krijgt schoolbrede zorgtoegang. Laat de einddatum leeg voor een vaste aanstelling.</li>
+<li>Klik op <strong>Toegang opslaan</strong>. Controleer de koppeling bij <strong>Wie heeft welke klas?</strong> en kopieer de voorbeeldmail. De collega stelt zelf een wachtwoord in.</li></ol></details>
+<details><summary>Een collega is tijdelijk afwezig</summary>
+<p>Open <strong>Wie heeft welke klas?</strong> en kies bij de klas <strong>Vervanging regelen</strong>. Controleer de vaste leerkracht, vul naam, eigen e-mailadres en begin- en einddatum in. Klik op <strong>Vervanging opslaan</strong>. Stuur daarna de voorbeeldmail voor een vervanger.</p>
+<p>De vaste leerkracht houdt toegang. De laatste dag telt mee. Gebruik <strong>Verlengen</strong> of <strong>Stopzetten</strong> bij de lopende vervanging. De ingevulde gegevens blijven bij de klas.</p></details>
+<details><summary>Een collega vertrekt definitief</summary>
+<p>Stop eerst een eventuele vervanging. Kies bij <strong>Personeel en rollen</strong> de bestaande toegang, controleer het e-mailadres en kies <strong>Toegang intrekken</strong>. Laat de leerlingen en de klaslijst staan. Ontbreekt het adres in de lijst? Vraag de hoofdbeheerder om de koppeling na te kijken.</p></details>
+<details><summary>De inspectie komt op bezoek</summary>
+<p>Kies <strong>Inspectiebezoek → Inspectietoegang beheren</strong>. Bewaar het werkadres en de bezoekperiode. Kies <strong>Voorbeeldmail</strong> voor de uitleg. Klik bij aanvang van het bezoek op <strong>Aanmeldlink versturen</strong>.</p></details>
+<details><summary>Het volgende schooljaar voorbereiden</summary>
+<p>Kies <strong>Administratie → Volgend schooljaar voorbereiden</strong>. Controleer de leerlingen en uitzonderingen vóór je de doorschuiving bewaart. Koppel daarna de leerkrachten voor het nieuwe jaar. Controleer bij de start van het schooljaar ook hun toegang in Beheer.</p></details>
+<details><summary>Een back-up bewaren</summary><p>Kies <strong>Back-up maken</strong> en volg de uitleg. Bewaar het JSON-bestand in een beveiligde schoolmap. Je hoeft het niet te openen.</p></details>
+</section>
+<section id="mails" hidden><h2>Voorbeeldmails</h2>
+<p>Bewaar eerst de toegang. Kies daarna de ontvanger. Kopieer het onderwerp en de tekst naar je eigen mailprogramma. Controleer het adres vóór je verzendt.</p>
+<label>Voor wie?<select id="mailsoort"><option value="vast">Nieuwe collega</option><option value="tijdelijk">Vervanger</option><option value="inspectie">Inspectie</option></select></label>
+<div id="inspectieroute" hidden><p>Kies bij het bewaarde bezoek <strong>Voorbeeldmail</strong>. De bezoekuren worden ingevuld. Stuur bij aanvang de persoonlijke aanmeldlink met de knop bij het bezoek.</p><a href="inspectiebeheer.html">Naar de inspectiebezoeken</a></div>
+<div id="personeelsmail">
+<label>Ontvanger<select id="ontvanger"></select></label>
+<div id="mailvak" hidden>
+<label>Onderwerp<input readonly id="onderwerp"></label><button type="button" class="secondary" id="kopieOnderwerp">Onderwerp kopiëren</button>
+<label>Bericht<textarea id="berichttekst" rows="14" readonly></textarea></label><button type="button" id="kopieTekst">Mailtekst kopiëren</button>
+</div></div><p role="status" id="voorbeeldstatus"></p></section>
+<section id="overzicht" hidden><h2>Wie heeft welke klas?</h2><p>De status bij een adres geeft aan of het al in de nieuwe toegangslijst staat. Ontbreekt een adres? Controleer wie in die klas werkt. Gebruik voor elke vaste collega een eigen schooladres. Laat de bestaande klasmail staan.</p><p>Een vervanger werkt met de bestaande klaslijst. Laat de vaste leerkracht gekoppeld.</p><button id="voegCollega" type="button">Nieuwe vaste collega toevoegen</button><div id="koppelingen"></div></section>
+<section id="regeling" hidden>
+<h2>Vervanging regelen</h2>
+<p>Gebruik het eigen schooladres van de vervanger. Maak geen nieuwe klaslijst aan.</p><p id="schoolperiode"></p><div id="lopende"></div>
+<button type="button" class="secondary" id="nieuw">Nieuwe vervanging</button>
+<form id="inplannen">
+<label>Rol tijdens de vervanging<select id="invalrol"><option value="klasleerkracht">Klasleerkracht</option><option value="zorgleerkracht">Zorgleerkracht</option></select></label>
+<p id="zorgmelding" hidden><strong>Schoolbrede zorgtoegang</strong> geldt voor alle klassen. Gebruik hiervoor een eigen account zonder andere aanstelling. Bijkomende rechten zoals nazicht van kleuterrapporten worden niet overgenomen.</p>
+<label>Naam vervanger<input id="invaller" required maxlength="100"></label>
+<label>Persoonlijk e-mailadres<input type="email" required id="invalmail" list="collegas"></label>
+<datalist id="collegas"></datalist>
+<div id="klaskeuze"><label>Bestaande klas<select required id="groep"></select></label>
+<label>Vaste leerkracht<select required id="vaste"></select></label>
+<p id="uitlegKlas"></p></div>
+<label>Vanaf<input required type="date" id="vanaf"></label>
+<label>Tot en met<input required type="date" id="tot"></label>
+<small>De laatste dag telt volledig mee. De vaste leerkracht behoudt toegang. De vervanger werkt met de bestaande gegevens.</small>
+<button id="plan">Vervanging opslaan</button>
+</form>
+<button type="button" id="mailVervanger" class="secondary">Voorbeeldmail voor een vervanger</button><p id="melding" role="status"></p>
+<details><summary>Historiek van vervangingen</summary><div id="historiek"></div></details>
+</section>
+
 <section id="bezoek" hidden><h2>Inspectiebezoek</h2>
-<p>Plan de leesperiode, maak een tijdelijk wachtwoord aan of trek een bezoek eerder in.</p>
-<a href="inspectiebeheer.html">Inspectietoegang beheren</a></section>
+<p>Plan de leesperiode, verstuur de persoonlijke aanmeldlink of trek een bezoek eerder in.</p>
+<a href="inspectiebeheer.html">Inspectietoegang beheren</a><button type="button" class="secondary" id="mailInspectie">Voorbeeldmail voor inspectie</button></section>
 <section id="kopie" hidden><h2>Back-up maken</h2>
 <p id="omvang"></p>
 <details open><summary><strong>Hoe bewaar ik de back-up?</strong></summary>
@@ -50,15 +139,15 @@ button,a{background:#006961;color:white;border:0;text-align:center;cursor:pointe
 <label>Schooljaar<input id="schooljaar"></label>
 <button id="download" type="button">Back-up downloaden</button>
 <p role="status" id="voortgang" style="overflow-wrap:anywhere"></p></section>
-<section id="beheer" hidden><h2>Personeel beheren</h2>
+<section id="beheer" hidden><h2>Personeel en rollen</h2><p>Kies een bestaande collega of voeg een vaste collega toe. Gebruik bij tijdelijke afwezigheid <strong>Vervanging regelen</strong>. Laat de vaste klasleerkracht gekoppeld.</p>
 <label>Bestaande toegang<select id="lijst"></select></label>
 <form id="wijzig">
 <label>Persoonlijk e-mailadres<input required type="email" id="adres"></label>
 <label>Rol<select id="rol"></select></label>
 <small id="zorg" hidden>Een zorgleerkracht heeft schoolbrede inzage volgens de bestaande rechten.</small>
-<label>Klas<select id="klas"></select></label>
+<label id="vasteKlasKeuze">Bestaande klas<select id="klas"></select></label>
 <label id="vervang">Wie wordt vervangen?<select id="bron"></select><small>Kies de vaste leerkracht om in de bestaande klastools verder te werken. De vervanger gebruikt een eigen account.</small></label>
 <label>Toegang tot en met<input type="date" id="einde"></label>
-<small>Bij vervanging is een einddatum verplicht. Geef de collega zelf de aanmeldlink.</small>
+<small>Gebruik voor een tijdelijke collega ‘Vervanging regelen’. Na het bewaren kun je de voorbeeldmail kopiëren.</small>
 <button>Toegang opslaan</button><button type="button" id="stop" hidden>Toegang intrekken</button>
-</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=20261221-3"></script></html>
+</form><button type="button" class="secondary" id="mailVast">Voorbeeldmail voor een nieuwe collega</button></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=tussen1"></script></html>

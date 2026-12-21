@@ -1,4 +1,4 @@
-export const fase='proef';
+export const fase='school';
 export const firebaseConfig = {
   apiKey: "AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",
   authDomain: "huiswerkapp-a311e.firebaseapp.com",

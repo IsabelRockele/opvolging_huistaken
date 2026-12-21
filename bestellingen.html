@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl">
-<head>
+<head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bestellingen – De Linde</title>
@@ -1636,7 +1636,7 @@
     font-family: inherit;
   }
 </style>
-</head>
+<link rel="stylesheet" href="besteljaar.css?v=1"></head>
 <body>
 
 <div class="container">
@@ -2116,8 +2116,8 @@
         </div>
 
         <div class="instellingen-blok">
-          <h3>🔄 Nieuw schooljaar starten</h3>
-          <p>Zet alle "stock" van werkboeken op 0 en leeg de Action-aankopen en het budget. Methodes, Lyreco-artikels en knutselideeën blijven.</p>
+          <h3>Gedeelde voorraad en budget resetten</h3>
+          <p>Gebruik voor nieuwe werkboeken de schooljaarkeuze bovenaan. Deze aparte reset archiveert Lyreco en Action en zet de gezamenlijke materiaalvoorraad en het budget op nul.</p>
           <div class="knop-rij">
             <button class="knop blauw" onclick="nieuwSchooljaar()">Stock resetten</button>
           </div>
@@ -2133,7 +2133,7 @@
   </div>
 </div>
 
-<script type="module" src="bestellingen.js?v=27"></script>
+<script type="module" src="bestellingen.js?v=28"></script>
 
 <script src="tool-wegwijzer.js"></script>
 <script type="module" src="secretariaat-meldingenbalk.js?v=20260824-1"></script>

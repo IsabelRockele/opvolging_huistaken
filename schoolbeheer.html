@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="nl">
-<head>
+<head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1316,14 +1316,7 @@
     import { maakVeiligheidskopie, probeerVeiligheidskopie } from "./firebase-veiligheid.js";
 
     import { ontbrekendeFotoformulieren, zelfdeFotoregistratie, wijzigFotostatus } from "./fototoestemming.js?v=20260929-2";
-    const firebaseConfig = {
-      apiKey: "AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",
-      authDomain: "huiswerkapp-a311e.firebaseapp.com",
-      projectId: "huiswerkapp-a311e",
-      storageBucket: "huiswerkapp-a311e.appspot.com",
-      messagingSenderId: "797169941164",
-      appId: "1:797169941164:web:511d9618079f1378d0fd09"
-    };
+    const {firebaseConfig:firebaseConfig}=await import('./config.js');
 
     const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -1589,8 +1582,8 @@
         return;
       }
       const email = (user.email || "").toLowerCase();
-      const uidQuery = query(collection(db, "klasleerkrachten"), where("leerkracht_uids", "array-contains", user.uid));
-      const emailQuery = query(collection(db, "klasleerkrachten"), where("leerkracht_emails", "array-contains", email));
+      const uidQuery = query(collection(db, "klasleerkrachten"), window.schoolFilter(where,"leerkracht_uids", "array-contains", user.uid));
+      const emailQuery = query(collection(db, "klasleerkrachten"), window.schoolFilter(where,"leerkracht_emails", "array-contains", email));
       const snaps = await Promise.all([getDocs(uidQuery), getDocs(emailQuery)]);
       const found = new Set();
       snaps.forEach(s => s.docs.forEach(d => {
@@ -2604,7 +2597,7 @@
       if(adminPanel==="vrije dagen") renderFreeDays(true);
       if(adminPanel==="jaarkalender & activiteiten") renderKalenderVoorbereiding();
       if(adminPanel==="meldingen") renderMessageAdmin();
-      if(adminPanel==="klasleerkrachten") renderLeerkrachtenHuidigSchooljaar();
+      if(adminPanel==="klasleerkrachten"){location.href='beheer.html#klassen';return;}
       if(adminPanel==="nieuw schooljaar") renderNewYearHome();
     }
     window.openAdmin = p => {
@@ -2629,7 +2622,7 @@
           <button class="wegwijzer-keuze" onclick="openAdmin('meldingen')"><span class="icoon">📣</span><span><strong>Meldingen maken</strong><small>Stuur een bericht naar gekozen klassen en zorgleerkrachten</small></span></button>
           <button class="wegwijzer-keuze" onclick="openAdmin('nieuw schooljaar')"><span class="icoon">🗓️</span><span><strong>Volgend schooljaar voorbereiden</strong><small>Schuif leerlingen door en koppel daarna de leerkrachten voor het nieuwe schooljaar</small></span></button>
           <button class="wegwijzer-keuze" onclick="openAdmin('jaarkalender & activiteiten')"><span class="icoon">📅</span><span><strong>Jaarkalender en activiteiten</strong><small>Kalender inlezen en schoolbreed voorbereiden</small></span></button>
-          <button class="wegwijzer-keuze" onclick="openAdmin('klasleerkrachten')"><span class="icoon">👩‍🏫</span><span><strong>Klasleerkrachten</strong><small>Leerkrachten en klasmails koppelen</small></span></button>
+          <button class="wegwijzer-keuze" onclick="location.href='beheer.html#klassen'"><span class="icoon">👩‍🏫</span><span><strong>Klasleerkrachten · Beheer</strong><small>Wie heeft welke klas? Regel hier personeelsrollen en vervangingen.</small></span></button>
           <button class="wegwijzer-keuze" onclick="openAdmin('vrije dagen')"><span class="icoon">🏖️</span><span><strong>Vrije dagen</strong><small>Vakanties en pedagogische studiedagen beheren</small></span></button>
         </div>`;
       return;
@@ -2655,7 +2648,7 @@
             "Kies schooljaar <strong>2026-2027</strong> en open <strong>2A</strong>.","Open <strong>Klaslijsten → Leerlingen naar andere klas</strong> en kies <strong>3A</strong>.","Vink alleen de zittenblijver aan bij <strong>Blijft in 2A</strong>.","Maak het controle-overzicht en bevestig met <strong>VERPLAATSEN</strong>.","Controleer 2A en 3A. Meteen na de bewerking kun je ze nog ongedaan maken."
           ],`<button class="green" onclick="gaNaarSecretariaatTaak('verplaatsen')">Ga naar Leerlingen naar andere klas</button>`,"","klaslijsten")}
           ${wegwijzerKaart("🗓️","Een nieuw schooljaar voorbereiden","Leerlingen doorschuiven, laten zitten of als schoolverlater bewaren.",[
-            "Open <strong>Nieuw schooljaar → Klaslijsten voorbereiden</strong>.","Kies bronklas en doelklas.","Vink alleen uitzonderingen aan: <strong>Blijft zitten</strong> of <strong>Verlaat school</strong>.","Bekijk eerst de controlelijst en bewaar daarna de doorschuiving.","Koppel vervolgens bij <strong>Klasleerkrachten</strong> de juiste leerkracht aan elke nieuwe klas."
+            "Open <strong>Nieuw schooljaar → Klaslijsten voorbereiden</strong>.","Kies bronklas en doelklas.","Vink alleen uitzonderingen aan: <strong>Blijft zitten</strong> of <strong>Verlaat school</strong>.","Bekijk eerst de controlelijst en bewaar daarna de doorschuiving.","Koppel vervolgens bij <strong>Volgend schooljaar voorbereiden → Klasleerkrachten koppelen</strong> de juiste leerkracht aan elke nieuwe klas."
           ],`<button class="green" onclick="gaNaarSecretariaatTaak('nieuw-schooljaar')">Ga naar Nieuw schooljaar</button>`,`Gebruik dit alleen wanneer je echt van het ene schooljaar naar het volgende gaat. Voor de huidige verkeerde 2A-lijst gebruik je “Leerlingen naar andere klas”.`,"voorbereiden")}
           ${wegwijzerKaart("🚪","Een leerling die niet start of vertrekt","De leerling verdwijnt uit de actieve lijst, maar de historiek blijft bestaan.",[
             "Open de juiste klas bij <strong>Klaslijsten</strong>.","Kies <strong>Start niet</strong> als het kind vóór de start afhaakt.","Kies <strong>Uitschrijven</strong> als het kind tijdens het schooljaar vertrekt.","Vul de reden of datum in. Onderaan blijft de leerling zichtbaar bij de niet-actieve leerlingen."
@@ -3054,7 +3047,7 @@
           const reden = !dashboardInfo.koppelingen?.length
             ? "Geen klasleerkracht-koppeling gevonden voor deze klas."
             : !dashboardInfo.uids?.length
-              ? "De klasleerkracht-koppeling heeft geen gebruikers-ID. Koppel de leerkracht opnieuw bij 'Klasleerkrachten voorbereiden'."
+              ? "De klasleerkracht-koppeling heeft geen gebruikers-ID. Controleer het schooladres via Beheer → Wie heeft welke klas?"
               : "Er zijn wel leerkrachten gekoppeld, maar hun dashboard bevat nog geen namen of is nog niet opnieuw geopend sinds de laatste update.";
           alert(`Geen dashboardnamen gevonden voor ${klas}.\n\n${reden}`);
           return;
@@ -3082,7 +3075,7 @@
           const reden = !dashboardInfo.koppelingen?.length
             ? "Geen klasleerkracht-koppeling gevonden voor deze klas."
             : !dashboardInfo.uids?.length
-              ? "De klasleerkracht-koppeling heeft geen gebruikers-ID. Koppel de leerkracht opnieuw bij 'Klasleerkrachten voorbereiden'."
+              ? "De klasleerkracht-koppeling heeft geen gebruikers-ID. Controleer het schooladres via Beheer → Wie heeft welke klas?"
               : "Er zijn wel leerkrachten gekoppeld, maar hun dashboard bevat nog geen namen of is nog niet opnieuw geopend sinds de laatste update.";
           alert(`Geen dashboardnamen gevonden voor ${activeClass}.\n\n${reden}`);
           if(result) result.textContent="Geen dashboardnamen gevonden.";
@@ -4455,7 +4448,7 @@
             <li>Controleer links of het juiste <strong>huidige schooljaar</strong> gekozen is.</li>
             <li>Open <strong>Leerlingen doorschuiven</strong>. Kies telkens de huidige klas en de klas waarin de leerlingen volgend jaar komen.</li>
             <li>Duid alleen de uitzonderingen aan: een <strong>zittenblijver</strong> blijft in de huidige klas en een <strong>schoolverlater</strong> gaat niet mee. In K1 duid je de kinderen aan die nog in K1 blijven; alleen de anderen gaan naar K2.</li>
-            <li>Controleer het overzicht en bewaar. Koppel daarna via <strong>Klasleerkrachten</strong> de juiste leerkracht en klasmail aan iedere klas van het nieuwe schooljaar.</li>
+            <li>Controleer het overzicht en bewaar. Koppel daarna via <strong>Volgend schooljaar voorbereiden → Klasleerkrachten koppelen</strong> de juiste leerkracht en klasmail aan iedere klas van het nieuwe schooljaar.</li>
           </ol>
         </section>
         <p class="muted"><strong>Goed om te weten:</strong> bestaande lijsten en leerlinggegevens worden niet overschreven. Ontbrekende leerlingen kun je later nog via Excel of Nieuwe leerling toevoegen.</p>
@@ -4624,85 +4617,6 @@
       const snap = await getDoc(doc(db, "schoolbeheer", jaar, "klassen", klas));
       return snap.exists() && Array.isArray(snap.data().leerlingen) ? snap.data().leerlingen.length : 0;
     }
-    async function renderLeerkrachtenHuidigSchooljaar(){
-      if(!isSecretary()) return;
-      $("adminBody").innerHTML = `<section class="notice"><h3>Klasleerkrachten koppelen</h3><p class="muted">Even laden...</p></section>`;
-      await loadClassesFromFirebase();
-      const rijen = [];
-      for(const klas of allClasses){
-        const [koppeling, aantal] = await Promise.all([
-          leerkrachtKoppelingVoor(schooljaar, klas),
-          leerlingAantalVoorKlas(schooljaar, klas)
-        ]);
-        rijen.push({klas,koppeling,aantal});
-      }
-      $("adminBody").innerHTML = `<section class="notice">
-        <h3>Klasleerkrachten koppelen - ${esc(schooljaar)}</h3>
-        <p class="muted">Vul per klas de naam en het e-mailadres van de klasleerkracht in. Het e-mailadres is het belangrijkste: de leerkracht krijgt die klas zodra hij/zij met datzelfde e-mailadres inlogt. Een gebruikers-ID is niet nodig.</p>
-      </section>
-      <section class="panel" style="box-shadow:none">
-        <div class="bar" style="margin-bottom:12px">
-          <div>
-            <h3>Huidige klas-leerkrachtkoppelingen</h3>
-            <p class="muted">Gebruik komma's voor duo-banen, bijvoorbeeld: juf Sara, juf Noor.</p>
-          </div>
-          <button class="green right" onclick="bewaarAlleLeerkrachtKoppelingen()">Alles bewaren</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Klas</th><th>Leerlingen</th><th>Naam/namen leerkracht</th><th>E-mailadres(sen)</th><th></th></tr></thead>
-            <tbody>${rijen.map(({klas,koppeling,aantal})=>`
-              <tr>
-                <td><strong>${esc(klas)}</strong></td>
-                <td>${aantal ? `${aantal} leerling(en)` : `<span class="muted">geen klaslijst</span>`}</td>
-                <td><input data-koppel-klas="${esc(klas)}" data-koppel-field="namen" value="${esc(lijstNaarTekst(koppeling?.leerkracht_namen))}" placeholder="juf Isabel"></td>
-                <td><input data-koppel-klas="${esc(klas)}" data-koppel-field="emails" value="${esc(lijstNaarTekst(koppeling?.leerkracht_emails))}" placeholder="naam@bsdelinde.net"></td>
-                <td><button class="small green" onclick="bewaarLeerkrachtKoppeling('${esc(klas)}')">Bewaar</button></td>
-              </tr>`).join("")}</tbody>
-          </table>
-        </div>
-        <div class="notice" style="margin-top:12px">
-          <strong>Voor secretariaat:</strong>
-          <p class="muted">Als er nog geen leerkracht gekoppeld is, kunnen overgangsbespreking en oudercontacten nu toch als klasdossier openen. Koppelen blijft wel nodig zodat de klasleerkracht later automatisch haar/zijn eigen klas ziet.</p>
-        </div>
-      </section>`;
-    }
-    window.bewaarLeerkrachtKoppeling = async function(klas){
-      if(!isSecretary()) return alert("Alleen secretariaat kan klasleerkrachten koppelen.");
-      const cleanKlas = normaliseerKlasId(klas);
-      const namen = tekstNaarLijst(document.querySelector(`input[data-koppel-klas="${CSS.escape(cleanKlas)}"][data-koppel-field="namen"]`)?.value);
-      const emails = tekstNaarLijst(document.querySelector(`input[data-koppel-klas="${CSS.escape(cleanKlas)}"][data-koppel-field="emails"]`)?.value).map(x=>x.toLowerCase());
-      if(!emails.length) return alert(`Vul minstens één e-mailadres in voor ${cleanKlas}.`);
-      if(emails.some(e=>!e.includes("@"))) return alert("Controleer de e-mailadressen. Er ontbreekt ergens een @.");
-      const bestaand = await leerkrachtKoppelingVoor(schooljaar, cleanKlas);
-      await setDoc(doc(db, "klasleerkrachten", `${schooljaar}_${cleanKlas}`), {
-        actief: true,
-        schooljaar,
-        klas: cleanKlas,
-        klasId: cleanKlas,
-        klasNaam: cleanKlas,
-        leerjaar: cleanKlas,
-        hoofdleerkracht_email: emails[0] || "",
-        leerkracht_emails: emails,
-        leerkracht_namen: namen,
-        leerkracht_uids: Array.isArray(bestaand?.leerkracht_uids) ? bestaand.leerkracht_uids : [],
-        bijgewerktOp: new Date().toISOString(),
-        bijgewerktDoor: user.email || user.uid
-      }, { merge: true });
-      setStatus(`${cleanKlas} gekoppeld`, true);
-    };
-    window.bewaarAlleLeerkrachtKoppelingen = async function(){
-      if(!isSecretary()) return alert("Alleen secretariaat kan klasleerkrachten koppelen.");
-      let aantal = 0;
-      for(const klas of allClasses){
-        const emails = tekstNaarLijst(document.querySelector(`input[data-koppel-klas="${CSS.escape(klas)}"][data-koppel-field="emails"]`)?.value);
-        if(!emails.length) continue;
-        await window.bewaarLeerkrachtKoppeling(klas);
-        aantal++;
-      }
-      alert(`${aantal} klas-leerkrachtkoppeling(en) bewaard voor ${schooljaar}.`);
-      renderLeerkrachtenHuidigSchooljaar();
-    };
     async function renderLeerkrachtenVolgendJaar(){
       const box = $("leerkrachtenVolgendJaar");
       if(!box || !isSecretary()) return;
@@ -4877,6 +4791,11 @@
         }
         renderScope();
         await openClass(activeClass, isSecretary());
+        if(isSecretary()){
+          const route=new URLSearchParams(location.search).get("open");
+          if(route==="klaslijsten")window.openAdmin("klaslijsten");
+          if(route==="nieuwjaar"){tab="administratie";window.openAdmin("nieuw schooljaar")}
+        }
         if(new URLSearchParams(location.search).get("open")==="nieuwjaarsbrieven"){
           tab="nieuwjaarsbrieven";renderKlasPills();render();
         }

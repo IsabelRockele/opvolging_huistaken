@@ -1,0 +1,33 @@
+#app-scherm.by-open > :is(.team-balk,.tabs,main){display:none!important}
+#besteljaar{color:#193d36;font:inherit;background:white;margin:14px auto;padding:16px;border:1px solid #cdded8;border-radius:14px;max-width:1180px}
+#besteljaar [hidden]{display:none!important}
+#besteljaar :is(.by-balk,.by-rij){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#besteljaar .by-balk{justify-content:space-between}
+#besteljaar .by-rij{margin:12px 0;align-items:end}
+#besteljaar .by-rij strong{padding:10px 0}
+#besteljaar h2,#besteljaar h3{margin:16px 0 6px}
+#besteljaar label{display:grid;gap:5px;font-weight:650;font-size:14px}
+#besteljaar :is(input,select,button){border:1px solid #aac2b9;border-radius:8px;min-height:40px;padding:8px 12px;color:inherit;font:inherit;max-width:100%;background:#fff}
+#besteljaar input[type=number]{width:100px}
+#besteljaar .breed{flex:1;min-width:180px}
+#besteljaar button{font-weight:650;cursor:pointer;background:#eef7f3;margin:3px}
+#besteljaar button:hover{border-color:#09624e;box-shadow:0 2px 6px #193d3622}
+#besteljaar .primair{background:#09624e;color:white}
+#besteljaar .weg,#besteljaar .fout{color:#932e2e;background:#fff3ee}
+#besteljaar fieldset{margin:0;border:0;padding:0;min-width:0}
+#besteljaar :disabled input{opacity:1;color:#193d36;background:#f5f7f6}
+#besteljaar .by-methode{border:1px solid #cdded8;border-radius:12px;margin:14px 0;padding:0 14px 12px;background:#f7faf9}
+#besteljaar .by-voet{border-top:2px solid #cdded8;padding-top:12px}
+#besteljaar .by-scroll{overflow:auto}
+#besteljaar table{width:100%;border-collapse:collapse}
+#besteljaar td,#besteljaar th{text-align:left;padding:10px;border-bottom:1px solid #dfe9e5}
+#besteljaar .by-fase{font-weight:bold;border-radius:20px;background:#eef1f4;padding:6px 12px;white-space:nowrap}
+#besteljaar .bezig{background:#ffefc7;color:#714911}
+#besteljaar :is(.klaar,.geleverd){background:#dbf4e3;color:#075633}
+#besteljaar .besteld{background:#e2eeff;color:#154380}
+#by-info:empty{display:none}
+@media print{
+  #app-scherm.by-open header,#besteljaar button,#besteljaar .by-balk,#by-deadline,#by-info{display:none!important}
+  #besteljaar .by-methode{break-inside:avoid}
+  #besteljaar input{border:0;padding:0}
+}

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl">
-<head>
+<head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("../bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("../index.html"))});</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>🦓 Zebra Klasafspraken</title>
@@ -883,14 +883,7 @@ async function startFirebaseKlasafspraken() {
       import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
       import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')
     ]);
-    const firebaseConfig = {
-      apiKey: 'AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ',
-      authDomain: 'huiswerkapp-a311e.firebaseapp.com',
-      projectId: 'huiswerkapp-a311e',
-      storageBucket: 'huiswerkapp-a311e.appspot.com',
-      messagingSenderId: '797169941164',
-      appId: '1:797169941164:web:511d9618079f1378d0fd09'
-    };
+    const {firebaseConfig}=await import('../config.js');
     const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
     const auth = getAuth(app);
     remote.db = firestore.getFirestore(app);
@@ -906,7 +899,8 @@ async function laadKlasafsprakenVoorGebruiker(user) {
     location.href = '../index.html';
     return;
   }
-  if (!TEST_EMAILS.includes(String(user.email || '').toLowerCase())) {
+  const pas=window.schoolPas((await remote.firestore.getDoc(remote.firestore.doc(remote.db,'schooltoegang',user.email.toLowerCase()))).data());
+  if (!pas?.bron && !TEST_EMAILS.includes(String(user.email || '').toLowerCase())) {
     alert('Deze testpagina staat voorlopig alleen open voor juf Isabel.');
     location.href = '../index.html';
     return;
@@ -916,12 +910,12 @@ async function laadKlasafsprakenVoorGebruiker(user) {
   const fs = remote.firestore;
   const email = String(user.email || '').toLowerCase();
   const resultaten = await Promise.all([
-    fs.getDocs(fs.query(fs.collection(remote.db, 'klasleerkrachten'), fs.where('leerkracht_uids', 'array-contains', user.uid))),
-    fs.getDocs(fs.query(fs.collection(remote.db, 'klasleerkrachten'), fs.where('leerkracht_emails', 'array-contains', email)))
+    fs.getDocs(fs.query(fs.collection(remote.db, 'klasleerkrachten'), window.schoolFilter(fs.where,'leerkracht_uids', 'array-contains', user.uid))),
+    fs.getDocs(fs.query(fs.collection(remote.db, 'klasleerkrachten'), window.schoolFilter(fs.where,'leerkracht_emails', 'array-contains', email)))
   ]);
   const klasDoc = resultaten.flatMap(snap => snap.docs)
     .map(d => ({ id:d.id, ...d.data() }))
-    .filter(d => d.actief !== false && String(d.schooljaar || d.id.split('_')[0] || '') === remote.schooljaar && (d.klas || d.klasId))
+    .filter(d => (!pas?.bron || d.id===pas.jaar+'_'+pas.klas) && d.actief !== false && String(d.schooljaar || d.id.split('_')[0] || '') === remote.schooljaar && (d.klas || d.klasId))
     .sort((a, b) => String(a.id).localeCompare(String(b.id), 'nl'))[0];
   if (!klasDoc) return;
   remote.klas = String(klasDoc.klas || klasDoc.klasId);

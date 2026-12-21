@@ -14,7 +14,7 @@ export function backUp(db,auth,rol,jaar){
    const token=await user.getIdTokenResult();
    const p=(await getDocFromServer(doc(db,'schooltoegang',user.email.toLowerCase()))).data();
    const echt=(await getDocFromServer(doc(db,'schoolrollen',user.uid))).data();
-   if(!user.emailVerified||token.claims.firebase?.sign_in_second_factor!=='totp'||!p?.actief||p.uid!==user.uid||p.rol!==rol||echt?.rol!==rol||(p.tot&&p.tot.toMillis()<=Date.now()))throw Error();
+   if(token.claims.firebase?.sign_in_provider!=='password'||!p?.actief||p.uid!==user.uid||p.rol!==rol||echt?.rol!==rol||(p.tot&&p.tot.toMillis()<=Date.now()))throw Error();
  }
  const knop=el('download'), status=t=>el('voortgang').textContent=t;
  knop.onclick=async()=>{

@@ -1,7 +1,8 @@
+import {firebaseConfig} from './config.js';
 import {initializeApp, getApps, getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import {getAuth, onAuthStateChanged, signOut} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import {getFirestore, doc, getDocFromServer, setDoc, onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-export const app = getApps().length ? getApp() : initializeApp({apiKey:'AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ',authDomain:'huiswerkapp-a311e.firebaseapp.com',projectId:'huiswerkapp-a311e',storageBucket:'huiswerkapp-a311e.appspot.com',messagingSenderId:'797169941164',appId:'1:797169941164:web:511d9618079f1378d0fd09'});
+export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app), db = getFirestore(app);
 export const zorgTools = [
   ['overgang','Overgangsbespreking'], ['oudercontact','Oudercontact'], ['zorgoverleg','Zorgoverleg'],
@@ -21,9 +22,7 @@ export async function toegang(user) {
   const bezoek=await getDocFromServer(doc(db,'inspectiebezoeken',user.email.toLowerCase()));
   if(!bezoek.exists()) return {rol};
   const geldig=geldigBezoek(bezoek.data());
-  // Pin this identity to a permanent read-only role. Changing an email address
-  // must never make an inspector fall back to older generic signed-in rights.
-  if(!rol && geldig) await setDoc(doc(db,'schoolrollen',user.uid),{rol:'inspectie',inspectieEmail:user.email.toLowerCase()});
+  if(!rol && geldig)await setDoc(doc(db,'schoolrollen',user.uid),{rol:'inspectie',inspectieEmail:user.email.toLowerCase()});
   return {rol:'inspectie', bezoek:bezoek.data(), geldig};
 }
 export function blokkeer(tekst) {

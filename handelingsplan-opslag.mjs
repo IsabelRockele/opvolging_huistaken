@@ -22,7 +22,7 @@ export function createFirestoreApi({sdk,db,user,catalog,weergaveRol='',alleenLez
     let snaps;
     if(!eigenKlassen)snaps=(await getDocs(collection(db,'schoolbeheer',schooljaar,'klassen'))).docs;
     else{
-      const links=await Promise.all([getDocs(query(collection(db,'klasleerkrachten'),where('leerkracht_uids','array-contains',user.uid))),getDocs(query(collection(db,'klasleerkrachten'),where('leerkracht_emails','array-contains',user.email||'')))]);
+      const links=await Promise.all([getDocs(query(collection(db,'klasleerkrachten'),window.schoolFilter(where,'leerkracht_uids','array-contains',user.uid))),getDocs(query(collection(db,'klasleerkrachten'),window.schoolFilter(where,'leerkracht_emails','array-contains',user.email||'')))]);
       const classes=[...new Set(links.flatMap(s=>s.docs).filter(d=>d.id.startsWith(schooljaar+'_')).map(d=>d.id.slice(schooljaar.length+1)))];
       snaps=await Promise.all(classes.map(k=>getDoc(ref(`schoolbeheer/${schooljaar}/klassen/${k}`))));
     }
@@ -41,7 +41,7 @@ export function createFirestoreApi({sdk,db,user,catalog,weergaveRol='',alleenLez
       linkedId=String(fiches[0].schoolbeheerId);
       if(broad)classes=(await getDocs(collection(db,'schoolbeheer',jaar,'klassen'))).docs.map(d=>d.id);
       else{
-        const links=await Promise.all([getDocs(query(collection(db,'klasleerkrachten'),where('leerkracht_uids','array-contains',user.uid))),getDocs(query(collection(db,'klasleerkrachten'),where('leerkracht_emails','array-contains',(user.email||'').toLowerCase())))]);
+        const links=await Promise.all([getDocs(query(collection(db,'klasleerkrachten'),window.schoolFilter(where,'leerkracht_uids','array-contains',user.uid))),getDocs(query(collection(db,'klasleerkrachten'),window.schoolFilter(where,'leerkracht_emails','array-contains',(user.email||'').toLowerCase())))]);
         classes=[...new Set(links.flatMap(s=>s.docs.map(d=>d.data())).filter(x=>String(x.schooljaar||jaar)===jaar).map(x=>String(x.klas||x.klasId||'')).filter(Boolean))];
       }
     }else throw Error('Open het plan vanuit zorgoverleg of een leerlingfiche.');

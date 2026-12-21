@@ -1,3 +1,267 @@
+import {dag,grens,status,bronnen,kies} from './regeling.mjs';
+async function regelScherm(klassen,alle,jaar,lees,rol){
+ const vandaag=dag(Date.now()), einde=jaar.slice(-4)+'-08-31';
+ const tekst=(id,t)=>el(id).textContent=t;
+ const voeg=(doel,t,klik)=>{
+   const n=document.createElement(klik?'button':'p');n.textContent=t;
+   if(klik){n.type='button';n.onclick=klik}
+   el(doel).append(n);
+ };
+ const kiesMail=verbindMails(alle);
+ const open=(id,focus=true)=>{
+   if(id==='mails')kiesMail();
+   for(const knop of document.querySelectorAll('[data-scherm]')){
+     const aan=knop.dataset.scherm===id;
+     toon(knop.dataset.scherm,aan);knop.className=aan?'':'secondary';
+     knop.setAttribute('aria-pressed',String(aan));
+     knop.onclick=()=>open(knop.dataset.scherm);
+   }
+   if(focus)el(id).scrollIntoView({block:'start'});
+ };
+ toon('keuzes');toon('leerlingroutes',['beheerder','secretariaat'].includes(rol));
+ tekst('beheerjaar','Schooljaar '+jaar+' · '+(rollen[rol]||'Hoofdbeheerder'));
+ const start={klassen:'overzicht',regeling:'regeling',personeel:'beheer',mails:'mails',bezoek:'bezoek'}[location.hash.slice(1)];
+ open(start||'overzicht',false);
+ el('mailVast').onclick=()=>{open('mails');kiesMail('vast',el('lijst').value)};
+ el('mailInspectie').onclick=()=>{open('mails');kiesMail('inspectie')};
+ el('mailVervanger').onclick=()=>{open('mails');kiesMail('tijdelijk')};
+ function nieuwVast(klas=''){
+   el('lijst').value='';el('lijst').onchange();open('beheer');
+   el('klas').value=klas;el('klas').onchange();el('adres').focus();
+ }
+ el('voegCollega').onclick=()=>nieuwVast();
+ tekst('schoolperiode','Schooljaar '+jaar);
+ el('groep').add(new Option('Kies een klas',''));
+ for(const [klas,k] of klassen){
+   el('groep').add(new Option(klas,klas));
+   const kaart=document.createElement('article');
+   el('koppelingen').append(kaart);
+   function regel(t,actie,tag='p'){
+     const n=document.createElement(actie?'button':tag);n.textContent=t;
+     if(actie){n.type='button';n.onclick=actie}
+     kaart.append(n);
+   }
+   regel(klas,null,'h3');
+   if(!k.leerkracht_emails?.length)regel('Geen klasmail ingevuld');
+   for(const adres of k.leerkracht_emails||[]){
+     regel(adres);
+     const toegang=alle.get(adres.trim().toLowerCase());
+     const geldig=toegang?.actief&&(!toegang.tot||toegang.tot.toMillis()>Date.now());
+     const info=!toegang?'Nog geen nieuwe toegang voor dit adres':!geldig?'Toegang ingetrokken of verlopen':
+       toegang.los?'Alleen tijdelijke toegang':!toegang.uid?'Toegang bewaard · eerste aanmelding nog nodig':'Account gekoppeld';
+     regel(info,null,'small');
+   }
+   for(const [,p] of alle)if(p.extra?.klas===klas && ['Gepland','Actief'].includes(status(p.extra)))
+     regel(status(p.extra)+' · '+p.extra.naam+' tot en met '+dag(p.extra.tot.toMillis()-1));
+   regel('Vervanging regelen voor '+klas,()=>{open('regeling');vul('',null,klas);el('invaller').focus()});
+   regel('Vaste collega toevoegen aan '+klas,()=>nieuwVast(klas));
+ }
+ function laadBron(){
+   const k=klassen.get(el('groep').value), lijst=k?bronnen(k,alle):[];
+   el('vaste').replaceChildren();
+   if(lijst.length!==1)el('vaste').add(new Option('Kies een vaste leerkracht',''));
+   for(const b of lijst)el('vaste').add(new Option(b.naam,b.uid));
+   tekst('uitlegKlas',!k?'':lijst.length?'De bestaande klaslijst van '+k.klas+' blijft behouden.':'De vaste leerkracht moet eerst met een bevestigd schoolaccount gekoppeld worden.');
+   el('plan').disabled=!lijst.length;
+ }
+ let bewerk='';
+ function kiesRol(){
+   const zorg=el('invalrol').value==='zorgleerkracht';
+   toon('zorgmelding',zorg);toon('klaskeuze',!zorg);
+   el('groep').required=el('vaste').required=!zorg;
+   if(zorg)el('plan').disabled=false;else laadBron();
+ }
+ el('invalrol').onchange=kiesRol;
+ function vul(mail='',v=null,klas=''){
+   bewerk=mail;
+   el('invalmail').value=mail;el('invaller').value=v?.naam||'';
+   el('groep').value=v?.klas||klas;el('invalrol').value=v && !v.klas?'zorgleerkracht':'klasleerkracht';
+   el('invalrol').disabled=!!v;kiesRol();
+   if(v)el('vaste').value=v.bron;
+   for(const id of ['invalmail','groep','vaste','vanaf','invaller'])el(id).disabled=!!v;
+   el('vanaf').min=v?dag(v.vanaf.toMillis()):vandaag;
+   el('vanaf').max=el('tot').max=einde;
+   el('vanaf').value=v?dag(v.vanaf.toMillis()):vandaag;
+   el('tot').value=v?dag(v.tot.toMillis()-1):'';
+   el('tot').min=v?dag(v.tot.toMillis()):vandaag;
+   tekst('plan',v?'Verlenging bewaren':'Vervanging opslaan');tekst('melding','');
+ }
+ el('groep').onchange=laadBron;el('nieuw').onclick=()=>vul();vul();
+ const beheerder=auth.currentUser;
+ async function bewaar(mail,v){
+   const oud=alle.get(mail);
+   const rol=v.klas?'klasleerkracht':'zorgleerkracht';
+   if(mail===beheerder.email.toLowerCase() || mail===v.bronMail || (v.actief && oud && (oud.rol!==rol||(!v.klas&&!oud.los)||oud.bron||!oud.actief||(v.bron&&oud.uid===v.bron)||oud.tot?.toMillis()<v.tot.toMillis())))
+     throw Error('Kies een ander persoonlijk adres of controleer de bestaande personeelsrol.');
+   const log=doc(collection(db,'vervangHistoriek'));
+   await runTransaction(db,async tx=>{
+     const ref=pas(mail), nu=(await tx.get(ref)).data();
+     if(!!nu!==!!oud || nu?.extra?.id!==oud?.extra?.id || nu?.uid!==oud?.uid || nu?.op?.toMillis()!==oud?.op?.toMillis())throw Error('De toegang is intussen gewijzigd. Vernieuw de pagina.');
+     const audit={door:beheerder.uid,op:serverTimestamp()};
+     const extra={...v,...audit,id:log.id};
+     if(nu)tx.update(ref,{extra});
+     else tx.set(ref,{...audit,uid:'',rol,klas:'',jaar,bron:'',tot:null,actief:true,los:true,extra});
+     tx.set(log,{mail,extra});
+   });
+   bevestigOpslag(mail,'tijdelijk',v.actief);
+   location.hash='regeling';location.reload();
+ }
+ async function probeer(fn){
+   try{await fn()}catch(e){tekst('melding',e.code?'Bewaren mislukt. Vernieuw en controleer de koppeling.':e.message);el('melding').scrollIntoView()}
+ }
+ el('inplannen').onsubmit=e=>{
+   e.preventDefault();probeer(async()=>{
+     const mail=el('invalmail').value.trim().toLowerCase(),naam=el('invaller').value.trim();
+     const zorg=el('invalrol').value==='zorgleerkracht';
+     const klas=zorg?'':el('groep').value, bron=zorg?'':el('vaste').value;
+     const b=zorg?{mail:''}:bronnen(klassen.get(klas),alle).find(x=>x.uid===bron);
+     if(!naam||!b)throw Error('Controleer de naam en de vaste leerkracht.');
+     if(!bewerk && ['Actief','Gepland'].includes(status(alle.get(mail)?.extra)))throw Error('Deze collega heeft al een vervanging. Verleng of stop ze eerst.');
+     const vanaf=grens(el('vanaf').value),tot=grens(el('tot').value,true);
+     if(tot<=vanaf || tot<=new Date())throw Error('Controleer de periode.');
+     if(!confirm(mail+' toegang geven tot '+(klas||'alle klassen als zorgleerkracht')+' van '+dag(vanaf)+' tot en met '+dag(tot-1)+'?'))return;
+     await bewaar(mail,{naam,bron,bronMail:b.mail,klas,jaar,vanaf:Timestamp.fromDate(vanaf),tot:Timestamp.fromDate(tot),actief:true});
+   });
+ };
+ for(const [mail,p] of alle){
+   if(p.rol==='klasleerkracht'&&p.actief)el('collegas').append(new Option(mail,mail));
+   const v=p.extra;
+   if(!v || !['Actief','Gepland'].includes(status(v)))continue;
+   voeg('lopende',status(v)+' · '+v.naam+' ('+mail+') · '+(v.klas||'schoolbrede zorg')+' · '+dag(v.vanaf.toMillis())+' t/m '+dag(v.tot.toMillis()-1));
+   voeg('lopende','Voorbeeldmail voor '+v.naam,()=>{open('mails');kiesMail('tijdelijk',mail)});
+   voeg('lopende','Verlengen',()=>{vul(mail,v);el('tot').focus()});
+   voeg('lopende','Stopzetten',()=>{if(confirm('Vervanging van '+v.naam+' in '+(v.klas||'schoolbrede zorg')+' stopzetten? De vaste toegang blijft behouden.'))probeer(()=>bewaar(mail,{...v,actief:false}))});
+ }
+ try{
+   const laatst=JSON.parse(sessionStorage.getItem('beheerResultaat')||'null');
+   sessionStorage.removeItem('beheerResultaat');
+   if(laatst?.door===beheerder.uid&&Date.now()-laatst.tijd<60000){
+     const {mail,type,actief}=laatst;
+     const p=alle.get(mail);
+     const bericht=type==='tijdelijk'?(actief?'Vervanging bewaard':'Vervanging stopgezet'):(actief?'Toegang bewaard':'Toegang ingetrokken');
+     tekst('opslagtekst',bericht+' voor '+mail+'. Er is geen e-mail verstuurd.');
+     toon('naOpslag');
+     if(actief&&uitnodiging(mail,p,type)){
+       toon('naOpslagMail');
+       el('naOpslagMail').onclick=()=>{open('mails');kiesMail(type,mail)};
+     }
+     if(type==='vast'&&[...el('lijst').options].some(o=>o.value===mail)){
+       el('lijst').value=mail;el('lijst').onchange();
+     }
+   }
+ }catch{}
+ const logs=(await lees('vervangHistoriek')).map(d=>d.data()).sort((a,b)=>a.extra.op.toMillis()-b.extra.op.toMillis());
+ const laatste=new Map();
+ for(const {mail,extra:v} of logs){
+   const wie=[...alle].find(([,p])=>p.uid===v.door)?.[0]||v.door;
+   const vorige=laatste.get(mail),actie=!v.actief?'Stopgezet':vorige?.actief && vorige.tot.toMillis()>v.op.toMillis()?'Verlengd':'Ingepland';
+   laatste.set(mail,v);
+   const regel=document.createElement('p');
+   regel.textContent=v.op.toDate().toLocaleString('nl-BE')+' · '+actie+' door '+wie+' · '+v.naam+' ('+mail+') · '+(v.klas||'schoolbrede zorg')+' · '+dag(v.vanaf.toMillis())+' t/m '+dag(v.tot.toMillis()-1);
+   el('historiek').prepend(regel);
+ }
+}
+
+
+function bevestigOpslag(mail,type,actief){
+ try{sessionStorage.setItem('beheerResultaat',JSON.stringify({mail,type,actief,door:auth.currentUser.uid,tijd:Date.now()}))}catch{}
+}
+
+function uitnodiging(mail,p,soort,nu=Date.now()){
+ const tijdelijk=soort==='tijdelijk';
+ if(!p?.actief||!['klasleerkracht','zorgleerkracht'].includes(p.rol)||(p.tot&&p.tot.toMillis()<=nu))return null;
+ const v=tijdelijk?p.extra:p;
+ if(tijdelijk?(!v||!['Actief','Gepland'].includes(status(v,nu))):p.los)return null;
+ const datum=ms=>new Date(ms).toLocaleDateString('nl-BE',{timeZone:'Europe/Brussels',day:'numeric',month:'long',year:'numeric'});
+ const rol=p.rol==='zorgleerkracht'?'zorgleerkracht':'klasleerkracht';
+ const waar=v.klas?' voor '+v.klas:'';
+ const periode=tijdelijk?' van '+datum(v.vanaf.toMillis())+' tot en met '+datum(v.tot.toMillis()-1):v.tot?' tot en met '+datum(v.tot.toMillis()-1):'';
+ const link=new URL('aanmelden.html',location.href).href;
+ const intro=tijdelijk
+   ? 'Bedankt dat je de vervanging opneemt. Je krijgt als '+rol+waar+periode+' toegang tot de schooltools. Meld je vanaf de eerste dag van je vervanging aan. De tijdelijke toegang stopt vanzelf na de laatste dag.'
+   : 'Welkom bij GO! Basisschool De Linde! We hebben je toegang als '+rol+waar+periode+' klaargezet.';
+ return {
+  onderwerp:(tijdelijk?'Je vervanging':'Welkom bij De Linde')+waar+' · Aanmelden bij de schooltools',
+  tekst:`Dag ${tijdelijk?v.naam:'collega'},
+
+${intro}
+
+Open op je computer ${link}
+Meld je aan met ${mail}.
+
+Heb je al een account bij onze schooltools? Kies ‘Inloggen’ met je eigen wachtwoord. Ben je het vergeten? Gebruik ‘Wachtwoord vergeten’.
+
+Gebruik je onze schooltools voor het eerst?
+1. Vul het e-mailadres hierboven in, kies zelf een wachtwoord en klik op ‘Eerste keer registreren’.
+2. Open de bevestigingsmail van noreply@huiswerkapp-a311e.firebaseapp.com en bevestig je e-mailadres. Kijk ook bij ongewenste e-mail.
+3. Ga terug naar de aanmeldpagina en kies ‘Inloggen’.
+
+Vraagt het scherm om een authenticator te koppelen? Open Microsoft Authenticator op je gsm, tik op + en kies ‘Ander account’. Scan de QR-code op je computer en vul de zes cijfers van Schooltools / DeLinde in. Meld je daarna opnieuw aan met je wachtwoord en de actuele code. Heb je Schooltools al gekoppeld? Gebruik dan de bestaande code voor Schooltools.
+
+${v.klas?(tijdelijk&&!p.los?'Kies op de startpagina ‘Naar vervanging '+v.klas+'’. ':'')+'Controleer of je '+v.klas+' ziet. Werk verder met de bestaande klaslijst.':'Je vindt de zorgtools op de startpagina.'} Klopt er iets niet? Antwoord gerust op deze mail. Deel je wachtwoord, QR-code of zescijferige code met niemand.
+
+Vriendelijke groeten
+
+Het schoolteam
+GO! Basisschool De Linde`
+ };
+}
+
+function verbindMails(alle){
+ const soort=el('mailsoort'), lijst=el('ontvanger');
+ let reeks=0;
+ function leeg(){
+   reeks++;toon('mailvak',false);
+   el('voorbeeldstatus').textContent=el('onderwerp').value=el('berichttekst').value='';
+ }
+ function kiesSoort(){
+   leeg();
+   const inspectie=soort.value==='inspectie';
+   toon('inspectieroute',inspectie);toon('personeelsmail',!inspectie);
+   lijst.replaceChildren(new Option('Kies een opgeslagen toegang',''));
+   if(inspectie)return;
+   for(const [mail,p] of alle){
+     if(!uitnodiging(mail,p,soort.value))continue;
+     const v=soort.value==='tijdelijk'?p.extra:p;
+     lijst.add(new Option(mail+' · '+(v.klas||rollen[p.rol]),mail));
+   }
+   if(lijst.options.length===1)el('voorbeeldstatus').textContent='Er zijn geen geldige toegangen van dit type. Bewaar eerst de toegang.';
+ }
+ async function lees(){
+   const mail=lijst.value,id=reeks;
+   if(!mail)return;
+   try{
+     const p=(await getDocFromServer(pas(mail))).data();
+     if(id!==reeks)return;
+     const inhoud=uitnodiging(mail,p,soort.value);
+     if(!inhoud)throw Error();
+     return inhoud;
+   }catch{
+     if(id===reeks){leeg();el('voorbeeldstatus').textContent='De toegang is niet meer geldig of kon niet gecontroleerd worden. Vernieuw Beheer.'}
+   }
+ }
+ soort.onchange=kiesSoort;
+ lijst.onchange=async()=>{
+   leeg();const inhoud=await lees();if(!inhoud)return;
+   el('onderwerp').value=inhoud.onderwerp;el('berichttekst').value=inhoud.tekst;toon('mailvak');
+ };
+ for(const [id,veld] of [['kopieOnderwerp','onderwerp'],['kopieTekst','berichttekst']]){
+   el(id).onclick=async()=>{
+     const inhoud=await lees();if(!inhoud)return;
+     if(el('onderwerp').value!==inhoud.onderwerp||el('berichttekst').value!==inhoud.tekst){
+       await lijst.onchange();el('voorbeeldstatus').textContent='De toegang is gewijzigd. Controleer de nieuwe tekst vóór je kopieert.';return;
+     }
+     const v=el(veld);
+     try{await navigator.clipboard.writeText(v.value);el('voorbeeldstatus').textContent='Gekopieerd. Plak dit met Ctrl + V in je eigen e-mail.'}
+     catch{v.focus();v.select();el('voorbeeldstatus').textContent='Druk op Ctrl + C om de selectie te kopiëren.'}
+   };
+ }
+ return (type='vast',mail='')=>{
+   soort.value=type;kiesSoort();
+   if(mail){lijst.value=mail;lijst.onchange()}
+ };
+}
+
 import {firebaseConfig,fase} from './config.js';
 import {controleerAccount} from './schoolcontrole.mjs';
 import {backUp} from './beheer-backup.js';
@@ -95,44 +359,22 @@ async function start(user){
 async function aanmelding(user){
  if(!user){toon('login');meld('Gebruik je eigen schoolaccount.');return}
  toon('login',false);toon('factor',false);toon('uit');
- if(!user.emailVerified){
+ const token=await user.getIdTokenResult();
+ if(token.claims.firebase?.sign_in_provider!=='password'){meld('Meld je aan met je schooladres en wachtwoord.');return}
+ const mail=user.email.toLowerCase(), ref=pas(mail);
+ let p;
+ try{p=(await getDocFromServer(ref)).data()}
+ catch(e){if(user.emailVerified||e.code!=='permission-denied')throw e}
+ if(!user.emailVerified && p?.uid!==user.uid){
    await sendEmailVerification(user);
    await signOut(auth);
    meld('Bevestig je e-mailadres via de mail. Kijk ook bij ongewenste mail. Meld daarna opnieuw aan.'+(fase==='proef'?' Open vervolgens Beheer.':''));
    el('uit').textContent='Terug naar aanmelden';return;
  }
- const mail=user.email.toLowerCase(), ref=pas(mail);
- const p=fase==='proef'?{actief:true,uid:user.uid}:(await getDocFromServer(ref)).data();
- if(!p?.actief || (p.uid && p.uid!==user.uid) || (p.tot && p.tot.toMillis()<=Date.now())){
+
+ if(!kies(p,null) || (p.uid && p.uid!==user.uid) || (p.tot && p.tot.toMillis()<=Date.now())){
    meld('Er is geen actieve toegang voor dit account. Contacteer de school.');return;
  }
- if((await user.getIdTokenResult()).claims.firebase?.sign_in_second_factor!=='totp'){
-   const m=multiFactor(user);
-   if(m.enrolledFactors.length){meld('Meld af en log opnieuw in met je code.');return}
-   const secret=await TOTP.generateSecret(await m.getSession());
-   el('sleutel').textContent=secret.secretKey;
-   if(typeof window.qrcode==='function'){
-     const qr=window.qrcode(0,'M');
-     // Firebase 10.12 plaatst beide labels letterlijk in de otpauth-URI.
-     // Houd deze vrij van spaties en onderscheid de vermelding van Microsoft 365.
-     qr.addData(secret.generateQrCodeUrl('DeLinde','Schooltools'));
-     qr.make();
-     el('qr').src=qr.createDataURL(7,28);
-     toon('qr');
-   }
-   toon('voorbereiding',false);
-   toon('factor');toon('uitleg');meld('Stel je authenticator-app één keer in.');
-   bevestig=async code=>{
-     await m.enroll(TOTP.assertionForEnrollment(secret,code),'School');
-     el('sleutel').textContent='';el('qr').removeAttribute('src');toon('qr',false);
-     bevestig=null;toon('factor',false);await signOut(auth);
-     meld('Gelukt. Log nu opnieuw in met je wachtwoord en code.');
-     if(fase==='proef'){location.replace('index.html');return}
-     toon('login');
-     toon('uitleg',false);toon('uit',false);
-   };return;
- }
- if(fase!=='school')return;
  if(!p.uid) await runTransaction(db,async tx=>{
    const nu=(await tx.get(ref)).data();
    if(!nu.uid) tx.update(ref,{uid:user.uid});
@@ -157,7 +399,7 @@ async function beheer(rol){
  const datum=new Date(), y=datum.getFullYear()-(datum.getMonth()<8?1:0), jaar=y+'-'+(y+1);
  backUp(db,auth,rol,jaar);
  const lees=async naam=>(await getDocsFromServer(collection(db,naam))).docs;
- const klassen=new Map(), passen=new Map();
+ const klassen=new Map(), passen=new Map(), alle=new Map();
  const optie=(id,label,v)=>el(id).add(new Option(label,v));
  for(const [id,label] of Object.entries(rollen))
    if(rol==='beheerder'|| id.endsWith('leerkracht')) optie('rol',label,id);
@@ -169,21 +411,16 @@ async function beheer(rol){
  }
  optie('lijst','Nieuwe collega','');
  for(const d of await lees('schooltoegang')){
-   const p=d.data();
-   if(!Object.hasOwn(rollen,p.rol) || (rol!=='beheerder'&&!p.rol.endsWith('leerkracht')) || p.uid===auth.currentUser.uid) continue;
+   const p=d.data();alle.set(d.id,p);
+   if(p.los || !Object.hasOwn(rollen,p.rol) || (rol!=='beheerder'&&!p.rol.endsWith('leerkracht')) || p.uid===auth.currentUser.uid) continue;
    passen.set(d.id,p);
    optie('lijst',d.id+' · '+rollen[p.rol]+(p.actief?(p.tot?.toMillis()<=Date.now()?' · verlopen':''):' · ingetrokken'),d.id);
  }
  function velden(){
    const klas=el('klas').value, k=klassen.get(klas), leraar=el('rol').value==='klasleerkracht';
-   toon('zorg',el('rol').value==='zorgleerkracht');el('klas').required=leraar;
+   toon('zorg',el('rol').value==='zorgleerkracht');toon('vasteKlasKeuze',leraar);if(!leraar)el('klas').value='';el('klas').required=leraar;
    el('bron').replaceChildren();optie('bron','Geen vervanging','');
-   if(leraar && k) for(const uid of k.leerkracht_uids||[]){
-     const naam=[...passen].find(([,p])=>p.uid===uid)?.[0];
-   const i=k.leerkracht_uids.indexOf(uid);
-   optie('bron','Vervang '+(naam||k.leerkracht_namen?.[i]||'leerkracht …'+uid.slice(-6))+' in '+klas,uid);
-   }
-   toon('vervang',leraar);el('einde').required=false;
+   toon('vervang',false);el('einde').required=false;
  }
  el('bron').onchange=()=>el('einde').required=!!el('bron').value;
  el('klas').onchange=el('rol').onchange=velden;
@@ -208,23 +445,23 @@ async function beheer(rol){
    if(!confirm(actief?mail+' toegang geven als '+rollen[p.rol]+' '+klas+(bron?' met toegang tot de klastools tot en met '+dag:'')+'?':'Toegang intrekken voor '+mail+'?'))return;
    await runTransaction(db,async tx=>{
      const ref=pas(mail), nu=(await tx.get(ref)).data();
-     if(!!nu!==!!oud || (nu && (!nu.op.isEqual(oud.op)||nu.uid!==oud.uid)))throw Error();
+     if(!!nu!==!!oud || (nu && (nu.op?.toMillis()!==oud.op?.toMillis()||nu.uid!==oud.uid||nu.extra?.id!==oud.extra?.id)))throw Error();
      const ids=new Set();
-     if(oud?.klas) ids.add(oud.jaar+'_'+oud.klas);
+     if(oud?.klas && oud.jaar===jaar) ids.add(oud.jaar+'_'+oud.klas);
      if(actief && klas) ids.add(jaar+'_'+klas);
      const docs=await Promise.all([...ids].map(id=>tx.get(doc(db,'klasleerkrachten',id))));
-     tx.set(ref,{...p,actief,door:auth.currentUser.uid,op:serverTimestamp()});
+     tx.set(ref,{...p,...(oud?.extra?{extra:oud.extra}:{}),actief,door:auth.currentUser.uid,op:serverTimestamp()});
      for(const d of docs){
-       if(!d.exists())continue;
+       if(!d.exists()||d.data().actief===false)throw Error('Klas niet beschikbaar');
        const mails=(d.data().leerkracht_emails||[]).filter(m=>m!==mail);
        if(actief && d.id===jaar+'_'+klas)mails.push(mail);
        tx.update(d.ref,{leerkracht_emails:mails,laatsteKoppeling:mail});
      }
    });
-   location.reload();
+   bevestigOpslag(mail,'vast',actief);location.hash='personeel';location.reload();
  }
  actie('wijzig','submit',()=>opslaan(true));actie('stop','click',()=>opslaan(false));
- velden();toon('beheer');
+ velden();await regelScherm(klassen,alle,jaar,lees,rol);
 }
 if(fase==='school')await setPersistence(auth,browserSessionPersistence);
 await auth.authStateReady();

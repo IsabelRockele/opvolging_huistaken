@@ -1,6 +1,6 @@
 ﻿<!DOCTYPE html>
 <html lang="nl">
-<head>
+<head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Start schooltools – De Linde</title>
@@ -1192,7 +1192,7 @@
       </div>
       <button class="knop-banner" onclick="wijzigWachtwoordVanStart()">Wachtwoord wijzigen</button>
       <button class="knop-banner" onclick="wijzigEmailVanStart()">E-mailadres wijzigen</button>
-      <a class="knop-banner" href="output/pdf/wegwijzer_schooltools_de_linde.pdf" target="_blank" rel="noopener" title="Open de gids om hem te lezen, downloaden of afdrukken">📘 PDF-gids</a>
+      <a class="knop-banner" href="output/pdf/wegwijzer_schooltools_de_linde.pdf" target="_self" rel="noopener" title="Open de gids om hem te lezen, downloaden of afdrukken">📘 PDF-gids</a>
       <button class="knop-banner" onclick="uitloggenVanIndex()">Uitloggen</button>
     </div>
   </div>
@@ -1206,12 +1206,12 @@
     <div id="portaalHulpbalk" class="portaal-hulpbalk">
       <span><strong>Waar moet je zijn?</strong> Open één rubriek en kies de taak die je wilt uitvoeren. In iedere tool zie je waar de namen vandaan komen en of je werk bewaard is.</span>
       <div class="portaal-hulpacties">
-        <a class="portaal-pdfknop" href="output/pdf/wegwijzer_schooltools_de_linde.pdf" target="_blank" rel="noopener" title="Open de gids om hem te lezen, downloaden of afdrukken">📘 PDF-gids openen / afdrukken</a>
+        <a class="portaal-pdfknop" href="output/pdf/wegwijzer_schooltools_de_linde.pdf" target="_self" rel="noopener" title="Open de gids om hem te lezen, downloaden of afdrukken">📘 PDF-gids openen / afdrukken</a>
         <button onclick="openGebruikersHulp()">❓ Uitleg &amp; hulp</button>
       </div>
     </div>
     <div id="eersteKeerChecklist" class="eerste-check"><strong>Welkom!</strong><span>Bekijk de korte starttips. Klik op <strong>Niet meer tonen</strong> wanneer je deze herinnering niet meer nodig hebt.</span><button onclick="openGebruikersHulp()">❓ Starttips bekijken</button><button class="later" onclick="sluitEersteKeerChecklist()">Niet meer tonen</button></div>
-    <a id="rapportAlarm" hidden href="kleuterrapporten.html" target="_blank" rel="noopener" aria-live="polite"></a>
+    <a id="rapportAlarm" hidden href="kleuterrapporten.html" target="_self" rel="noopener" aria-live="polite"></a>
     <div class="portaal-keuzes" aria-label="Keuzescherm">
       <section class="portaal-sectie zorgblok">
         <div class="portaal-sectie-kop"><h2>Leerling en zorg</h2><span>gesprekken, overdracht en begeleiding</span></div>
@@ -1219,48 +1219,48 @@
           <div id="kleuterTestKnop" class="portaal-tegel zorg" style="display:none">
             <span class="portaal-tegel-icoon">🧸</span>
             <span class="portaal-title">Testklasje kleuterrapporten</span>
-            <a class="rapportBadge" id="testRapportBadge" href="kleuterrapporten-test.html?nazicht=1" target="_blank" rel="noopener" hidden></a>
+            <a class="rapportBadge" id="testRapportBadge" href="kleuterrapporten-test.html?nazicht=1" target="_self" rel="noopener" hidden></a>
             <span class="portaal-desc">Oefen met fictieve kinderen en wissel van rol. Alleen in deze browser.</span>
-            <a class="portaal-open" href="kleuterrapporten-test.html" target="_blank" rel="noopener">Oefenen</a>
+            <a class="portaal-open" href="kleuterrapporten-test.html" target="_self" rel="noopener">Oefenen</a>
           </div>
-          <a id="kleuterRapportKnop" href="kleuterrapporten.html" class="portaal-tegel zorg" target="_blank" rel="noopener" style="display:none">
+          <a id="kleuterRapportKnop" href="kleuterrapporten.html" class="portaal-tegel zorg" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">🌱</span>
             <span class="portaal-title">Kleuterrapporten</span>
             <span class="rapportBadge" id="rapportBadge" hidden></span>
             <span class="portaal-desc">Vul de rapportjes van K1, K2 en K3 in, volg de feedback en druk ze af.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="overgangKeuzeKnop" href="overgangsbespreking.html" class="portaal-tegel zorg" target="_blank" rel="noopener">
+          <a id="overgangKeuzeKnop" href="overgangsbespreking.html" class="portaal-tegel zorg" target="_self" rel="noopener">
             <span class="portaal-tegel-icoon">&#128196;</span>
             <span class="portaal-title">Overgangsbespreking</span>
             <span class="portaal-desc">Werk leerlingenfiches bij en bereid de overdracht naar de volgende klas voor.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="oudercontactKeuzeKnop" href="oudercontact.html" class="portaal-tegel zorg" target="_blank" rel="noopener" style="display:none">
+          <a id="oudercontactKeuzeKnop" href="oudercontact.html" class="portaal-tegel zorg" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#128483;</span>
             <span class="portaal-title">Oudercontact</span>
             <span class="portaal-desc">Bereid gesprekken per leerling voor en maak een nette PDF voor ouders.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="zorgoverlegKeuzeKnop" href="zorgoverleg.html" class="portaal-tegel zorg" target="_blank" rel="noopener" style="display:none">
+          <a id="zorgoverlegKeuzeKnop" href="zorgoverleg.html" class="portaal-tegel zorg" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#128172;</span>
             <span class="portaal-title">Zorgoverleg</span>
             <span class="portaal-desc">Noteer zorg, acties en evaluatie per klas en download een PDF.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="handelingsplanKeuzeKnop" href="handelingsplan.html" class="portaal-tegel zorg" target="_blank" rel="noopener" style="display:none">
+          <a id="handelingsplanKeuzeKnop" href="handelingsplan.html" class="portaal-tegel zorg" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#128221;</span>
             <span class="portaal-title">Handelingsplan</span>
             <span class="portaal-desc">Kies een leerling en volg leerplandoelen, aanpak, ouderafspraken en evaluaties doorheen de schooljaren.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="groeigroepenKeuzeKnop" href="groeigroepen.html" class="portaal-tegel groeigroepen" target="_blank" rel="noopener" style="display:none">
+          <a id="groeigroepenKeuzeKnop" href="groeigroepen.html" class="portaal-tegel groeigroepen" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#127793;</span>
             <span class="portaal-title">Groeigroepen</span>
             <span class="portaal-desc">Maak zorggroepjes met kinderen uit verschillende klassen, noteer groei en maak aangepaste rapporten.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="gokOverzichtKeuzeKnop" href="gok-overzicht.html" class="portaal-tegel zorg" target="_blank" rel="noopener" style="display:none">
+          <a id="gokOverzichtKeuzeKnop" href="gok-overzicht.html" class="portaal-tegel zorg" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#127919;</span>
             <span class="portaal-title">GOK-overzicht</span>
             <span class="portaal-desc">Duid GOK-leerlingen per klas aan en volg de gedeelde gegevens op.</span>
@@ -1272,37 +1272,37 @@
       <section class="portaal-sectie organisatieblok">
         <div class="portaal-sectie-kop"><h2>Klasorganisatie</h2><span>dagelijkse opvolging en praktische lijsten</span></div>
         <div class="portaal-sectie-grid" id="organisatiePortaalGrid">
-          <a id="huistakenKeuzeKnop" href="dashboard.html" class="portaal-tegel" target="_blank" rel="noopener">
+          <a id="huistakenKeuzeKnop" href="dashboard.html" class="portaal-tegel" target="_self" rel="noopener">
             <span class="portaal-tegel-icoon">&#128230;</span>
             <span class="portaal-title">Huistaken opvolgen</span>
             <span class="portaal-desc">Open de opvolging van je klas voor het afgeven van huistaken per leerling.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="naametikettenKeuzeKnop" href="naametiketten.html?v=20260909-scoodle-9" class="portaal-tegel administratie" target="_blank" rel="noopener" style="display:none">
+          <a id="naametikettenKeuzeKnop" href="naametiketten.html?v=20260909-scoodle-9" class="portaal-tegel administratie" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#127991;</span>
             <span class="portaal-title">Lyreco-etiketten</span>
             <span class="portaal-desc">Maak etiketten met klasnamen, eigen tekst of Scoodle Play-inloggegevens.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="klasnummersKeuzeKnop" href="klasnummers.html" class="portaal-tegel administratie" target="_blank" rel="noopener" style="display:none">
+          <a id="klasnummersKeuzeKnop" href="klasnummers.html" class="portaal-tegel administratie" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">🔢</span>
             <span class="portaal-title">Klasnummers &amp; afdrukbare klaslijst</span>
             <span class="portaal-desc">Download een liggend blad met klasnummers of een staande Word-klaslijst met lege invulkolommen.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="afwezigheidsattestenKeuzeKnop" href="afwezigheidsattesten.html" class="portaal-tegel administratie" target="_blank" rel="noopener" style="display:none">
+          <a id="afwezigheidsattestenKeuzeKnop" href="afwezigheidsattesten.html" class="portaal-tegel administratie" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#128203;</span>
             <span class="portaal-title">Afwezigheidsattesten</span>
             <span class="portaal-desc">Volg Z-, P- en B-afwezigheden digitaal op of druk een ingevulde klaslijst af.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="voorbladenKeuzeKnop" href="voorbladen.html" class="portaal-tegel administratie" target="_blank" rel="noopener" style="display:none">
+          <a id="voorbladenKeuzeKnop" href="voorbladen.html" class="portaal-tegel administratie" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">📗</span>
             <span class="portaal-title">Voorbladen rapport en toonmap</span>
             <span class="portaal-desc">Maak voor iedere leerling automatisch een voorblad met schooljaar en volledige naam.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="puntenboekKeuzeKnop" href="intelligent-puntenboek.html" class="portaal-tegel zorg" target="_blank" rel="noopener" style="display:none">
+          <a id="puntenboekKeuzeKnop" href="intelligent-puntenboek.html" class="portaal-tegel zorg" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#128202;</span>
             <span class="portaal-title">Intelligent puntenboek</span>
             <span class="portaal-desc">Voer toetsen en scores in en volg groei per leerling en leerdoel op.</span>
@@ -1314,19 +1314,19 @@
             <span class="portaal-desc">Open je eigen bord voor contractwerk en hoekenwerk.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="klasafsprakenKeuzeKnop" href="opvolgen_klasafspraken/zebra-klasafspraken.html" class="portaal-tegel zorg" target="_blank" rel="noopener" style="display:none">
+          <a id="klasafsprakenKeuzeKnop" href="opvolgen_klasafspraken/zebra-klasafspraken.html" class="portaal-tegel zorg" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#129427;</span>
             <span class="portaal-title">Klasafspraken</span>
             <span class="portaal-desc">Test de opvolging van klasafspraken, medailles, diploma's en evaluatie.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a href="klasagenda.html" class="portaal-tegel administratie" target="_blank" rel="noopener">
+          <a href="klasagenda.html" class="portaal-tegel administratie" target="_self" rel="noopener">
             <span class="portaal-tegel-icoon">&#128216;</span>
             <span class="portaal-title">Klasagenda</span>
             <span class="portaal-desc">Eerste, tweede en derde graad.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a href="klasagendav2.html" class="portaal-tegel administratie" target="_blank" rel="noopener">
+          <a href="klasagendav2.html" class="portaal-tegel administratie" target="_self" rel="noopener">
             <span class="portaal-tegel-icoon">&#128213;</span>
             <span class="portaal-title">Klasagenda nieuw</span>
             <span class="portaal-desc">Nieuwe versie - probeer & test.</span>
@@ -1338,32 +1338,32 @@
       <section class="portaal-sectie leerlabo-blok">
         <div class="portaal-sectie-kop"><h2>Speel- en leeratelier</h2><span>oefenen, ontdekken en materiaal maken</span></div>
         <div class="portaal-sectie-grid">
-          <a id="qrMakerKeuzeKnop" href="qr-maker.html" class="portaal-tegel" target="_blank" rel="noopener">
+          <a id="qrMakerKeuzeKnop" href="qr-maker.html" class="portaal-tegel" target="_self" rel="noopener">
             <span class="portaal-tegel-icoon" aria-hidden="true">▦</span>
             <span class="portaal-title">Maak een QR-code</span>
             <span class="portaal-desc">Zet een link om in een QR-code zonder vervaldatum. Download of druk af voor je klas.</span>
             <span class="portaal-open">QR-code maken ↗</span>
           </a>
-          <a id="zisaSpelgeneratorKeuzeKnop" href="https://tools.jufzisa.be/" class="portaal-tegel zisa-tool" target="_blank" rel="noopener" style="display:none">
-            <span class="portaal-tegel-icoon"><img src="https://tools.jufzisa.be/start_afbeeldingen/zisa.png" alt="Juf Zisa's Spelgenerator"></span>
-            <span class="portaal-title">Juf Zisa's Spelgenerator</span>
-            <span class="portaal-desc">Maak werkbladen, puzzels en leerspellen voor je klas.</span>
-            <span class="portaal-open">Spel maken ↗</span>
+          <a id="zisaSpelgeneratorKeuzeKnop" href="https://tools.jufzisa.be/" class="portaal-tegel zisa-tool" target="_self" rel="noopener" style="display:none">
+            <span class="portaal-tegel-icoon"><img src="https://tools.jufzisa.be/start_afbeeldingen/zisa.png" alt=""></span>
+            <span class="portaal-title">Zisa’s Tools</span>
+            <span class="portaal-desc">Maak werkbladen, puzzels en leerspellen. Meld je apart aan met je eigen Zisa-account.</span>
+            <span class="portaal-open">Zisa’s Tools openen ↗</span>
           </a>
-          <a id="woSpelenKeuzeKnop" href="https://isabelrockele.github.io/zisa-wo-spelen/" class="portaal-tegel wo-spelen-tool" target="_blank" rel="noopener" style="display:none">
+          <a id="woSpelenKeuzeKnop" href="https://isabelrockele.github.io/zisa-wo-spelen/" class="portaal-tegel wo-spelen-tool" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon" aria-hidden="true">🌍</span>
             <span class="portaal-title">Zisa WO Spelen</span>
             <span class="portaal-desc">Speelse WO-oefeningen en leeractiviteiten voor gebruik in de klas.</span>
             <span class="portaal-open">Spelen openen ↗</span>
           </a>
-          <a id="taalgroeiKeuzeKnop" href="https://isabelrockele.github.io/anders-leren/?van=schoolportaal" class="portaal-tegel taalgroei-tool" target="_blank" rel="noopener" style="display:none">
+          <a id="taalgroeiKeuzeKnop" href="https://isabelrockele.github.io/anders-leren/?van=schoolportaal" class="portaal-tegel taalgroei-tool" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon" aria-hidden="true"><img src="afbeeldingen/taalgroei-icoon-transparant.png" alt=""></span>
             <span class="portaal-title">Taalgroei</span>
             <span class="portaal-build-badge">In opbouw</span>
             <span class="portaal-desc">Gerichte woordenschat, zinnen, vertelplaten, online taken en werkbladen voor taalondersteuning. Je mag al gerust rondkijken en uitproberen.</span>
             <span class="portaal-open">Open in nieuw venster ↗</span>
           </a>
-          <a id="zisaKlasraceKeuzeKnop" href="klasrace/index.html" class="portaal-tegel tafel-tool" target="_blank" rel="noopener" style="display:none">
+          <a id="zisaKlasraceKeuzeKnop" href="klasrace/index.html" class="portaal-tegel tafel-tool" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon" aria-hidden="true">✖️</span>
             <span class="portaal-title">Zisa-klasrace</span>
             <span class="portaal-build-badge">Eigen race per klas</span>
@@ -1376,37 +1376,37 @@
       <section class="portaal-sectie adminblok">
         <div class="portaal-sectie-kop"><h2>School en administratie</h2><span>materiaal, overzicht en schoolbrede taken</span></div>
         <div class="portaal-sectie-grid" id="administratiePortaalGrid">
-          <a id="bestellingenKeuzeKnop" href="bestellingen.html" class="portaal-tegel administratie" target="_blank" rel="noopener" style="display:none">
+          <a id="bestellingenKeuzeKnop" href="bestellingen.html" class="portaal-tegel administratie" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#128218;</span>
             <span class="portaal-title">Bestellingen</span>
             <span class="portaal-desc">Werkboeken, Lyreco, stock materiaal en knutselideetjes.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="schoolverkoopKeuzeKnop" href="https://isabelrockele.github.io/schoolverkoop/school.html" class="portaal-tegel administratie" target="_blank" rel="noopener" style="display:none">
+          <a id="schoolverkoopKeuzeKnop" href="https://isabelrockele.github.io/schoolverkoop/school.html" class="portaal-tegel administratie" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#127799;</span>
             <span class="portaal-title">Verkoop kerstrozen en truffels</span>
             <span class="portaal-desc">Volg bestellingen, klassen, leverancier en opbrengst van de schoolverkoop op.</span>
             <span class="portaal-open">Verkoop openen</span>
           </a>
-          <a id="huiswerkklasKeuzeKnop" href="huiswerkklas.html?v=20260910-alleen-naar-huis-pdf-1" class="portaal-tegel administratie" target="_blank" rel="noopener" style="display:none">
+          <a id="huiswerkklasKeuzeKnop" href="huiswerkklas.html?v=20260910-alleen-naar-huis-pdf-1" class="portaal-tegel administratie" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#9997;</span>
             <span class="portaal-title">Huiswerkklas</span>
             <span class="portaal-desc">Vink per dinsdag of donderdag de aanwezigen af.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="schoolbeheerKeuzeKnop" href="schoolbeheer.html?v=20261026-budgetinfo-2" class="portaal-tegel administratie" target="_blank" rel="noopener" style="display:none">
+          <a id="schoolbeheerKeuzeKnop" href="schoolbeheer.html?v=20261026-budgetinfo-2" class="portaal-tegel administratie" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#127979;</span>
             <span class="portaal-title">Klaslijsten</span>
             <span class="portaal-desc">Open klaslijst, refter, activiteiten en aankopen voor secretariaat of je eigen klas.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="fotoOverzichtKeuzeKnop" href="foto-overzicht.html?v=20260917-overzicht-5" class="portaal-tegel administratie" target="_blank" rel="noopener" style="display:none">
+          <a id="fotoOverzichtKeuzeKnop" href="foto-overzicht.html?v=20260917-overzicht-5" class="portaal-tegel administratie" target="_self" rel="noopener" style="display:none">
             <span class="portaal-tegel-icoon">&#128247;</span>
             <span class="portaal-title">Foto-overzicht school</span>
             <span class="portaal-desc">Toont welke kinderen niet op de foto mogen en welke formulieren nog ontbreken.</span>
             <span class="portaal-open">Openen</span>
           </a>
-          <a id="schooloverzichtKnop" style="display:none" href="schooloverzicht.html" class="portaal-tegel school" target="_blank" rel="noopener">
+          <a id="schooloverzichtKnop" style="display:none" href="schooloverzicht.html" class="portaal-tegel school" target="_self" rel="noopener">
             <span class="portaal-tegel-icoon">&#127979;</span>
             <span class="portaal-title">Schooloverzicht</span>
             <span class="portaal-desc">Kies een klas om schoolbreed te ondersteunen.</span>
@@ -1548,7 +1548,7 @@
     <a hidden id="beheerInstellen" href="beheer.html?v=20261221-3">Tweede stap instellen</a>
     <form method="dialog" style="margin-top:16px"><button style="cursor:pointer;border:none;background:#006961;color:white;padding:12px 18px;border-radius:8px;font:inherit">Terug naar mijn schooltools</button></form>
   </dialog>
-  <script type="module" src="script.js?v=20261221-proef-3"></script>
+  <script type="module" src="script.js?v=schooltoegang1"></script>
   <script type="module" src="secretariaat-meldingenbalk.js?v=20260824-2"></script>
 </body>
 </html>

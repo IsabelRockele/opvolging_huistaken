@@ -11,7 +11,7 @@ import * as firestore from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-
 import {volgNazicht,testOverzicht,telWachtend,melding,periodeNaam} from './kleuterrapporten/nazicht.mjs';
 import {directieOverzicht} from './kleuterrapporten/directie.mjs?v=7';
 
-const app=initializeApp({apiKey:'AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ',authDomain:'huiswerkapp-a311e.firebaseapp.com',projectId:'huiswerkapp-a311e'});
+const app=initializeApp((await import('./config.js')).firebaseConfig);
 const oefenen=location.pathname.endsWith('/kleuterrapporten-test.html');
 if(oefenen!==document.body.hasAttribute('data-testklas')) throw Error('Onbekende rapportpagina');
 const db=oefenen?null:getFirestore(app);
@@ -234,8 +234,8 @@ async function laad(ookKlassen,gekozenId,wachtend=false) {
       } else {
         const koppelingen=collection(db,'klasleerkrachten');
         const resultaten=await Promise.allSettled([
-          getDocs(query(koppelingen,where('leerkracht_uids','array-contains',gebruiker.uid))),
-          getDocs(query(koppelingen,where('leerkracht_emails','array-contains',gebruiker.email.toLowerCase())))
+          getDocs(query(koppelingen,window.schoolFilter(where,'leerkracht_uids','array-contains',gebruiker.uid))),
+          getDocs(query(koppelingen,window.schoolFilter(where,'leerkracht_emails','array-contains',gebruiker.email.toLowerCase())))
         ]);
         if(resultaten.every(r=>r.status==='rejected')) throw resultaten[0].reason;
         ids=kleuterKlassen(resultaten,jaar);

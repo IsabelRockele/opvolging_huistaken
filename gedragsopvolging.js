@@ -31,14 +31,7 @@ import {
 import { probeerVeiligheidskopie } from "./firebase-veiligheid.js";
 
 // ⚠️ Dit is dezelfde config als in script.js (huiswerkapp-a311e)
-const firebaseConfig = {
-  apiKey: "AIzaSyA7KxXMvZ4dzBQDut3CMyWUblLte2tFzoQ",
-  authDomain: "huiswerkapp-a311e.firebaseapp.com",
-  projectId: "huiswerkapp-a311e",
-  storageBucket: "huiswerkapp-a311e.appspot.com",
-  messagingSenderId: "797169941164",
-  appId: "1:797169941164:web:511d9618079f1378d0fd09",
-};
+import {firebaseConfig as firebaseConfig} from './config.js';
 
 // ➜ voorkom fout "app already exists" als script.js al initialiseert
 let app;
@@ -124,8 +117,8 @@ async function bepaalGedragToegang() {
 
   const email = String(currentUser.email || '').toLowerCase();
   const snaps = await Promise.all([
-    getDocs(query(collection(db, 'klasleerkrachten'), where('leerkracht_uids', 'array-contains', currentUser.uid))),
-    email ? getDocs(query(collection(db, 'klasleerkrachten'), where('leerkracht_emails', 'array-contains', email))) : Promise.resolve({ docs: [] })
+    getDocs(query(collection(db, 'klasleerkrachten'), window.schoolFilter(where,'leerkracht_uids', 'array-contains', currentUser.uid))),
+    email ? getDocs(query(collection(db, 'klasleerkrachten'), window.schoolFilter(where,'leerkracht_emails', 'array-contains', email))) : Promise.resolve({ docs: [] })
   ]);
   const eigenKlassen = new Set();
   snaps.forEach(snap => snap.docs.forEach(d => {
@@ -134,6 +127,11 @@ async function bepaalGedragToegang() {
     const klas = String(item.klas || item.klasId || '').trim();
     if (klas) eigenKlassen.add(klas);
   }));
+  const pas = window.schoolPas((await getDoc(doc(db,'schooltoegang',currentUser.email.toLowerCase()))).data());
+  if(pas?.bron){
+    if(pas.jaar!==gedragSchooljaar||!eigenKlassen.has(pas.klas))throw Error('Controleer de vervanging.');
+    targetUserId=pas.bron;actieveKlas=pas.klas;return;
+  }
   actieveKlas = eigenKlassen.has(gevraagdeKlas)
     ? gevraagdeKlas
     : [...eigenKlassen].sort((a,b) => a.localeCompare(b, 'nl', { numeric:true }))[0] || '';
