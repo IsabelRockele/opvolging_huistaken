@@ -213,11 +213,11 @@ function standaardMail(soort){
    onderwerp:'Uw bezoek aan GO! Basisschool De Linde',
    tekst:`Beste inspecteur,
 
-Tijdens de afgesproken bezoekuren kunt u onze schooltools in leesstand bekijken. Bij de start van het bezoek sturen we een persoonlijke aanmeldlink naar uw werkmailadres. De afzender is noreply@huiswerkapp-a311e.firebaseapp.com. Kijk ook bij ongewenste e-mail.
+U kunt onze schooltools al vóór uw fysieke bezoek raadplegen zodra de afgesproken toegangsperiode ingaat. U kunt de gegevens alleen lezen. We sturen u dan een persoonlijke aanmeldlink naar uw werkmailadres. De afzender is noreply@huiswerkapp-a311e.firebaseapp.com. Kijk ook bij ongewenste e-mail.
 
 Open de link en vul het e-mailadres in waarop u hem kreeg. U hebt geen wachtwoord nodig. Elke inspecteur krijgt een eigen link. Deel die niet en meld u na afloop af.
 
-Is de link verlopen of al gebruikt? Antwoord op deze mail om tijdens de bezoekuren een nieuwe link te vragen.
+Is de link verlopen of al gebruikt? Antwoord op deze mail om tijdens de toegangsperiode een nieuwe link te vragen.
 
 Met vriendelijke groeten
 De directie
@@ -257,7 +257,7 @@ function verbindMails(alle){
    const inspectie=type==='inspectie';
    toon('inspectieroute',inspectie);toon('personeelsmail',!inspectie);
    el('mailtitel').textContent='Voorbeeldmail · '+({vast:'Nieuwe collega',tijdelijk:'Vervanger',inspectie:'Inspectie'})[type];
-   el('mailuitleg').textContent=inspectie?'Kopieer deze uitleg naar je mailprogramma. De persoonlijke aanmeldlink verstuur je apart bij de start van het bezoek.':'Kopieer de mail naar je mailprogramma. Stuur hem zodra je de toegang hebt ingesteld.';
+   el('mailuitleg').textContent=inspectie?'Kopieer deze uitleg naar je mailprogramma. Verstuur de persoonlijke aanmeldlink apart zodra de toegang ingaat. Dat kan al vóór het fysieke bezoek.':'Kopieer de mail naar je mailprogramma. Stuur hem zodra je de toegang hebt ingesteld.';
    toonMail(standaardMail(type));
    lijst.replaceChildren(new Option('Algemene mail',''));
    if(inspectie)return;

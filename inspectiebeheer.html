@@ -11,32 +11,32 @@ h1,h2,h3{margin:0 0 8px}main p{margin:6px 0 12px}
 #mailvoorbeeld{scroll-margin-top:135px}#mailtekst{padding:10px}#beheer [hidden]{display:none}
 </style>
 <section class="card">
-<h2>1. Wie komt er en wanneer?</h2>
-<p>Vul voor elke inspecteur het eigen werkadres in. Voor de volgende inspecteur blijven de uren staan. Na de eindtijd stopt de toegang vanzelf.</p>
+<h2>1. Vanaf wanneer mag de inspecteur meelezen?</h2>
+<p>De inspecteur kan al <strong>vóór het fysieke bezoek</strong> de schooltools bekijken. Komt de inspecteur op 15 januari? Kies dan bijvoorbeeld bij <strong>Lezen vanaf</strong> 5 januari om 8 uur. Bij <strong>Lezen tot</strong> kies je wanneer de toegang vanzelf stopt.</p>
 <form id="form">
 <label>Werkadres van de inspecteur<input id="email" type="email" required autocomplete="off" placeholder="naam@voorbeeld.be"></label>
 <div class="controls"><label>Lezen vanaf<input id="vanaf" type="datetime-local" required></label><label>Lezen tot<input id="tot" type="datetime-local" required></label></div>
-<small>Kies de werkelijke bezoekuren op je computer. Bewaren verstuurt nog geen mail.</small>
+<small>Vul voor elke inspecteur het eigen werkadres in. De gekozen periode blijft staan voor de volgende inspecteur. Bewaren verstuurt geen mail.</small>
 <div class="actions"><button id="bewaar">Inspecteur toevoegen</button></div>
 </form>
 <p id="status" role="status"></p><button type="button" id="nogeen" hidden>Nog een inspecteur toevoegen</button>
 </section>
 <h2>Per inspecteur</h2>
-<p>Stuur vooraf de uitleg. Bij de start van het bezoek klik je voor elke persoon op <strong>Aanmeldlink versturen</strong>. Firebase stuurt de link naar dat adres. Een wachtwoord is niet nodig.</p>
+<p>Stuur de voorbeeldmail gerust vooraf. Zodra de gekozen periode begint, klik je zelf bij elke inspecteur op <strong>Aanmeldlink versturen</strong>. Firebase stuurt de link naar dat adres. Een wachtwoord is niet nodig.</p>
 <p id="geen">Na het bewaren verschijnt hier voor elke inspecteur een kaart met de knoppen voor stap 2 en 3.</p>
 <div id="lijst"></div>
 <details id="archief" hidden><summary>Eerdere en ingetrokken bezoeken</summary><div id="oudeLijst"></div></details>
-<details><summary>Geen mail ontvangen of link verlopen?</summary><p>Laat de inspecteur ook bij ongewenste e-mail kijken. Tijdens de bezoekuren kun je via dezelfde knop een nieuwe link sturen. Elke inspecteur gebruikt zijn eigen link.</p></details>
+<details><summary>Geen mail ontvangen of link verlopen?</summary><p>Laat de inspecteur ook bij ongewenste e-mail kijken. Zolang de toegang actief is, kun je via dezelfde knop een nieuwe link sturen. Elke inspecteur gebruikt zijn eigen link.</p></details>
 <details><summary>Wat kan de inspecteur bekijken?</summary><p>Alleen lezen in Overgangsbespreking, Oudercontact, Zorgoverleg, Handelingsplan, Groeigroepen en GOK-overzicht.</p><a class="button" id="test" hidden href="inspectie.html?simulatie=1">Inspectieweergave testen</a></details>
 <button id="refresh">Lijst vernieuwen</button>
 <section class="card" id="mailvoorbeeld" hidden>
   <h2>Voorbeeldmail voor de inspecteur</h2>
   <p>Voor <strong id="mailadres"></strong>. Controleer het adres en plak het onderwerp en de tekst in je eigen e-mail. Pas de ondertekening aan indien nodig.</p>
-  <p>Na het mailen ga je terug naar de kaart van de inspecteur. Bij de start kies je daar Aanmeldlink versturen.</p>
+  <p>Na het mailen ga je terug naar de kaart van de inspecteur. Zodra de toegang ingaat, klik je zelf op Aanmeldlink versturen. Dat kan al vóór het fysieke bezoek.</p>
   <label>Onderwerp<input id="mailonderwerp" readonly style="width:100%;box-sizing:border-box"></label>
   <button id="kopieermailonderwerp" type="button">Onderwerp kopiëren</button>
   <label style="display:block;margin-top:16px">Mailtekst<textarea id="mailtekst" readonly rows="17" style="display:block;width:100%;box-sizing:border-box;line-height:1.55;padding:12px;font:inherit"></textarea></label>
   <button id="kopieermailtekst" type="button">Mailtekst kopiëren</button>
   <p role="status" id="kopiestatus"></p></section>
-  </main><script type="module" src="inspectiebeheer.mjs?v=schoollink2"></script></html>
+  </main><script type="module" src="inspectiebeheer.mjs?v=schoollink3"></script></html>
 

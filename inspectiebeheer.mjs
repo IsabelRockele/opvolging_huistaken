@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id), user=await readyUser();
 
 import {voorbeeldRol,toonVoorbeeld} from './beheervoorbeeld.mjs';
 import {beheerders} from './backup.mjs';
-import {koppelVoorbeeldmail} from './inspectiemail.mjs';
+import {koppelVoorbeeldmail} from './inspectiemail.mjs?v=toegang3';
 async function beheerRol(){
   if(!user?.email)return null;
   const token=await user.getIdTokenResult();
@@ -39,7 +39,7 @@ if(!echteRol||simulatie&&(echteRol!=='beheerder'||simulatie==='ongeldig')){
     $('email').value='';$('email').readOnly=false;
     $('bewaar').textContent='Inspecteur toevoegen';
     $('email').focus();
-    status('De bezoekuren zijn behouden. Vul het volgende persoonlijke werkadres in.');
+    status('De gekozen periode blijft staan. Vul het volgende persoonlijke werkadres in.');
   }
   $('nogeen').onclick=nieuw;
   function knop(t,fn){
@@ -65,7 +65,7 @@ if(!echteRol||simulatie&&(echteRol!=='beheerder'||simulatie==='ongeldig')){
         try{
           const recent=(await getDocFromServer(s.ref)).data();
           if(!recent?.actief||recent.tot.toMillis()<=Date.now()||!recent.gewijzigdOp.isEqual(g.gewijzigdOp))throw Error('Het bezoek is gewijzigd. Vernieuw de lijst.');
-          if(recent.vanaf.toMillis()>Date.now())throw Error('Het bezoek is nog niet begonnen. Verstuur de link vanaf '+tijd(recent.vanaf)+'.');
+          if(recent.vanaf.toMillis()>Date.now())throw Error('De toegang begint later. Verstuur de link vanaf '+tijd(recent.vanaf)+'.');
           await sendSignInLinkToEmail(auth,s.id,{url:new URL('inspectie-aanmelden.html',location.href).href,handleCodeInApp:true});
           feedback.textContent='Link verstuurd naar '+s.id+' om '+new Date().toLocaleTimeString('nl-BE')+'.';
           verzonden.set(s.id,feedback.textContent);
@@ -73,7 +73,7 @@ if(!echteRol||simulatie&&(echteRol!=='beheerder'||simulatie==='ongeldig')){
         finally{stuur.disabled=false}
       });
       const stap2=document.createElement('strong');stap2.textContent='2. Stuur zelf de uitleg via je mailprogramma';
-      const stap3=document.createElement('strong');stap3.textContent='3. Verstuur bij de start de persoonlijke link';
+      const stap3=document.createElement('strong');stap3.textContent='3. Verstuur de link zodra de toegang ingaat';
       row.append(stap2,mail,stap3,stuur,feedback);
     }
     const edit=knop(geldig?'Uren wijzigen':'Nieuw bezoek plannen',()=>{
@@ -82,7 +82,7 @@ if(!echteRol||simulatie&&(echteRol!=='beheerder'||simulatie==='ongeldig')){
       $('bewaar').textContent=geldig?'Nieuwe uren bewaren':'Nieuw bezoek bewaren';
       if(!geldig){$('vanaf').value='';$('tot').value=''}
       if(geldig){$('vanaf').value=local(g.vanaf.toDate());$('tot').value=local(g.tot.toDate())}
-      $('vanaf').focus();status('Controleer de bezoekuren voor '+s.id+'.');
+      $('vanaf').focus();status('Controleer de toegangsperiode voor '+s.id+'.');
     });
     row.append(edit);
     if(geldig)row.append(knop('Toegang intrekken',simulatie?null:async()=>{

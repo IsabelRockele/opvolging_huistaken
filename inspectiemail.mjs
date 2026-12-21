@@ -11,13 +11,13 @@ export function voorbeeldmail(bezoek,nu=Date.now(),url=new URL('inspectie-aanmel
 
 Voor uw bezoek aan basisschool De Linde hebben we tijdelijke leestoegang ingesteld. U kunt de gegevens raadplegen van ${datum.format(begin)} tot ${datum.format(einde)} (Belgische tijd).
 
-Bij aanvang ontvangt u een aparte e-mail van noreply@huiswerkapp-a311e.firebaseapp.com met een persoonlijke aanmeldlink. Controleer ook uw ongewenste e-mail.
+U kunt al vóór uw fysieke bezoek aan de school beginnen met de voorbereiding. Zodra de toegangsperiode ingaat, kunnen wij u de link sturen. U ontvangt dan een aparte e-mail van noreply@huiswerkapp-a311e.firebaseapp.com met een persoonlijke aanmeldlink. Controleer ook uw ongewenste e-mail.
 
-1. Open de link tijdens de bezoekperiode.
+1. Open de link tijdens de toegangsperiode.
 2. Vul het werkmailadres in waarop u de link ontving en meld u aan. U hebt geen wachtwoord nodig.
 3. Kies de gewenste schooltool. U kunt de gegevens alleen lezen. Meld u na gebruik af.
 
-Deel deze link met niemand. Is de link verlopen of al gebruikt? Antwoord op deze mail om tijdens de bezoekperiode een nieuwe link te vragen. Na de eindtijd vervalt uw toegang automatisch.
+Deel deze link met niemand. Is de link verlopen of al gebruikt? Antwoord op deze mail om tijdens de toegangsperiode een nieuwe link te vragen. Na de eindtijd vervalt uw toegang automatisch.
 
 Met vriendelijke groeten
 
