@@ -588,7 +588,20 @@ function gesimuleerdePaspoorten(gesimuleerdRol) {
   };
 }
 
+// Alleen een snelkoppeling. Het bord zelf gebruikt de aangemelde gebruiker.
+async function toonEigenContractbord(user) {
+  const knop = document.getElementById('bibiContractbordKnop');
+  if (!knop || user.isAnonymous || !user.email) return;
+  const invoer = new TextEncoder().encode('bibi-tegel-v1:' + user.uid);
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', invoer));
+  const sleutel = Array.from(bytes, x => x.toString(16).padStart(2,'0')).join('');
+  if (sleutel !== '13f41fca872418476d84719da57be2ea0973cde4f15581b4417816a86cca7190') return;
+  if (auth.currentUser?.uid === user.uid) knop.style.display = '';
+}
+
 async function toonSchooloverzichtKnopAlsNodig(user) {
+  const bibi = document.getElementById('bibiContractbordKnop');
+  if (bibi) bibi.style.display = 'none';
   stopRapportMeldingen?.();
   const huistakenKnop = document.getElementById('huistakenKeuzeKnop');
   const overgangKnop = document.getElementById('overgangKeuzeKnop');
@@ -721,6 +734,7 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
     localStorage.setItem(cacheKey, JSON.stringify({ isSchoolBreed, isSecretariaat, heeftKlasbeheer, rol }));
 
     // Update knoppen met verse data (corrigeert cache indien nodig)
+    if (rol !== 'inspectie') await toonEigenContractbord(user).catch(() => {});
     pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestellingenKnop, oudercontactKnop, schoolKnop, groeigroepenKnop, zorgoverlegKnop, huiswerkklasKnop,
       klasafsprakenKnop,
       isSchoolBreed, isSecretariaat, heeftKlasbeheer, rol, magKleuterrapporten(rol,rolSnap.data()?.kleuterrapporten,gekoppeld));
