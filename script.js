@@ -664,6 +664,16 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
     const rolSnap = rolResult.value;
     const rol = rolSnap.exists() ? String(rolSnap.data().rol || '').toLowerCase() : '';
     const isBeheerder = rol === 'beheerder';
+    // Alleen tijdens de proef. De definitieve versie controleert de toegangspas.
+    if (isBeheerder && !document.getElementById('schoolBeheerKnop')) {
+      const link = document.createElement('a');
+      link.id = 'schoolBeheerKnop';
+      link.className = 'knop-banner';
+      link.textContent = 'Beheer';
+      link.href = 'beheer.html';
+      document.querySelector('.banner-account-tekst')?.after(link);
+    }
+    // Einde proefknop.
     const gekoppeld = kleuterKlassen([uidResult,emailResult],huidigSchooljaarVoorMeldingen()).length>0;
     if (isBeheerder || rol === 'directie' || (rol === 'zorgleerkracht' && rolSnap.data()?.kleuterrapporten === true)) {
       import('./kleuterrapporten/opruimen.mjs?v=9').then(m=>m.ruimOp(db,user.uid,rol==='directie'))
@@ -772,7 +782,36 @@ window.login = function () {
   const email = document.getElementById("email").value;
   const password = document.getElementById("password").value;
   signInWithEmailAndPassword(auth, email, password)
-    .catch((error) => {
+    .catch(async (error) => {
+      if (error.code === 'auth/multi-factor-auth-required') {
+        document.getElementById('password').value = '';
+        const {getMultiFactorResolver, TotpMultiFactorGenerator} =
+          await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js');
+        const resolver = getMultiFactorResolver(auth,error);
+        const hint = resolver.hints.find(h => h.factorId === 'totp');
+        if (!hint) return alert('Neem contact op met de beheerder voor je tweede stap.');
+        const venster = document.getElementById('tweedeStap');
+        const form = venster.querySelector('form');
+        const melding = venster.querySelector('p');
+        const knop = form.querySelector('button[type=submit]');
+        melding.textContent = '';
+        form.reset();
+        form.onsubmit = async e => {
+          e.preventDefault();
+          knop.disabled = true;
+          try {
+            const bewijs = TotpMultiFactorGenerator.assertionForSignIn(hint.uid,form.elements.code.value);
+            await resolver.resolveSignIn(bewijs);
+            venster.close();
+          } catch (fout) {
+            melding.textContent = fout.code === 'auth/invalid-verification-code'
+              ? 'Probeer de actuele code uit je app.' : 'Sluit dit venster en meld opnieuw aan.';
+          } finally { form.reset(); knop.disabled = false; }
+        };
+        venster.onclose = () => { form.reset(); form.onsubmit = null; };
+        venster.showModal();
+        return;
+      }
       alert("Fout bij inloggen: " + error.message);
     });
 };

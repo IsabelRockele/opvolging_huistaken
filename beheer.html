@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beheer · Opvolging huistaken</title>
+<style>
+*{box-sizing:border-box}body{background:#edf5f5;color:#143942;font:17px/1.5 system-ui;margin:0}
+main{max-width:680px;margin:5vh auto;padding:24px}section{border-radius:18px;background:white;padding:24px;margin:16px 0}
+input,select,button,a{font:inherit;border:1px solid #87a7ae;border-radius:9px;padding:10px;margin:5px 0 12px;width:100%;display:block}
+button,a{background:#006961;color:white;border:0;text-align:center;cursor:pointer}button:disabled{opacity:.5}
+.secondary{background:#e2f2ef;color:#114744}#stop{background:#942f37}h1,h2{line-height:1.2;margin:0 0 16px}
+#bericht{font-weight:600;overflow-wrap:anywhere}code{overflow-wrap:anywhere}small{display:block;color:#42646c}
+[hidden]{display:none}
+</style>
+<main><small>OPVOLGING HUISTAKEN</small><h1>Beheer</h1>
+<p role="status" id="bericht">Even geduld…</p>
+<section id="voorbereiding" hidden><h2>Je beheeraccount</h2>
+<p id="mailstatus"></p>
+<p>Voor de tweede stap heb je een authenticator-app op je eigen telefoon nodig. De app maakt telkens een nieuwe zescijferige code. Geef de sleutel of een code nooit door.</p>
+<p>Personeel beheren, inspectietoegang en de nieuwe back-up komen hier beschikbaar na de overstap.</p>
+<button id="begin" hidden>Tweede stap instellen</button></section>
+<section id="login" hidden><form id="account">
+<label>Persoonlijk schooladres<input required type="email" id="mail" autocomplete="username"></label>
+<label>Wachtwoord<input required type="password" id="wachtwoord" autocomplete="current-password"></label>
+<button>Inloggen</button><button class="secondary" value="nieuw">Eerste keer registreren</button>
+<button type="button" class="secondary" id="herstel">Wachtwoord vergeten</button></form></section>
+<section id="factor" hidden><h2>Tweestapsverificatie</h2>
+<div id="uitleg" hidden>
+<p>Open je authenticator-app op je telefoon. Voeg een account toe en kies ‘QR-code scannen’. Scan deze code en vul hieronder de zes cijfers in.</p>
+<img id="qr" hidden alt="Persoonlijke QR-code voor je authenticator" style="max-width:100%;display:block;margin:auto">
+<details><summary>Kun je niet scannen?</summary>Kies handmatig toevoegen en een tijdgebonden code. Geef het account de naam De Linde en vul deze sleutel in.<br><code id="sleutel"></code></details>
+<small>Hou de QR-code en sleutel privé. Maak geen schermafbeelding.</small></div>
+<form id="controle"><label>Code uit je authenticator-app<input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><button>Code bevestigen</button></form></section>
+<a href="index.html" id="verder" hidden>Naar mijn schooltools</a>
+<section id="bezoek" hidden><h2>Inspectiebezoek</h2>
+<p>Plan de leesperiode, maak een tijdelijk wachtwoord aan of trek een bezoek eerder in.</p>
+<a href="inspectiebeheer.html">Inspectietoegang beheren</a></section>
+<section id="kopie" hidden><h2>Back-up maken</h2>
+<p id="omvang"></p>
+<details open><summary><strong>Hoe bewaar ik de back-up?</strong></summary>
+<ol><li>Maak op je beveiligde schoollaptop een map <strong>Back-ups school</strong> die alleen bevoegde collega's kunnen openen.</li>
+<li>Controleer het schooljaar en klik op <strong>Back-up downloaden</strong>. Kies de map en klik op <strong>Opslaan</strong>.</li>
+<li>Krijg je geen keuze? Open <strong>Verkenner → Downloads</strong>. Klik één keer op het bestand, druk op <strong>Ctrl + X</strong>, ga naar je map en druk op <strong>Ctrl + V</strong>.</li>
+<li>Controleer of je het bestand met de juiste datum ziet. Bewaar ook de vorige versie.</li></ol>
+<p><strong>Je hoeft het bestand niet te openen.</strong> Een JSON-bestand is bedoeld voor de computer. Zie je tekst met veel haakjes en aanhalingstekens? Dat is normaal. Sluit het zonder wijzigingen op te slaan.</p>
+<small>Dit bestand bevat leesbare leerlinggegevens. Deel het niet via e-mail en bewaar het niet in een openbare of persoonlijke map. Maak de kopie bij voorkeur wanneer niemand gegevens wijzigt.</small></details>
+<label>Schooljaar<input id="schooljaar"></label>
+<button id="download" type="button">Back-up downloaden</button>
+<p role="status" id="voortgang" style="overflow-wrap:anywhere"></p></section>
+<section id="beheer" hidden><h2>Personeel beheren</h2>
+<label>Bestaande toegang<select id="lijst"></select></label>
+<form id="wijzig">
+<label>Persoonlijk e-mailadres<input required type="email" id="adres"></label>
+<label>Rol<select id="rol"></select></label>
+<small id="zorg" hidden>Een zorgleerkracht heeft schoolbrede inzage volgens de bestaande rechten.</small>
+<label>Klas<select id="klas"></select></label>
+<label id="vervang">Wie wordt vervangen?<select id="bron"></select><small>Kies de vaste leerkracht om in de bestaande klastools verder te werken. De vervanger gebruikt een eigen account.</small></label>
+<label>Toegang tot en met<input type="date" id="einde"></label>
+<small>Bij vervanging is een einddatum verplicht. Geef de collega zelf de aanmeldlink.</small>
+<button>Toegang opslaan</button><button type="button" id="stop" hidden>Toegang intrekken</button>
+</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=20261221-1"></script></html>
