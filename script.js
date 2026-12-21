@@ -56,8 +56,16 @@ onAuthStateChanged(auth, async (user) => {
       if (['beheerder','secretariaat','zorgcoordinator','directie'].includes(p.rol)) {
         const a=document.createElement('a');
         a.href='beheer.html'; a.textContent='Beheer'; a.className='knop-banner'; a.id='schoolBeheerKnop';
-        if(p.rol==='beheerder') document.querySelector('.banner-account-tekst')?.after(a);
-        else {
+        const keuze=p.rol==='beheerder'&&new URLSearchParams(location.search).get('beheerder')!=='1'
+          ? sessionStorage.getItem('lindeGekozenRol_'+user.uid) : null;
+        const voorbeeld=['secretariaat','directie','zorgcoordinator'].includes(keuze);
+        if(voorbeeld){
+          a.href+='?voorbeeld='+keuze;
+          a.title='Beheer bekijken zonder iets te wijzigen';
+        }
+        if(p.rol==='beheerder'&&!voorbeeld){
+          if(!keuze||keuze==='beheerder') document.querySelector('.banner-account-tekst')?.after(a);
+        } else {
           a.className='portaal-pdfknop';
           a.style.cssText='display:inline-flex;background:#006961;color:white;padding:10px 24px;border-radius:10px;margin-bottom:12px;font-weight:bold;text-decoration:none';
           document.querySelector('#portaalLaadmelding')?.before(a);

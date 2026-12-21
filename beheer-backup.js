@@ -1,13 +1,14 @@
 import {bronnen,selectie,bestandsnaam} from './backup.mjs';
 import {backupWaarde} from './klassen-backup.js';
 import {getDocsFromServer,getDocFromServer,collection,doc} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-export function backUp(db,auth,rol,jaar){
+export function backUp(db,auth,rol,jaar,simulatie=false){
  const el=id=>document.getElementById(id);
  const beperkt=rol==='secretariaat';
  const scope=beperkt?'Klaslijsten, GOK en klaskoppelingen.':'Centrale klasdocumenten met GOK, klaskoppelingen, overgangsprojecten en overdrachtsdossiers.';
  el('omvang').textContent=scope+' Dit is een back-up van deze onderdelen van alle klassen.';
  el('schooljaar').value=jaar;
  el('kopie').hidden=false;
+ if(simulatie){el('download').disabled=true;return}
  const user=auth.currentUser;
  async function controle(){
    if(auth.currentUser?.uid!==user.uid) throw Error();

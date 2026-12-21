@@ -1,8 +1,9 @@
 import {app,auth,db,readyUser,blokkeer} from './inspectie-toegang.mjs?v=20261022-1';
-import {doc,getDocFromServer,getDocsFromServer,collection,setDoc,updateDoc,Timestamp,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import {doc,getDocFromServer,getDocsFromServer,collection,runTransaction,updateDoc,Timestamp,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import {sendSignInLinkToEmail} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 const $=id=>document.getElementById(id), user=await readyUser();
 
+import {voorbeeldRol,toonVoorbeeld} from './beheervoorbeeld.mjs';
 import {beheerders} from './backup.mjs';
 import {koppelVoorbeeldmail} from './inspectiemail.mjs';
 async function beheerRol(){
@@ -15,57 +16,128 @@ async function beheerRol(){
   return rol===p.rol?rol:null;
 }
 const echteRol=await beheerRol().catch(()=>null);
-if(!echteRol){
+const simulatie=voorbeeldRol(user);
+if(!echteRol||simulatie&&(echteRol!=='beheerder'||simulatie==='ongeldig')){
   blokkeer('Meld je aan met je schooladres en wachtwoord als beheerder.');
 }else{
-  if(echteRol==='beheerder')$('test').hidden=false;
+  if(simulatie)toonVoorbeeld(simulatie);
+  if(!simulatie&&echteRol==='beheerder')$('test').hidden=false;
   else $('test').remove();
-  const voorbeeld=koppelVoorbeeldmail($,async adres=>(await getDocFromServer(doc(db,'inspectiebezoeken',adres))).data());
+  const demoBezoeken=new Map();
+  const voorbeeld=koppelVoorbeeldmail($,async adres=>demoBezoeken.get(adres)||(await getDocFromServer(doc(db,'inspectiebezoeken',adres))).data());
   $('beheer').hidden=false;
   const local=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
-  $('vanaf').value=local(new Date());$('tot').value=local(new Date(Date.now()+7*86400000));
   const email=()=>$('email').value.trim().toLowerCase();
   const status=s=>$('status').textContent=s;
-  if(echteRol==='beheerder')$('test').onclick=()=>localStorage.setItem('lindeSimuleerRol_'+user.uid,'inspectie');
-  async function refresh(){voorbeeld.sluit();
-    const rows=await getDocsFromServer(collection(db,'inspectiebezoeken'));$('lijst').replaceChildren();
-    if(rows.empty){$('lijst').textContent='Nog geen inspecteurs ingesteld.';return;}
-    rows.forEach(s=>{
-      const g=s.data(),row=document.createElement('div');row.className='entry';
-      const state=!g.actief?'Ingetrokken':g.tot.toMillis()<=Date.now()?'Afgelopen':g.vanaf.toMillis()>Date.now()?'Nog niet begonnen':'Actief';
-      const p=document.createElement('p');p.textContent=`${s.id} — ${state} — ${g.vanaf.toDate().toLocaleString('nl-BE')} tot ${g.tot.toDate().toLocaleString('nl-BE')}`;
-      const edit=document.createElement('button');edit.textContent='Selecteren';edit.onclick=()=>{voorbeeld.sluit();$('email').value=s.id;$('vanaf').value=local(g.vanaf.toDate());$('tot').value=local(g.tot.toDate());};
-      const revoke=document.createElement('button');revoke.textContent='Toegang intrekken';revoke.disabled=!g.actief;
-      revoke.onclick=async()=>{try{await updateDoc(s.ref,{actief:false,gewijzigdDoor:user.uid,gewijzigdOp:serverTimestamp()});status('Toegang ingetrokken.');await refresh();}catch(e){status('Intrekken mislukt: '+e.message);}};
-      row.append(p,edit);
-      if(g.actief && g.tot.toMillis()>Date.now()){
-        const stuur=document.createElement('button');stuur.textContent='Aanmeldlink versturen';
-        stuur.onclick=async()=>{
-          if(!confirm('Persoonlijke aanmeldlink versturen naar '+s.id+'?'))return;
-          stuur.disabled=true;
-          try{
-            const nu=(await getDocFromServer(s.ref)).data();
-            if(!nu?.actief||nu.tot.toMillis()<=Date.now()||!nu.gewijzigdOp.isEqual(g.gewijzigdOp))throw Error('Controleer de periode en vernieuw de lijst.');
-            await sendSignInLinkToEmail(auth,s.id,{url:new URL('inspectie-aanmelden.html',location.href).href,handleCodeInApp:true});
-            status('Aanmeldlink verstuurd naar '+s.id+'.');
-          }catch(e){status('Versturen mislukt. '+e.message)}
-          finally{stuur.disabled=false}
-        };
-        row.append(stuur);
-        const mail=document.createElement('button');mail.textContent='Voorbeeldmail';
-        mail.onclick=()=>voorbeeld.open(s.id).catch(e=>status(e.message));
-        row.append(mail);
-      }
-      row.append(revoke);$('lijst').append(row);
-    });
+  if(!simulatie&&echteRol==='beheerder')$('test').onclick=()=>localStorage.setItem('lindeSimuleerRol_'+user.uid,'inspectie');
+  const opgeslagen=new Map(), verzonden=new Map();
+  let wijzigAdres='';
+  function nieuw(){
+    voorbeeld.sluit();
+    wijzigAdres='';
+    $('form').hidden=false;$('nogeen').hidden=true;
+    $('email').value='';$('email').readOnly=false;
+    $('bewaar').textContent='Inspecteur toevoegen';
+    $('email').focus();
+    status('De bezoekuren zijn behouden. Vul het volgende persoonlijke werkadres in.');
   }
-  $('form').onsubmit=async e=>{
-    e.preventDefault();const vanaf=new Date($('vanaf').value),tot=new Date($('tot').value);
-    if(email()===user.email?.toLowerCase()){status('Gebruik het persoonlijke e-mailadres van de inspecteur, niet je eigen beheerdersaccount.');return;}
-    if(!Number.isFinite(+vanaf)||!Number.isFinite(+tot)||tot<=vanaf||tot<=new Date()){status('Kies een geldige periode met een einddatum in de toekomst.');return;}
-    try{await setDoc(doc(db,'inspectiebezoeken',email()),{actief:true,vanaf:Timestamp.fromDate(vanaf),tot:Timestamp.fromDate(tot),gewijzigdDoor:user.uid,gewijzigdOp:serverTimestamp()});status('Toegang bewaard. Er is nog geen e-mail verstuurd. Kies bij het bezoek hieronder Voorbeeldmail om de uitleg te kopiëren.');await refresh();}catch(e){status('Bewaren mislukt: '+e.message);}
+  $('nogeen').onclick=nieuw;
+  function knop(t,fn){
+    const b=document.createElement('button');b.type='button';b.textContent=t;
+    if(fn)b.onclick=fn;else b.disabled=true;
+    return b;
+  }
+  function kaart(s){
+    const g=s.data(), row=document.createElement('div');row.className='entry';
+    const nu=Date.now(), geldig=g.actief&&g.tot.toMillis()>nu;
+    const kop=document.createElement('h3');kop.textContent=s.id;
+    const info=document.createElement('p');
+    const tijd=t=>t.toDate().toLocaleString('nl-BE',{dateStyle:'short',timeStyle:'short'});
+    info.textContent=(!g.actief?'Ingetrokken':!geldig?'Afgelopen':g.vanaf.toMillis()>nu?'Gepland':'Actief')+' · '+tijd(g.vanaf)+' tot '+tijd(g.tot);
+    const feedback=document.createElement('p');feedback.setAttribute('role','status');
+    feedback.textContent=verzonden.get(s.id)||'';
+    row.append(kop,info);
+    if(geldig){
+      const mail=knop('Voorbeeldmail',()=>voorbeeld.open(s.id).catch(e=>feedback.textContent=e.message));
+      const stuur=knop('Aanmeldlink versturen',simulatie?null:async()=>{
+        if(!confirm('Persoonlijke aanmeldlink nu versturen naar '+s.id+'?'))return;
+        stuur.disabled=true;
+        try{
+          const recent=(await getDocFromServer(s.ref)).data();
+          if(!recent?.actief||recent.tot.toMillis()<=Date.now()||!recent.gewijzigdOp.isEqual(g.gewijzigdOp))throw Error('Het bezoek is gewijzigd. Vernieuw de lijst.');
+          if(recent.vanaf.toMillis()>Date.now())throw Error('Het bezoek is nog niet begonnen. Verstuur de link vanaf '+tijd(recent.vanaf)+'.');
+          await sendSignInLinkToEmail(auth,s.id,{url:new URL('inspectie-aanmelden.html',location.href).href,handleCodeInApp:true});
+          feedback.textContent='Link verstuurd naar '+s.id+' om '+new Date().toLocaleTimeString('nl-BE')+'.';
+          verzonden.set(s.id,feedback.textContent);
+        }catch(e){feedback.textContent='Geen link verstuurd. '+e.message}
+        finally{stuur.disabled=false}
+      });
+      const stap2=document.createElement('strong');stap2.textContent='2. Stuur zelf de uitleg via je mailprogramma';
+      const stap3=document.createElement('strong');stap3.textContent='3. Verstuur bij de start de persoonlijke link';
+      row.append(stap2,mail,stap3,stuur,feedback);
+    }
+    const edit=knop(geldig?'Uren wijzigen':'Nieuw bezoek plannen',()=>{
+      voorbeeld.sluit();wijzigAdres=s.id;$('form').hidden=false;$('nogeen').hidden=false;
+      $('email').value=s.id;$('email').readOnly=true;
+      $('bewaar').textContent=geldig?'Nieuwe uren bewaren':'Nieuw bezoek bewaren';
+      if(!geldig){$('vanaf').value='';$('tot').value=''}
+      if(geldig){$('vanaf').value=local(g.vanaf.toDate());$('tot').value=local(g.tot.toDate())}
+      $('vanaf').focus();status('Controleer de bezoekuren voor '+s.id+'.');
+    });
+    row.append(edit);
+    if(geldig)row.append(knop('Toegang intrekken',simulatie?null:async()=>{
+      if(!confirm('Alleen de toegang van '+s.id+' nu intrekken?'))return;
+      try{
+        await updateDoc(s.ref,{actief:false,gewijzigdDoor:user.uid,gewijzigdOp:serverTimestamp()});
+        verzonden.delete(s.id);
+        $('form').hidden=true;$('nogeen').hidden=false;status('Toegang ingetrokken voor '+s.id+'.');await refresh();
+      }catch(e){feedback.textContent='Intrekken mislukt. Vernieuw de lijst en probeer opnieuw.'}
+    }));
+    return {row,geldig};
+  }
+  async function refresh(eerst){
+    voorbeeld.sluit();
+    const rows=await getDocsFromServer(collection(db,'inspectiebezoeken'));
+    demoBezoeken.clear();opgeslagen.clear();$('lijst').replaceChildren();$('oudeLijst').replaceChildren();
+    rows.forEach(s=>{
+      opgeslagen.set(s.id,s);
+      const {row,geldig}=kaart(s);
+      const doel=geldig?$('lijst'):$('oudeLijst');
+      if(s.id===eerst)doel.prepend(row);else doel.append(row);
+    });
+    if(simulatie&&!$('lijst').childElementCount){
+      for(const nr of [1,2,3]){
+        const id='inspecteur'+nr+'@voorbeeld.invalid';
+        const data={actief:true,vanaf:Timestamp.fromDate(new Date()),tot:Timestamp.fromDate(new Date(Date.now()+3600000))};
+        demoBezoeken.set(id,data);
+        const {row}=kaart({id,data:()=>data});
+        row.querySelector('h3').textContent='Oefenvoorbeeld · inspecteur '+nr;
+        $('lijst').append(row);
+      }
+    }
+    $('archief').hidden=!$('oudeLijst').childElementCount;
+    $('geen').hidden=!!$('lijst').childElementCount;
+  }
+  if(!simulatie)$('form').onsubmit=async e=>{
+    e.preventDefault();
+    const adres=email(),vanaf=new Date($('vanaf').value),tot=new Date($('tot').value);
+    if(adres===user.email?.toLowerCase())return status('Vul het werkadres van de inspecteur in.');
+    if(!Number.isFinite(+vanaf)||!Number.isFinite(+tot)||tot<=vanaf||tot<=new Date())return status('Controleer de begin- en eindtijd. De eindtijd moet in de toekomst liggen.');
+    if(opgeslagen.has(adres)&&wijzigAdres!==adres)return status('Dit adres staat al in de lijst. Kies daar Uren wijzigen of Nieuw bezoek plannen.');
+    $('bewaar').disabled=true;
+    try{
+      const ref=doc(db,'inspectiebezoeken',adres);
+      await runTransaction(db,async tx=>{
+        const bestaand=(await tx.get(ref)).data(),oud=opgeslagen.get(adres)?.data();
+        if(!!bestaand!==!!oud||bestaand&&!bestaand.gewijzigdOp.isEqual(oud.gewijzigdOp))throw Error('gewijzigd');
+        tx.set(ref,{actief:true,vanaf:Timestamp.fromDate(vanaf),tot:Timestamp.fromDate(tot),gewijzigdDoor:user.uid,gewijzigdOp:serverTimestamp()});
+      });
+      verzonden.delete(adres);
+    }catch(e){status(e.message==='gewijzigd'?'Het bezoek is intussen gewijzigd. Vernieuw de lijst.':'Bewaren mislukt. Controleer het werkadres en de verbinding. Gebruik geen personeelsaccount.');return}
+    finally{$('bewaar').disabled=false}
+    voorbeeld.sluit();$('form').hidden=true;$('nogeen').hidden=false;status(adres+' is bewaard. Er is nog geen mail verstuurd. Voeg nog iemand toe of ga hieronder naar stap 2.');
+    await refresh(adres).catch(()=>status('Het bezoek is bewaard. Vernieuw de lijst om verder te gaan.'));
   };
-  $('refresh').onclick=()=>refresh().catch(e=>status(e.message));
-  await refresh().catch(e=>status('Bezoeken konden niet geladen worden: '+e.message));
+  $('refresh').onclick=()=>refresh().catch(()=>status('Vernieuwen mislukt. Probeer opnieuw.'));
+  await refresh().catch(()=>status('Bezoeken konden niet geladen worden. Vernieuw de lijst.'));
 }
-
