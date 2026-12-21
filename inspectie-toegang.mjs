@@ -4,14 +4,12 @@ import {getAuth, onAuthStateChanged, signOut} from 'https://www.gstatic.com/fire
 import {getFirestore, doc, getDocFromServer, setDoc, onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app), db = getFirestore(app);
-export const zorgTools = [
-  ['overgang','Overgangsbespreking'], ['oudercontact','Oudercontact'], ['zorgoverleg','Zorgoverleg'],
-  ['handelingsplan','Handelingsplan'], ['groeigroepen','Groeigroepen'], ['gok','GOK-overzicht']
-];
+import {zorgTools,selectie} from './inspectie-keuze.mjs';
+export {zorgTools};
 export const zorgToolUrl = tool => ({overgang:'overgangsbespreking.html',oudercontact:'oudercontact.html',zorgoverleg:'zorgoverleg.html',handelingsplan:'handelingsplan.html',groeigroepen:'groeigroepen.html',gok:'gok-overzicht.html'}[tool] || 'inspectie.html');
 export const readyUser = () => new Promise(resolve => {const stop=onAuthStateChanged(auth,u=>{stop();resolve(u);});});
 export function geldigBezoek(g, now=Date.now()) {
-  return g?.actief===true && g.vanaf?.toMillis?.()<=now && g.tot?.toMillis?.()>now;
+  return g?.actief===true && selectie(g).length>0 && g.vanaf?.toMillis?.()<=now && g.tot?.toMillis?.()>now;
 }
 export async function toegang(user) {
   const snap=await getDocFromServer(doc(db,'schoolrollen',user.uid));
@@ -45,7 +43,12 @@ export function vereisZorgToegang(tool) {
     try {
       const t=await toegang(user);
       if(t.rol==='inspectie'||t.simulatie){
-        if(!t.simulatie&&!t.geldig){blokkeer('Je inspectietoegang is nog niet begonnen, afgelopen of ingetrokken.');return new Promise(()=>{});}
+        if(!t.simulatie&&!t.geldig){blokkeer('Je inspectietoegang is nog niet begonnen, afgelopen of ingetrokken, of er zijn nog geen onderdelen gekozen.');return new Promise(()=>{});}
+        t.tools=t.simulatie?zorgTools:selectie(t.bezoek);
+        if(tool!=='inspectie'&&!t.tools.some(([id])=>id===tool)){
+          location.replace('inspectie.html');
+          return new Promise(()=>{});
+        }
         activeerLeesstand(user,t,tool);
         document.documentElement.classList.remove('zorg-toegang-controleren');
         return {...t,alleenLezen:true};
@@ -62,11 +65,12 @@ function activeerLeesstand(user,t,tool){
   if(window.inspectieAlleenLezen)return;
   Object.defineProperty(window,'inspectieAlleenLezen',{value:true,writable:false});
   document.documentElement.classList.add('inspectie-leesstand');
+  window.inspectieHeeftOnderdeel=id=>t.tools.some(([tool])=>tool===id);
   const css=document.createElement('link');css.rel='stylesheet';css.href='inspectie-leesstand.css?v=20261021-2';document.head.append(css);
   const bar=document.createElement('aside');bar.id='inspectieLeesbalk';bar.setAttribute('aria-label','Inspectie leesstand');
   const title=document.createElement('strong');title.textContent='Inspectie — alleen lezen';bar.append(title);
   const nav=document.createElement('nav');
-  for(const [id,label]of zorgTools){const a=document.createElement('a');a.href=zorgToolUrl(id);a.textContent=label;if(id===tool)a.setAttribute('aria-current','page');nav.append(a);}
+  for(const [id,label]of t.tools){const a=document.createElement('a');a.href=zorgToolUrl(id);a.textContent=label;if(id===tool)a.setAttribute('aria-current','page');nav.append(a);}
   bar.append(nav);
   const back=document.createElement('a');back.href='index.html';back.textContent='Startscherm';
   bar.append(back);document.body.prepend(bar);
@@ -97,10 +101,19 @@ function activeerLeesstand(user,t,tool){
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopImmediatePropagation();}},true);
   if(!t.simulatie){
     let grant=t.bezoek;
-    const check=()=>{if(!geldigBezoek(grant)){clearInterval(timer);observer.disconnect();blokkeer('Je tijdelijke inspectietoegang is afgelopen of ingetrokken.');}else document.documentElement.classList.remove('zorg-toegang-controleren');};
+    const check=()=>{if(!geldigBezoek(grant)) {clearInterval(timer);observer.disconnect();blokkeer('Je tijdelijke inspectietoegang is afgelopen of ingetrokken.');}else document.documentElement.classList.remove('zorg-toegang-controleren');};
     const timer=setInterval(check,1000);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)document.documentElement.classList.add('zorg-toegang-controleren');else check();});
-    window.addEventListener('pageshow',check);
-    onSnapshot(doc(db,'inspectiebezoeken',user.email.toLowerCase()),s=>{grant=s.data();check();},()=>{grant=null;check();});
+    window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();else check()});
+    window.addEventListener('pagehide',()=>document.documentElement.classList.add('zorg-toegang-controleren'));
+    onSnapshot(doc(db,'inspectiebezoeken',user.email.toLowerCase()),s=>{
+      grant=s.data();
+      if(geldigBezoek(grant)&&!grant.gewijzigdOp?.isEqual(t.bezoek.gewijzigdOp)){
+        document.documentElement.classList.add('zorg-toegang-controleren');
+        location.replace('inspectie.html');
+        return;
+      }
+      check();
+    },()=>{grant=null;check();});
   }
 }

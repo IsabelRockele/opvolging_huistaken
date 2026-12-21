@@ -344,7 +344,7 @@ service cloud.firestore {
       return isInspectieAccount() && request.auth.token.get('email_verified',false) == true
         && !exists(/databases/$(database)/documents/schooltoegang/$(inspectieEmail()))
         && (eigenSchoolRol() == '' || get(/databases/$(database)/documents/schoolrollen/$(request.auth.uid)).data.inspectieEmail == inspectieEmail())
-        && exists(pad) && get(pad).data.actief == true
+        && exists(pad) && get(pad).data.actief == true && geldigeInspectieTools(get(pad).data)
         && get(pad).data.vanaf is timestamp && get(pad).data.tot is timestamp
         && request.time >= get(pad).data.vanaf && request.time < get(pad).data.tot;
     }
@@ -359,8 +359,9 @@ service cloud.firestore {
           email == email.lower() && email != inspectieEmail()
           && !exists(/databases/$(database)/documents/schooltoegang/$(email))))
         && email.matches('[^/ ]+@[^/ ]+[.][^/ ]+')
-        && request.resource.data.keys().hasOnly(['actief','vanaf','tot','gewijzigdDoor','gewijzigdOp'])
+        && request.resource.data.keys().hasOnly(['actief','vanaf','tot','gewijzigdDoor','gewijzigdOp','tools'])
         && request.resource.data.actief is bool
+        && (!request.resource.data.actief || geldigeInspectieTools(request.resource.data))
         && request.resource.data.vanaf is timestamp && request.resource.data.tot is timestamp
         && request.resource.data.tot > request.resource.data.vanaf
         && request.resource.data.gewijzigdDoor == request.auth.uid
@@ -377,21 +378,44 @@ service cloud.firestore {
     match /schoolrollen/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
-    match /schoolbeheer/{jaar}/klassen/{klas} { allow read: if isActieveInspectie(); }
-    match /schoolbeheer/{jaar}/instellingen/fototoestemming { allow read: if isActieveInspectie(); }
-    match /leerkrachten/{uid} { allow read: if isActieveInspectie(); }
-    match /klasleerkrachten/{id} { allow read: if isActieveInspectie(); }
-    match /overgangsbesprekingen/{jaar}/projecten/{id} { allow read: if isActieveInspectie(); }
-    match /overgangsbesprekingen/{jaar}/dossiers/{id} { allow read: if isActieveInspectie(); }
-    match /oudercontacten/{jaar}/projecten/{id} { allow read: if isActieveInspectie(); }
-    match /zorgoverleggen/{jaar}/klassen/{klas}/maanden/{maand} { allow read: if isActieveInspectie(); }
-    match /zorggroepen/{id} { allow read: if isActieveInspectie(); }
-    match /handelingsplanCodes/{id} { allow read: if isActieveInspectie(); }
+    function geldigeInspectieTools(g) {
+      let keuze = g.get('tools', []);
+      return keuze is list && keuze.size() > 0 && keuze.size() <= 6
+        && keuze.hasOnly(['overgang','oudercontact','zorgoverleg','handelingsplan','groeigroepen','gok'])
+        && keuze.toSet().size() == keuze.size();
+    }
+    function inspectieMag(tools) {
+      return isActieveInspectie() && get(/databases/$(database)/documents/inspectiebezoeken/$(inspectieEmail())).data.tools.hasAny(tools);
+    }
+    match /inspectieGok/{email} {
+      function bezoekNa() {
+        return getAfter(/databases/$(database)/documents/inspectiebezoeken/$(email)).data;
+      }
+      allow get: if inspectieMag(['gok']) && email == inspectieEmail()
+        && resource.data.versie == get(/databases/$(database)/documents/inspectiebezoeken/$(email)).data.gewijzigdOp;
+      allow create, update: if magBeheren() && bezoekNa().actief && 'gok' in bezoekNa().tools
+        && bezoekNa().gewijzigdDoor == request.auth.uid && bezoekNa().gewijzigdOp == request.time
+        && request.resource.data.keys().hasOnly(['jaar','versie','klassen'])
+        && request.resource.data.versie == request.time && request.resource.data.klassen is list
+        && request.resource.data.jaar is string;
+      allow delete: if magBeheren() && (!bezoekNa().actief || !('gok' in bezoekNa().tools));
+    }
+    // Alleen de hulpmiddelen die de gekozen tools nodig hebben. GOK heeft een eigen beperkte weergave.
+    match /schoolbeheer/{jaar}/klassen/{klas} { allow read: if inspectieMag(['overgang','oudercontact','zorgoverleg','handelingsplan','groeigroepen']); }
+    match /schoolbeheer/{jaar}/instellingen/fototoestemming { allow read: if inspectieMag(['overgang']); }
+    match /leerkrachten/{uid} { allow read: if inspectieMag(['overgang','oudercontact']); }
+    match /klasleerkrachten/{id} { allow read: if inspectieMag(['overgang','oudercontact']); }
+    match /overgangsbesprekingen/{jaar}/projecten/{id} { allow read: if inspectieMag(['overgang']); }
+    match /overgangsbesprekingen/{jaar}/dossiers/{id} { allow read: if inspectieMag(['overgang']); }
+    match /oudercontacten/{jaar}/projecten/{id} { allow read: if inspectieMag(['oudercontact']); }
+    match /zorgoverleggen/{jaar}/klassen/{klas}/maanden/{maand} { allow read: if inspectieMag(['zorgoverleg']); }
+    match /zorggroepen/{id} { allow read: if inspectieMag(['groeigroepen']); }
+    match /handelingsplanCodes/{id} { allow read: if inspectieMag(['handelingsplan']); }
     match /handelingsplannen/{id} {
-      allow read: if isActieveInspectie();
+      allow read: if inspectieMag(['handelingsplan']);
       match /plannen/{plan} {
-        allow read: if isActieveInspectie();
-        match /historiek/{event} { allow read: if isActieveInspectie(); }
+        allow read: if inspectieMag(['handelingsplan']);
+        match /historiek/{event} { allow read: if inspectieMag(['handelingsplan']); }
       }
     }
 

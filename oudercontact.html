@@ -313,7 +313,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <script type="module">
 import {vergelijkKlassen} from "./klasvolgorde.mjs?v=20261021-1";
-import {vereisZorgToegang} from "./inspectie-toegang.mjs?v=20261022-1";
+import {vereisZorgToegang} from "./inspectie-toegang.mjs?v=keuze1";
 await vereisZorgToegang("oudercontact");
 import { klasPeildatum } from './klaswissel-model.mjs';
 // ── FIREBASE ──
@@ -796,7 +796,7 @@ async function laadEnToonKlas() {
   try {
     const data = await loadFromFirebase();
     state.leerlingen = Array.isArray(data?.leerlingen) ? [...data.leerlingen] : [];
-    await laadLeerlingenUitOvergangsbespreking();
+    if(!window.inspectieAlleenLezen||window.inspectieHeeftOnderdeel('overgang'))await laadLeerlingenUitOvergangsbespreking();
     const schoolbeheerAdded = await laadLeerlingenUitSchoolbeheer();
     await laadHuistakenSignalen();
     if (data && data.oudercontacten) state.oudercontacten = data.oudercontacten || [];

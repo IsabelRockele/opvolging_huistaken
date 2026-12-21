@@ -1151,7 +1151,7 @@
 
 <script type="module">
 import {vergelijkKlassen} from "./klasvolgorde.mjs?v=20261021-1";
-import {vereisZorgToegang} from "./inspectie-toegang.mjs?v=20261022-1";
+import {vereisZorgToegang} from "./inspectie-toegang.mjs?v=keuze1";
 await vereisZorgToegang("overgang");
 import { leerlingActief } from './klaswissel-model.mjs';
 window.klaslijstLeerlingActief=leerlingActief;
@@ -1761,6 +1761,7 @@ window.firebaseOvergang = {
     return { klas, updated };
   },
   async loadZorggroepen() {
+    if(window.inspectieAlleenLezen&&!window.inspectieHeeftOnderdeel('groeigroepen'))return [];
     await ready;
     const m = String(schooljaar).match(/^(\d{4})-(\d{4})$/);
     const jaren = m
@@ -1782,7 +1783,7 @@ window.dispatchEvent(new Event('firebaseOvergangReady'));
 
 
 <script type="module">
-import {vereisZorgToegang} from "./inspectie-toegang.mjs?v=20261022-1";
+import {vereisZorgToegang} from "./inspectie-toegang.mjs?v=keuze1";
 await vereisZorgToegang("overgang");
 import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";

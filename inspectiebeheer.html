@@ -9,6 +9,13 @@ h1,h2,h3{margin:0 0 8px}main p{margin:6px 0 12px}
 .entry button{margin:4px 5px 4px 0}#status,.entry [role=status]{font-weight:bold;overflow-wrap:anywhere}
 #beheer button:disabled{cursor:not-allowed}#beheer details{margin:12px 0}summary{cursor:pointer;font-weight:bold}
 #mailvoorbeeld{scroll-margin-top:135px}#mailtekst{padding:10px}#beheer [hidden]{display:none}
+#keuzes{border:1px solid #bad1c5;border-radius:12px;padding:12px;margin:12px 0;min-width:0}
+#keuzes legend{font-weight:bold;padding:0 6px}
+#vakken{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:7px;margin:10px 0}
+#vakken label{display:flex;align-items:center;gap:10px;padding:10px;margin:0;background:#f4f7f3;border:1px solid #d5dfd3;border-radius:8px;cursor:pointer}
+#vakken input{width:20px;height:20px;accent-color:#09695e;flex:none}
+#vakken label:has(:checked){background:#e2f4ea;border-color:#09695e}
+#keuzes button{padding:6px 12px}
 </style>
 <section class="card">
 <h2>1. Vanaf wanneer mag de inspecteur meelezen?</h2>
@@ -17,6 +24,13 @@ h1,h2,h3{margin:0 0 8px}main p{margin:6px 0 12px}
 <label>Werkadres van de inspecteur<input id="email" type="email" required autocomplete="off" placeholder="naam@voorbeeld.be"></label>
 <div class="controls"><label>Lezen vanaf<input id="vanaf" type="datetime-local" required></label><label>Lezen tot<input id="tot" type="datetime-local" required></label></div>
 <small>Vul voor elke inspecteur het eigen werkadres in. De gekozen periode blijft staan voor de volgende inspecteur. Bewaren verstuurt geen mail.</small>
+<fieldset id="keuzes"><legend>Wat mag deze inspecteur lezen?</legend>
+<p>Vink alleen aan wat nodig is. Bewerken is nooit mogelijk.</p>
+<div id="vakken"></div>
+<div class="actions"><button type="button" id="alles">Alles selecteren</button><button type="button" id="niets">Alles deselecteren</button></div>
+<p id="aantal" role="status"></p>
+<p id="gokTip" hidden>Bij het bewaren maken we een GOK-overzicht van de huidige klaslijsten. Zijn de gegevens veranderd? Kies ‘Toegang wijzigen’ en bewaar opnieuw om het overzicht te vernieuwen. Na afloop kun je de kopie verwijderen bij ‘Eerdere en ingetrokken bezoeken’.</p>
+</fieldset>
 <div class="actions"><button id="bewaar">Inspecteur toevoegen</button></div>
 </form>
 <p id="status" role="status"></p><button type="button" id="nogeen" hidden>Nog een inspecteur toevoegen</button>
@@ -27,7 +41,7 @@ h1,h2,h3{margin:0 0 8px}main p{margin:6px 0 12px}
 <div id="lijst"></div>
 <details id="archief" hidden><summary>Eerdere en ingetrokken bezoeken</summary><div id="oudeLijst"></div></details>
 <details><summary>Geen uitnodiging ontvangen of wachtwoord vergeten?</summary><p>Laat de inspecteur ook bij ongewenste e-mail kijken. Is de uitnodiging verlopen vóór het instellen van het wachtwoord? Verstuur ze opnieuw tijdens de toegangsperiode. Firebase kan in dit project maximaal vijf uitnodigingen per dag versturen.</p><p>Wie al een wachtwoord koos, kan op de <a href="inspectie-aanmelden.html" target="_blank" rel="noopener">vaste aanmeldpagina</a> zelf ‘Wachtwoord vergeten?’ kiezen.</p></details>
-<details><summary>Wat kan de inspecteur bekijken?</summary><p>Alleen lezen in Overgangsbespreking, Oudercontact, Zorgoverleg, Handelingsplan, Groeigroepen en GOK-overzicht.</p><a class="button" id="test" hidden href="inspectie.html?simulatie=1">Inspectieweergave testen</a></details>
+<details><summary>Wat kan de inspecteur bekijken?</summary><p>Op de kaart van elke inspecteur zie je de gekozen onderdelen. Via ‘Toegang wijzigen’ pas je die aan. Om alle toegang te stoppen kies je ‘Toegang intrekken’.</p><a class="button" id="test" hidden href="inspectie.html?simulatie=1">Voorbeeld van alle zes onderdelen</a></details>
 <button id="refresh">Lijst vernieuwen</button>
 <section class="card" id="mailvoorbeeld" hidden>
   <h2>Voorbeeldmail voor de inspecteur</h2>
@@ -38,5 +52,5 @@ h1,h2,h3{margin:0 0 8px}main p{margin:6px 0 12px}
   <label style="display:block;margin-top:16px">Mailtekst<textarea id="mailtekst" readonly rows="17" style="display:block;width:100%;box-sizing:border-box;line-height:1.55;padding:12px;font:inherit"></textarea></label>
   <button id="kopieermailtekst" type="button">Mailtekst kopiëren</button>
   <p role="status" id="kopiestatus"></p></section>
-  </main><script type="module" src="inspectiebeheer.mjs?v=schoollink4"></script></html>
+  </main><script type="module" src="inspectiebeheer.mjs?v=keuze1"></script></html>
 

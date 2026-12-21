@@ -1,4 +1,4 @@
-import {auth, toegang} from './inspectie-toegang.mjs?v=inspectie2';
+import {auth, toegang} from './inspectie-toegang.mjs?v=keuze1';
 import {browserSessionPersistence,setPersistence,isSignInWithEmailLink,signInWithEmailLink,signInWithEmailAndPassword,updatePassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
 const el=id=>document.getElementById(id);

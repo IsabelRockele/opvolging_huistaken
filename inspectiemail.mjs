@@ -1,15 +1,18 @@
+import {namen} from './inspectie-keuze.mjs';
 const datum = new Intl.DateTimeFormat('nl-BE', {
   timeZone:'Europe/Brussels', day:'numeric', month:'long', year:'numeric',
   hour:'2-digit', minute:'2-digit',hourCycle:'h23'
 });
 export function voorbeeldmail(bezoek,nu=Date.now(),url=new URL('inspectie-aanmelden.html',globalThis.location?.href||'https://isabelrockele.github.io/opvolging_huistaken/').href){
   const begin=bezoek?.vanaf?.toMillis(), einde=bezoek?.tot?.toMillis();
-  if(!bezoek?.actief || !Number.isFinite(begin) || !Number.isFinite(einde) || einde<=begin || einde<=nu) return null;
+  if(!namen(bezoek)||!bezoek?.actief || !Number.isFinite(begin) || !Number.isFinite(einde) || einde<=begin || einde<=nu) return null;
   return {
     onderwerp:'Tijdelijke toegang tot de schooltools van De Linde',
     tekst:`Beste inspecteur,
 
 Voor uw bezoek aan basisschool De Linde hebben we tijdelijke leestoegang ingesteld. U kunt de gegevens raadplegen van ${datum.format(begin)} tot ${datum.format(einde)} (Belgische tijd).
+
+U krijgt leestoegang tot ${namen(bezoek)}.
 
 U kunt de schooltools al vóór uw fysieke bezoek raadplegen zodra de afgesproken toegangsperiode ingaat. U kunt de gegevens alleen lezen.
 
