@@ -34,7 +34,7 @@ main:has(#login:not([hidden]))>small,main:has(#login:not([hidden]))>h1{display:n
 #account #oog[aria-pressed=true]{background:#e2f6ec}
 #account #registreren{margin:12px auto 0;padding:10px 16px;background:#216c56;color:white}
 #account button:hover,#account summary:hover{text-decoration:underline}
-#login .hoofdbanner,body.start-ingelogd .hoofdbanner{
+#login .hoofdbanner,body.schoolstart .hoofdbanner{
  background:url("afbeeldingen/lindetak.svg") right center/auto 100% no-repeat,linear-gradient(110deg,#30594e,#538275);
  border:0;box-shadow:0 3px 12px #163e360c;color:white
 }
@@ -44,15 +44,15 @@ main:has(#login:not([hidden]))>small,main:has(#login:not([hidden]))>h1{display:n
  #login h1{font-size:1.1em}
  #login .logo{height:50px}
 }
-body.start-ingelogd{
+body.schoolstart{
  --tekst:#163e36;--tekst-zacht:#48655f;--rand:#dce8e2;--rand-donker:#dce8e2;--creme:#f2faf8;
  --schaduw:#30594e11;--schaduw-sterk:#30594e20;--accent:#216c56;--accent-licht:#edf5f1;
  background:#f8fbfa;color:#163e36
 }
-body.start-ingelogd .hoofdbanner{background-position:34% center,center;background-size:auto 68%,cover}
-body.start-ingelogd .hoofdbanner .knop-banner{background:#30594ebf;border-color:#ffffff64;color:white}
-body.start-ingelogd .hoofdbanner .knop-banner:hover{background:#21493e}
-@media(max-width:750px){#login .hoofdbanner,body.start-ingelogd .hoofdbanner{background:linear-gradient(120deg,#30594e,#538275)}}
+body.schoolstart .hoofdbanner{background-position:34% center,center;background-size:auto 68%,cover}
+body.schoolstart .hoofdbanner .knop-banner{background:#30594ebf;border-color:#ffffff64;color:white}
+body.schoolstart .hoofdbanner .knop-banner:hover{background:#21493e}
+@media(max-width:750px){#login .hoofdbanner,body.schoolstart .hoofdbanner{background:linear-gradient(120deg,#30594e,#538275)}}
 #ingelogd-kaart.startportaal .portaal-sectie{box-shadow:0 4px 16px #28493b08}
 #ingelogd-kaart.startportaal .portaal-tegel{box-shadow:0 2px 6px #28493b05}
 #ingelogd-kaart.startportaal .portaal-tegel:is(:hover,:focus-visible){border-color:#538275;box-shadow:0 4px 14px #28493b14}
@@ -67,19 +67,19 @@ body.start-ingelogd #ingelogd-kaart.startportaal .portaal-tegel .portaal-open{ba
 #ingelogd-kaart.startportaal .portaal-tegel .portaal-desc{color:#48655f}
 #ingelogd-kaart.startportaal .portaal-tegel .portaal-tegel-icoon:not(:has(img)){background:#edf5f1;color:#216c56}
 #account #herstel{margin:auto}
-body.start-ingelogd .hoofdbanner{flex-wrap:wrap;box-sizing:border-box;max-width:100%!important}
+body.schoolstart .hoofdbanner{flex-wrap:wrap;box-sizing:border-box;max-width:100%!important}
 body.start-ingelogd .banner-account{display:flex;flex-wrap:wrap;max-width:100%;min-width:0}
 body.start-ingelogd .banner-account-tekst{white-space:normal;overflow-wrap:anywhere;min-width:0}
 #ingelogd-kaart.startportaal .portaal-keuzes{grid-template-columns:minmax(0,1fr)!important}
 #ingelogd-kaart.startportaal .portaal-sectie-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,264px),1fr))!important}
 @media(max-width:700px){
- body.start-ingelogd .hoofdbanner{gap:10px;padding:14px 12px}
- body.start-ingelogd .hoofdbanner .titels{flex:1;min-width:0;white-space:normal}
- body.start-ingelogd .hoofdbanner h1{font-size:17px;white-space:normal}
- body.start-ingelogd .hoofdbanner .ondertitel{font-size:12px;white-space:normal}
+ body.schoolstart .hoofdbanner{gap:10px;padding:14px 12px}
+ body.schoolstart .hoofdbanner .titels{flex:1;min-width:0;white-space:normal}
+ body.schoolstart .hoofdbanner h1{font-size:17px;white-space:normal}
+ body.schoolstart .hoofdbanner .ondertitel{font-size:12px;white-space:normal}
  body.start-ingelogd .banner-account{flex-basis:100%;gap:8px}
  body.start-ingelogd .banner-account-tekst{width:100%;text-align:left}
- body.start-ingelogd .hoofdbanner .knop-banner{flex:1 1 43%;padding:8px 4px;white-space:normal;font-size:13px;overflow-wrap:anywhere}
+ body.schoolstart .hoofdbanner .knop-banner{flex:1 1 43%;padding:8px 4px;white-space:normal;font-size:13px;overflow-wrap:anywhere}
  #ingelogd-kaart.startportaal .portaal-title{overflow-wrap:anywhere!important}
  #ingelogd-kaart.startportaal .portaal-sectie-kop{flex-wrap:wrap}
  #ingelogd-kaart.startportaal .portaal-sectie-kop span{order:2;flex-basis:100%;white-space:normal;overflow-wrap:anywhere}
