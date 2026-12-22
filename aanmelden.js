@@ -322,7 +322,25 @@ import {getFirestore,doc,getDocFromServer,getDocsFromServer,collection,runTransa
  serverTimestamp,Timestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
-const el=id=>document.getElementById(id), toon=(id,ja=true)=>el(id).hidden=!ja;
+const el=id=>document.getElementById(id);
+function toon(id,ja=true){
+ el(id).hidden=!ja;
+ if(id==='login'){
+   if(ja)el('schoolmelding').append(el('bericht'));
+   else el('voorbereiding').before(el('bericht'));
+ }
+}
+const oog=el('oog'),veld=el('wachtwoord');
+function toonWachtwoord(tonen){
+ veld.type=tonen?'text':'password';
+ oog.setAttribute('aria-pressed',String(tonen));
+ oog.title=tonen?'Wachtwoord verbergen':'Wachtwoord tonen';
+}
+oog.addEventListener('click',()=>toonWachtwoord(veld.type==='password'));
+el('account').addEventListener('submit',()=>toonWachtwoord(false));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)toonWachtwoord(false)});
+window.addEventListener('pagehide',()=>toonWachtwoord(false));
+
 const meld=t=>el('bericht').textContent=t;
 const pas=mail=>doc(db,'schooltoegang',mail);
 const rollen={klasleerkracht:'Klasleerkracht',zorgleerkracht:'Zorgleerkracht',
@@ -420,7 +438,7 @@ async function start(user){
  await aanmelding(user);
 }
 async function aanmelding(user){
- if(!user){toon('login');meld('Gebruik je eigen schoolaccount.');return}
+ if(!user){toon('login');meld('');return}
  toon('login',false);toon('factor',false);toon('uit');
  const token=await user.getIdTokenResult();
  if(token.claims.firebase?.sign_in_provider!=='password'){meld('Meld je aan met je schooladres en wachtwoord.');return}

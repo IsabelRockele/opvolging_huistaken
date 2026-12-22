@@ -38,7 +38,45 @@ body main{max-width:920px;margin:2vh auto}
 #lopende button+button:not(:last-child){background:#006961}
 #lopende button.stopzet{background:#942f37}
 @media(max-width:550px){body main{padding:12px}main section{padding:15px}#keuzes nav button{padding:11px}#keuzes nav button small{font-size:14px}}
-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}nav button{margin:0}section{overflow-wrap:anywhere}#lopende button{width:auto;display:inline-block;margin-right:8px}#lopende button+button{background:#942f37}summary{cursor:pointer}#melding{color:#942f37}</style>
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}nav button{margin:0}section{overflow-wrap:anywhere}#lopende button{width:auto;display:inline-block;margin-right:8px}#lopende button+button{background:#942f37}summary{cursor:pointer}#melding{color:#942f37}body:has(#login:not([hidden])){background:#faf6ef;color:#3d3a36;font:16px/1.35 "Segoe UI",Tahoma,sans-serif}
+main:has(#login:not([hidden])){max-width:1752px;margin:0 auto;padding:24px 16px}
+main:has(#login:not([hidden]))>small,main:has(#login:not([hidden]))>h1{display:none}
+#login{padding:0;background:transparent;margin:0}
+#login .hoofdbanner{display:flex;align-items:center;gap:18px;background:linear-gradient(135deg,#6b5d52,#8a7a6d);color:white;padding:22px 28px;border:2px solid #a89d8a;border-radius:16px;margin:0 auto 34px;box-shadow:0 4px 16px #786e5f2e}
+#login .logo{height:64px;background:white;border-radius:10px;padding:6px;box-shadow:0 2px 6px #0003}
+#login h1{font-size:1.6em;font-weight:900;margin:0;letter-spacing:-.3px}
+#login .ondertitel{font-size:.92em;opacity:.9;margin-top:2px}
+#account{max-width:480px;margin:auto;background:white;border:2px solid #a89d8a;border-radius:14px;padding:24px;box-shadow:0 4px 16px #786e5f2e;text-align:center}
+#account h2{font-size:1.3em;font-weight:800;margin:0 0 20px}
+#account .auth-korte-uitleg{margin:-8px auto 16px;color:#6b655d;font-size:.93em;line-height:1.45}
+#account input,#account .wachtwoord-veld-wrap{width:100%;max-width:340px;margin:0 auto 12px}
+#account input{padding:12px 14px;border:1.5px solid #a89d8a;border-radius:10px;background:#faf6ef;color:#3d3a36}
+#account .wachtwoord-veld-wrap{position:relative}
+#account #wachtwoord{margin:0;padding-right:50px}
+#account #oog{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;margin:0;padding:0;border:1px solid #a89d8a;background:white;color:#3d3a36;font-size:17px}
+#account .auth-keuzes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0;text-align:left}
+#account .auth-keuze{display:flex;flex-direction:column;border:1px solid #d9d1c2;border-radius:13px;padding:14px;background:#fafbf9}
+#account .eerste{order:-1;background:#fff9df;border-color:#ead17a}
+#account .auth-keuze p{font-size:.86em;color:#6b655d;line-height:1.4;margin:4px 0 10px}
+#account .auth-keuze button{padding:11px 8px;font-weight:700;border-radius:10px;border:2px solid #a89d8a;background:#d99775;color:#352216;box-shadow:0 2px 6px #786e5f2e;margin:auto 0 0}
+#account #registreren{background:#f5d58e;color:#3d3a36}
+#account #herstel{background:transparent;color:#9a5333;font-weight:600;margin:0 auto;padding:5px;width:auto}
+#account small{color:#6b655d}
+#account button:hover{filter:brightness(.94)}
+#account #bericht{color:#873812;margin:8px 0 14px}
+#account #bericht:empty{display:none}
+@media(max-width:550px){
+ main:has(#login:not([hidden])){padding:12px}
+ #login .hoofdbanner{padding:14px 12px;gap:10px;margin-bottom:16px}
+ #login h1{font-size:1.1em}
+ #login .logo{height:50px}
+ #login .ondertitel{font-size:.8em}
+ #account{padding:18px 14px}
+ #account .auth-keuzes{grid-template-columns:1fr}
+ #account .eerste{order:0}
+}
+
+</style>
 <main><small>OPVOLGING HUISTAKEN</small><h1>Beheer</h1>
 <p role="status" id="bericht">Even geduld…</p>
 <section id="voorbereiding" hidden><h2>Je beheeraccount</h2>
@@ -46,11 +84,29 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <p>Voor de tweede stap heb je een authenticator-app op je eigen telefoon nodig. De app maakt telkens een nieuwe zescijferige code. Geef de sleutel of een code nooit door.</p>
 <p>Personeel beheren, inspectietoegang en de nieuwe back-up komen hier beschikbaar na de overstap.</p>
 <button id="begin" hidden>Tweede stap instellen</button></section>
-<section id="login" hidden><p><a href="inspectie-aanmelden.html">Aanmelden als inspecteur</a></p><p>Werk je al met de schooltools? Gebruik je huidige e-mailadres en wachtwoord en kies <strong>Inloggen</strong>. Registreer je alleen als je nog geen account hebt.</p><form id="account">
-<label>Persoonlijk schooladres<input required type="email" id="mail" autocomplete="username"></label>
-<label>Wachtwoord<input required type="password" id="wachtwoord" autocomplete="current-password"></label>
-<button>Inloggen</button><button id="registreren" class="secondary" value="nieuw">Eerste keer registreren</button>
-<button type="button" class="secondary" id="herstel">Wachtwoord vergeten</button></form></section>
+<section id="login" hidden>
+  <header class="hoofdbanner">
+    <img src="afbeeldingen/schoollogo.png" alt="Schoollogo" class="logo">
+    <div><h1>GO! Basisschool De Linde</h1>
+    <div class="ondertitel">Huistaken-opvolgsysteem &amp; klasmiddelen</div></div>
+  </header>
+  <form id="account">
+    <h2>🔐 Toegang tot de schooltool</h2>
+    <p class="auth-korte-uitleg">Vul je klasmail of schooladres en je wachtwoord in. Kies daarna de juiste situatie.</p>
+    <div id="schoolmelding"></div>
+    <input required type="email" id="mail" placeholder="E-mailadres" aria-label="E-mailadres" autocomplete="username" autocapitalize="none" spellcheck="false">
+    <div class="wachtwoord-veld-wrap">
+      <input required type="password" id="wachtwoord" placeholder="Wachtwoord" aria-label="Wachtwoord" autocomplete="current-password" autocapitalize="none" spellcheck="false" autocorrect="off">
+      <button type="button" id="oog" aria-label="Wachtwoord tonen" aria-pressed="false" title="Wachtwoord tonen">👁</button>
+    </div>
+    <div class="auth-keuzes">
+      <div class="auth-keuze bestaand"><strong>Heb je de tool al gebruikt?</strong><p>Gebruik hetzelfde e-mailadres en wachtwoord als de vorige keer.</p><button type="submit" class="login-knop">Inloggen</button></div>
+      <div class="auth-keuze eerste"><strong>Eerste keer op deze tool?</strong><p>Kies zelf een wachtwoord van minstens 6 tekens en maak één keer je account aan.</p><button type="submit" id="registreren" value="nieuw">Eerste keer? Registreren</button></div>
+    </div>
+    <button type="button" id="herstel">Wachtwoord vergeten?</button>
+    <small>Vul hierboven eerst je klasmail of het vroeger gebruikte privéadres in.</small>
+  </form>
+</section>
 <section id="factor" hidden><h2>Tweestapsverificatie</h2>
 <div id="uitleg" hidden>
 <p>Open Microsoft Authenticator op je gsm. Tik op <strong>+ → Ander account (Google, Facebook, enz.)</strong>. Laat je bestaande werk- of schoolaccount staan.</p>
@@ -163,4 +219,4 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <label>Toegang tot en met<input type="date" id="einde"></label>
 <small>Gebruik voor een tijdelijke collega ‘Vervanging regelen’. Na het bewaren kun je de voorbeeldmail kopiëren.</small>
 <button>Toegang opslaan</button><button type="button" id="stop" hidden>Toegang intrekken</button>
-</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=tussen5"></script></html>
+</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=schoolinlog1"></script></html>

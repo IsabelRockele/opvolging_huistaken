@@ -1416,20 +1416,7 @@
       </section>
     </div>
   </div>
-  <div id="auth" style="display:none;">
-    <h2>&#128272; Toegang tot de schooltool</h2>
-    <p class="auth-korte-uitleg">Vul eerst je klasmail in en kies of vul je wachtwoord in. Kies daarna hieronder de juiste situatie.</p>
-    <input type="email" id="email" placeholder="E-mailadres" />
-    <div class="wachtwoord-veld-wrap"><input type="password" id="password" placeholder="Wachtwoord" /><button type="button" class="toon-wachtwoord-knop" onclick="toggleWachtwoordZichtbaar()" title="Wachtwoord tonen of verbergen">&#128065;</button></div>
-    <div class="auth-keuzes">
-      <div class="auth-keuze"><strong>Eerste keer op deze tool?</strong><p>Kies zelf een wachtwoord van minstens 6 tekens en maak één keer je account aan.</p><button class="registreer-knop" onclick="register()">Eerste keer? Registreren</button></div>
-      <div class="auth-keuze"><strong>Heb je de tool al gebruikt?</strong><p>Gebruik hetzelfde e-mailadres en wachtwoord als de vorige keer.</p><button class="login-knop" onclick="login()">Inloggen</button></div>
-    </div>
-
-    <div class="wachtwoord-opties">
-      <a href="#" onclick="wachtwoordVergeten()">Wachtwoord vergeten?</a><br><small>Vul hierboven eerst je klasmail of het vroeger gebruikte privéadres in.</small>
-    </div>
-  </div>
+  <div id="auth" hidden></div>
 
   <div id="beheerderHulp" class="beheer-hulp-laag" onclick="if(event.target===this)sluitBeheerderHulp()">
     <section class="beheer-hulp-venster" role="dialog" aria-modal="true" aria-labelledby="beheerderHulpTitel">
