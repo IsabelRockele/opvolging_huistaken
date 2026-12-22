@@ -1,0 +1,96 @@
+body:has(#login:not([hidden])){background:#f8fbfa;color:#163e36;font:16px/1.35 "Segoe UI",Tahoma,sans-serif}
+main:has(#login:not([hidden])){max-width:1752px;margin:0 auto;padding:24px 16px}
+main:has(#login:not([hidden]))>small,main:has(#login:not([hidden]))>h1{display:none}
+#login{padding:0;background:transparent;margin:0}
+#login .hoofdbanner{display:flex;align-items:center;gap:18px;color:white;padding:22px 28px;border-radius:16px;margin:auto}
+#login .logo{height:64px;background:white;border-radius:10px;padding:6px;box-shadow:0 2px 6px #0003}
+#login h1{font-size:1.6em;font-weight:700;margin:0;letter-spacing:-.3px}
+#login .ondertitel{font-size:.92em;opacity:.9;margin-top:2px}
+
+#account{margin:clamp(26px,6vh,70px) auto 12px;width:min(100%,458px);background:white;box-shadow:0 10px 36px #214a390d;border:1px solid #dde8e3;border-radius:22px;overflow:hidden;text-align:center}
+#account .inhoud{padding:30px 38px 23px}
+#account .badge{background:#edf5f1;width:44px;height:44px;margin:auto;border-radius:50%;display:grid;place-items:center;color:#396a5d}
+#account .badge svg{width:22px;height:22px}
+#account h2{font-size:25px;line-height:1.25;color:#103e34;margin:13px 0 6px;letter-spacing:-.6px}
+#account .intro{margin:0 0 23px;font-size:15px;color:#516c66}
+#account label{display:block;font-weight:600;text-align:left;font-size:15px;color:#21443c;margin:15px 0 7px}
+#account .veld{display:flex;align-items:center;padding:0 14px;gap:12px;border:1px solid #b9d5cb;height:48px;border-radius:10px;background:#fcfefd;color:#50766c}
+#account .veld svg{width:20px;flex-shrink:0}
+#account input{width:100%;min-width:0;margin:0;padding:0;background:none;color:#183d34;font:inherit;border:0;outline:none}
+#account .veld:focus-within{box-shadow:0 0 0 3px #def6ea;border-color:#087058}
+#account button,#account summary{width:auto;margin:0;font:inherit;border:0;background:none;color:#07664f;font-weight:600;cursor:pointer;padding:0}
+#account .oog{display:grid;place-items:center}
+#account .primair{background:#216c56;color:white;width:100%;padding:13px 0;border-radius:10px;font-size:17px;font-weight:700;margin:23px 0 16px;box-shadow:none}
+#account .primair:hover{background:#095743}
+#account .klein,#account footer{font-size:15px}
+#account footer{padding:20px 10px;background:#f6faf8;border-top:1px solid #daeee5;color:#45645b}
+#account summary{list-style:none}#account summary span{font-weight:400;color:#45645b;margin-right:5px}
+#account u{text-underline-offset:3px}
+#account footer p{line-height:1.5;margin:12px 10px 0}
+@media(max-width:540px){#account .inhoud{padding:24px 20px 20px}#account h2{font-size:22px}#account .intro,#account footer{font-size:14px}#account{margin:24px auto}#login .hoofdbanner{gap:9px}#login .ondertitel{font-size:12px}}
+#account #bericht{color:#873812;margin:8px 0 14px}
+#account #bericht:empty,#account footer:has(#registreren[hidden]){display:none}
+#account #oog{width:32px;height:40px}
+#account #oog[aria-pressed=true]{background:#e2f6ec}
+#account #registreren{margin:12px auto 0;padding:10px 16px;background:#216c56;color:white}
+#account button:hover,#account summary:hover{text-decoration:underline}
+#login .hoofdbanner,body.start-ingelogd .hoofdbanner{
+ background:url("afbeeldingen/lindetak.svg") right center/auto 100% no-repeat,linear-gradient(110deg,#30594e,#538275);
+ border:0;box-shadow:0 3px 12px #163e360c;color:white
+}
+@media(max-width:550px){
+ main:has(#login:not([hidden])){padding:12px}
+ #login .hoofdbanner{padding:14px 12px;gap:10px}
+ #login h1{font-size:1.1em}
+ #login .logo{height:50px}
+}
+body.start-ingelogd{
+ --tekst:#163e36;--tekst-zacht:#48655f;--rand:#dce8e2;--rand-donker:#dce8e2;--creme:#f2faf8;
+ --schaduw:#30594e11;--schaduw-sterk:#30594e20;--accent:#216c56;--accent-licht:#edf5f1;
+ background:#f8fbfa;color:#163e36
+}
+body.start-ingelogd .hoofdbanner{background-position:34% center,center;background-size:auto 68%,cover}
+body.start-ingelogd .hoofdbanner .knop-banner{background:#30594ebf;border-color:#ffffff64;color:white}
+body.start-ingelogd .hoofdbanner .knop-banner:hover{background:#21493e}
+@media(max-width:750px){#login .hoofdbanner,body.start-ingelogd .hoofdbanner{background:linear-gradient(120deg,#30594e,#538275)}}
+#ingelogd-kaart.startportaal .portaal-sectie{box-shadow:0 4px 16px #28493b08}
+#ingelogd-kaart.startportaal .portaal-tegel{box-shadow:0 2px 6px #28493b05}
+#ingelogd-kaart.startportaal .portaal-tegel:is(:hover,:focus-visible){border-color:#538275;box-shadow:0 4px 14px #28493b14}
+#ingelogd-kaart.startportaal .portaal-sectie-kop:is(:hover,:focus-visible){background:#edf5f1}
+#ingelogd-kaart.startportaal .portaal-sectie{background:#f1f6f3;border-color:#dce8e2;border-left-color:var(--groep,#87aa98)}
+#ingelogd-kaart.startportaal .portaal-sectie.is-collapsed{background:white}
+#ingelogd-kaart.startportaal .portaal-sectie-kop h2{color:#163e36}
+#ingelogd-kaart.startportaal .portaal-sectie-kop::after{color:#216c56;background:#edf5f1;border-color:transparent}
+
+#ingelogd-kaart.startportaal .portaal-tegel{background:white;border-color:#dce8e2;color:#163e36}
+#ingelogd-kaart.startportaal .portaal-tegel .portaal-open{background:#216c56;border-color:transparent;color:white}
+#ingelogd-kaart.startportaal .portaal-tegel .portaal-desc{color:#48655f}
+#ingelogd-kaart.startportaal .portaal-tegel .portaal-tegel-icoon:not(:has(img)){background:#edf5f1;color:#216c56}
+#account #herstel{margin:auto}
+body.start-ingelogd .hoofdbanner{flex-wrap:wrap;box-sizing:border-box;max-width:100%!important}
+body.start-ingelogd .banner-account{display:flex;flex-wrap:wrap;max-width:100%;min-width:0}
+body.start-ingelogd .banner-account-tekst{white-space:normal;overflow-wrap:anywhere;min-width:0}
+#ingelogd-kaart.startportaal .portaal-keuzes{grid-template-columns:minmax(0,1fr)!important}
+#ingelogd-kaart.startportaal .portaal-sectie-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,264px),1fr))!important}
+@media(max-width:700px){
+ body.start-ingelogd .hoofdbanner{gap:10px;padding:14px 12px}
+ body.start-ingelogd .hoofdbanner .titels{flex:1;min-width:0;white-space:normal}
+ body.start-ingelogd .hoofdbanner h1{font-size:17px;white-space:normal}
+ body.start-ingelogd .hoofdbanner .ondertitel{font-size:12px;white-space:normal}
+ body.start-ingelogd .banner-account{flex-basis:100%;gap:8px}
+ body.start-ingelogd .banner-account-tekst{width:100%;text-align:left}
+ body.start-ingelogd .hoofdbanner .knop-banner{flex:1 1 43%;padding:8px 4px;white-space:normal;font-size:13px;overflow-wrap:anywhere}
+ #ingelogd-kaart.startportaal .portaal-title{overflow-wrap:anywhere!important}
+ #ingelogd-kaart.startportaal .portaal-sectie-kop{flex-wrap:wrap}
+ #ingelogd-kaart.startportaal .portaal-sectie-kop span{order:2;flex-basis:100%;white-space:normal;overflow-wrap:anywhere}
+}
+body.start-ingelogd .eerste-check{background:#edf5f1;border-color:#cfe2d9;color:#163e36;flex-wrap:wrap}
+body.start-ingelogd .eerste-check span{color:#36594e}
+body.start-ingelogd .portaal-hulpbalk .portaal-pdfknop{background:#30594e}
+body.start-ingelogd .portaal-hulpbalk{flex-wrap:wrap}
+body.start-ingelogd .banner-account-tekst span{opacity:1}
+body.start-ingelogd #ingelogd-email-banner{font-size:inherit}
+@media(min-width:1181px) and (max-width:1450px){
+ body.start-ingelogd.beheerder-account .banner-account{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+ body.start-ingelogd.beheerder-account .banner-account>.banner-account-tekst{grid-column:1/-1;grid-row:auto;text-align:left}
+}

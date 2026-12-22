@@ -193,7 +193,7 @@ Meld je aan met ${mail}.
 Heb je al een account bij onze schooltools? Kies ‘Inloggen’ met je eigen wachtwoord. Ben je het vergeten? Gebruik ‘Wachtwoord vergeten’.
 
 Gebruik je onze schooltools voor het eerst?
-1. Vul het e-mailadres hierboven in, kies zelf een wachtwoord en klik op ‘Eerste keer registreren’.
+1. Vul het e-mailadres hierboven in, kies zelf een wachtwoord. Open ‘Eerste keer aanmelden’ en klik op ‘Eerste keer registreren’.
 2. Open de bevestigingsmail van noreply@huiswerkapp-a311e.firebaseapp.com en bevestig je e-mailadres. Kijk ook bij ongewenste e-mail.
 3. Ga terug naar de aanmeldpagina en kies ‘Inloggen’.
 
@@ -240,7 +240,7 @@ ${tijdelijk?'Bedankt dat je de vervanging opneemt. Je tijdelijke toegang loopt v
 Open ${new URL('aanmelden.html',location.href).href} en gebruik het schooladres waarop je deze mail krijgt.
 
 Heb je al een account? Kies ‘Inloggen’ en gebruik je eigen wachtwoord.
-Meld je je voor het eerst aan? Kies zelf een wachtwoord en klik op ‘Eerste keer registreren’. Bevestig je adres via de mail van noreply@huiswerkapp-a311e.firebaseapp.com. Kijk ook bij ongewenste e-mail. Ga daarna terug en kies ‘Inloggen’.
+Meld je je voor het eerst aan? Kies zelf een wachtwoord. Open ‘Eerste keer aanmelden’ en klik op ‘Eerste keer registreren’. Bevestig je adres via de mail van noreply@huiswerkapp-a311e.firebaseapp.com. Kijk ook bij ongewenste e-mail. Ga daarna terug en kies ‘Inloggen’.
 
 ${tijdelijk?'Heb je ook een eigen klas? Klik dan op ‘Naar vervanging’ bij de juiste klas. ':''}Gebruik de bestaande klaslijst. Ontbreekt er iets? Antwoord gerust op deze mail.
 
@@ -335,6 +335,7 @@ function toonWachtwoord(tonen){
  veld.type=tonen?'text':'password';
  oog.setAttribute('aria-pressed',String(tonen));
  oog.title=tonen?'Wachtwoord verbergen':'Wachtwoord tonen';
+ oog.setAttribute('aria-label',oog.title);
 }
 oog.addEventListener('click',()=>toonWachtwoord(veld.type==='password'));
 el('account').addEventListener('submit',()=>toonWachtwoord(false));
@@ -368,6 +369,7 @@ function actie(id,event,fn){
 async function uit(){await signOut(auth);location.reload()}
 actie('uit','click',uit);
 actie('herstel','click',async()=>{
+ if(!el('mail').reportValidity())return;
  await sendPasswordResetEmail(auth,el('mail').value.trim());
  meld('Controleer je mailbox als je al een account hebt.');
 });
