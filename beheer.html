@@ -41,6 +41,9 @@ body main{max-width:920px;margin:2vh auto}
 nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}nav button{margin:0}section{overflow-wrap:anywhere}#lopende button{width:auto;display:inline-block;margin-right:8px}#lopende button+button{background:#942f37}summary{cursor:pointer}#melding{color:#942f37}
 </style>
 <link rel="stylesheet" href="schooltools-linde.css?v=1">
+<link rel="stylesheet" href="beheer-linde.css?v=1">
+<body class="schoolbeheerder">
+<header class="linde-kop"><img src="afbeeldingen/schoollogo.png" alt=""><div><strong>GO! Basisschool De Linde</strong><div>Schooltools De Linde</div></div><a href="index.html">← Terug naar mijn schooltools</a></header>
 <main><small>OPVOLGING HUISTAKEN</small><h1>Beheer</h1>
 <p role="status" id="bericht">Even geduld…</p>
 <section id="voorbereiding" hidden><h2>Je beheeraccount</h2>
@@ -76,32 +79,40 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <small>Hou de QR-code en sleutel privé. Maak geen schermafbeelding.</small></div>
 <form id="controle"><label>Code uit je authenticator-app<input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><button>Code bevestigen</button></form></section>
 <a href="index.html" id="verder" hidden>Naar mijn schooltools</a>
-<section id="keuzes" hidden>
+<section id="keuzes" tabindex="-1" hidden>
 <div id="naOpslag" hidden><p id="opslagtekst" role="status"></p><button id="naOpslagMail" type="button" hidden>Voorbeeldmail openen</button></div>
-<p id="beheerjaar"></p>
-<h2>Voorbeeldmails</h2>
+<div class="beheer-titel"><h1>Beheer</h1><p id="beheerjaar"></p></div>
+<div class="snelpost"><h2>Voorbeeldmails <span>Kies een mail om de tekst te bekijken en te kopiëren.</span></h2>
 <nav aria-label="Voorbeeldmails">
-<button data-mail="vast">Nieuwe collega</button>
-<button data-mail="tijdelijk">Vervanger</button>
-<button data-mail="inspectie">Inspectie</button>
-</nav>
+<button data-mail="vast"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg>Nieuwe collega<b aria-hidden="true">›</b></button>
+<button data-mail="tijdelijk"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg>Vervanger<b aria-hidden="true">›</b></button>
+<button data-mail="inspectie"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg>Inspectie<b aria-hidden="true">›</b></button>
+</nav></div>
 <h2>Toegang regelen</h2>
 <nav aria-label="Toegang regelen">
-<button data-scherm="beheer">Personeel en rollen<small>Toevoegen, wijzigen of intrekken</small></button>
-<button data-scherm="regeling">Vervanging regelen<small>Starten, verlengen of stoppen</small></button>
-<a id="bezoek" href="inspectiebeheer.html">Inspectiebezoek regelen<small>Toegang vóór en tijdens het bezoek</small></a>
+<button data-scherm="beheer">
+  <span class="taaktitel"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-5 7-5t7 5v2M16 5q6 3 0 6M18 15q4 1 4 5"/></svg></i>Personeel en rollen</span>
+  <small>Voeg een collega toe, wijzig een rol of trek de toegang in.</small><span class="openen" aria-hidden="true">Openen</span></button>
+<button data-scherm="regeling">
+  <span class="taaktitel"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4M21 17H4l4 4M20 7l-4 4M4 17l4-4"/></svg></i>Vervanging regelen</span>
+  <small>Start, verleng of stop een vervanging voor een bestaande klas.</small><span class="openen" aria-hidden="true">Openen</span></button>
+<a id="bezoek" href="inspectiebeheer.html">
+  <span class="taaktitel"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16M9 15l2 2 4-4"/></svg></i>Inspectiebezoek regelen</span>
+  <small>Kies per inspecteur wat die mag lezen en vanaf wanneer, ook al vóór het bezoek.</small><span class="openen" aria-hidden="true">Openen</span></a>
 </nav>
 <nav aria-label="Andere taken">
-<button data-scherm="overzicht">Wie heeft welke klas?</button>
-<button data-scherm="kopie">Back-up maken</button>
-<button data-scherm="handleiding">Hulp per taak</button>
+<button data-scherm="overzicht"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h6"/></svg>Wie heeft welke klas?<b aria-hidden="true">›</b></button>
+<button data-scherm="kopie"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Back-up maken<b aria-hidden="true">›</b></button>
+<button data-scherm="handleiding"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3h.01"/></svg>Hulp per taak<b aria-hidden="true">›</b></button>
 </nav>
 <div id="leerlingroutes" hidden>
 <h2>Leerlingen</h2>
-<nav aria-label="Administratie"><a href="schoolbeheer.html?open=klaslijsten">Klaslijsten en leerlingen</a>
-<a href="schoolbeheer.html?open=nieuwjaar">Volgend schooljaar voorbereiden</a></nav>
+<nav aria-label="Administratie"><a href="schoolbeheer.html?open=klaslijsten"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Klaslijsten en leerlingen<b aria-hidden="true">›</b></a>
+<a href="schoolbeheer.html?open=nieuwjaar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-12 5h6m-3-3v6"/></svg>Volgend schooljaar voorbereiden<b aria-hidden="true">›</b></a></nav>
 </div></section>
-<section id="handleiding" hidden><h2>Handleiding beheer</h2>
+<section id="handleiding" class="taak" hidden>
+<a class="terug" href="#keuzes">← Terug naar Beheer</a>
+<h2>Handleiding beheer</h2>
 <p>Controleer eerst het schooljaar en de klas bij <strong>Wie heeft welke klas?</strong> Kies daarna de situatie die van toepassing is.</p>
 <details open><summary>Een nieuwe leerling of een leerling die van klas verandert</summary>
 <p>Ga naar <strong>Administratie → Klaslijsten en leerlingen</strong>. Open de juiste klas en voeg de leerling toe of gebruik de klaswissel. Hiervoor hoef je geen personeelsaccount te maken.</p></details>
@@ -120,7 +131,9 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <p>Kies <strong>Administratie → Volgend schooljaar voorbereiden</strong>. Controleer de leerlingen en uitzonderingen vóór je de doorschuiving bewaart. Koppel daarna de leerkrachten voor het nieuwe jaar. Controleer bij de start van het schooljaar ook hun toegang in Beheer.</p></details>
 <details><summary>Een back-up bewaren</summary><p>Kies <strong>Back-up maken</strong> en volg de uitleg. Bewaar het JSON-bestand in een beveiligde schoolmap. Je hoeft het niet te openen.</p></details>
 </section>
-<section id="mails" hidden><h2 id="mailtitel">Voorbeeldmail</h2>
+<section id="mails" class="taak" hidden>
+<a class="terug" href="#keuzes">← Terug naar Beheer</a>
+<h2 id="mailtitel">Voorbeeldmail</h2>
 <p id="mailuitleg"></p>
 <div id="inspectieroute" hidden><a href="inspectiebeheer.html">Toegangsperiode kiezen en uitnodigingen versturen</a></div>
 <label id="personeelsmail">Vul de gegevens automatisch in (optioneel)<select id="ontvanger"></select></label>
@@ -128,10 +141,14 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <label>Onderwerp<input readonly id="onderwerp"></label><button type="button" class="secondary" id="kopieOnderwerp">Onderwerp kopiëren</button>
 <label>Bericht<textarea id="berichttekst" rows="14" readonly></textarea></label><button type="button" id="kopieTekst">Mailtekst kopiëren</button>
 </div><p role="status" id="voorbeeldstatus"></p></section>
-<section id="overzicht" hidden><h2>Wie heeft welke klas?</h2><div id="koppelingen"></div></section>
-<section id="regeling" hidden>
+<section id="overzicht" class="taak" hidden>
+<a class="terug" href="#keuzes">← Terug naar Beheer</a>
+<h2>Wie heeft welke klas?</h2><div id="koppelingen"></div></section>
+<section id="regeling" class="taak" hidden>
+<a class="terug" href="#keuzes">← Terug naar Beheer</a>
+
 <h2>Vervanging regelen</h2>
-<p>Gebruik het eigen schooladres van de vervanger. Maak geen nieuwe klaslijst aan.</p><div id="lopende"></div>
+<p>Gebruik het eigen schooladres van de vervanger. De klaslijst blijft behouden.</p><div id="lopende"></div>
 <button type="button" class="secondary" id="nieuw">Nieuwe vervanging</button>
 <form id="inplannen">
 <label>Rol tijdens de vervanging<select id="invalrol"><option value="klasleerkracht">Klasleerkracht</option><option value="zorgleerkracht">Zorgleerkracht</option></select></label>
@@ -145,14 +162,16 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <label>Vanaf<input required type="date" id="vanaf"></label>
 <label>Tot en met<input required type="date" id="tot"></label>
 <small>De laatste dag telt volledig mee. De vaste leerkracht behoudt toegang. De vervanger werkt met de bestaande gegevens.</small>
-<button id="plan">Vervanging opslaan</button>
+<button id="plan">Vervanging opslaan</button> <a class="terug" href="#keuzes">Terug naar Beheer</a>
 </form>
 <p id="melding" role="status"></p>
 <details><summary>Historiek van vervangingen</summary><div id="historiek"></div></details>
 </section>
 
 
-<section id="kopie" hidden><h2>Back-up maken</h2>
+<section id="kopie" class="taak" hidden>
+<a class="terug" href="#keuzes">← Terug naar Beheer</a>
+<h2>Back-up maken</h2>
 <p id="omvang"></p>
 <details open><summary><strong>Hoe bewaar ik de back-up?</strong></summary>
 <ol><li>Maak op je beveiligde schoollaptop een map <strong>Back-ups school</strong> die alleen bevoegde collega's kunnen openen.</li>
@@ -164,7 +183,9 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <label>Schooljaar<input id="schooljaar"></label>
 <button id="download" type="button">Back-up downloaden</button>
 <p role="status" id="voortgang" style="overflow-wrap:anywhere"></p></section>
-<section id="beheer" hidden><h2>Personeel en rollen</h2><p>Kies een bestaande collega of voeg een vaste collega toe. Gebruik bij tijdelijke afwezigheid <strong>Vervanging regelen</strong>. Laat de vaste klasleerkracht gekoppeld.</p>
+<section id="beheer" class="taak" hidden>
+<a class="terug" href="#keuzes">← Terug naar Beheer</a>
+<h2>Personeel en rollen</h2><p>Kies een bestaande collega of voeg een vaste collega toe. Gebruik bij tijdelijke afwezigheid <strong>Vervanging regelen</strong>. Laat de vaste klasleerkracht gekoppeld.</p>
 <label>Bestaande toegang<select id="lijst"></select></label>
 <form id="wijzig">
 <label>Persoonlijk e-mailadres<input required type="email" id="adres"></label>
@@ -175,4 +196,4 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <label>Toegang tot en met<input type="date" id="einde"></label>
 <small>Gebruik voor een tijdelijke collega ‘Vervanging regelen’. Na het bewaren kun je de voorbeeldmail kopiëren.</small>
 <button>Toegang opslaan</button><button type="button" id="stop" hidden>Toegang intrekken</button>
-</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=linde1"></script></html>
+</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=beheer2"></script></html>

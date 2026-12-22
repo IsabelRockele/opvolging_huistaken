@@ -16,13 +16,17 @@ async function regelScherm(klassen,alle,jaar,lees,rol,simulatie=false){
      knop.setAttribute('aria-pressed',String(knop.dataset.scherm===id));
      knop.onclick=()=>open(knop.dataset.scherm);
    }
-   if(id&&focus)el(id).scrollIntoView({block:'start'});
+   if(id&&focus){
+     el(id).querySelector('h2')?.setAttribute('tabindex','-1');
+     el(id).querySelector('h2')?.focus({preventScroll:true});
+     el(id).scrollIntoView({block:'start'});
+   }
  };
  for(const knop of document.querySelectorAll('[data-mail]')){
    knop.onclick=()=>{kiesMail(knop.dataset.mail);open('mails')};
  }
  toon('keuzes');toon('leerlingroutes',['beheerder','secretariaat'].includes(rol));
- tekst('beheerjaar',(rollen[rol]||'Hoofdbeheerder')+' · '+jaar);
+ tekst('beheerjaar',(rollen[rol]||'Hoofdbeheerder')+' · Schooljaar '+jaar);
  const start={klassen:'overzicht',regeling:'regeling',personeel:'beheer',mails:'mails'}[location.hash.slice(1)];
  if(start==='mails')kiesMail();
  open(start,false);

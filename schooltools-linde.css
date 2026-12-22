@@ -63,7 +63,7 @@ body.start-ingelogd .hoofdbanner .knop-banner:hover{background:#21493e}
 #ingelogd-kaart.startportaal .portaal-sectie-kop::after{color:#216c56;background:#edf5f1;border-color:transparent}
 
 #ingelogd-kaart.startportaal .portaal-tegel{background:white;border-color:#dce8e2;color:#163e36}
-#ingelogd-kaart.startportaal .portaal-tegel .portaal-open{background:#216c56;border-color:transparent;color:white}
+body.start-ingelogd #ingelogd-kaart.startportaal .portaal-tegel .portaal-open{background:#216c56;border-color:transparent;color:white}
 #ingelogd-kaart.startportaal .portaal-tegel .portaal-desc{color:#48655f}
 #ingelogd-kaart.startportaal .portaal-tegel .portaal-tegel-icoon:not(:has(img)){background:#edf5f1;color:#216c56}
 #account #herstel{margin:auto}

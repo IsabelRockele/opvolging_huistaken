@@ -1,0 +1,150 @@
+/* Stijl voor de beheerpagina's. De gewone aanmelding houdt haar eigen opmaak. */
+:root {
+  --blad: #216c56;
+  --den: #163e36;
+  --grijs: #48655f;
+  --mist: #edf5f1;
+  --randje: #dce8e2;
+  --tak: url("afbeeldingen/lindetak.svg") 60% center / auto 90% no-repeat, linear-gradient(110deg,#30594e,#538275);
+}
+body.schoolbeheerder:not(:has(#login:not([hidden]))), body.inspectiebeheer {
+  margin: 0; min-height: 100vh; background: #f8fbfa; color: var(--den);
+  font: 16px/1.45 "Segoe UI",sans-serif;
+}
+.inspectiebeheer * {box-sizing:border-box}
+.schoolbeheerder:not(:has(#keuzes:not([hidden]))) > .linde-kop,
+.schoolbeheerder:has(#keuzes:not([hidden])) main > :is(h1,small,#verder) {display:none}
+body .linde-kop {
+  max-width: 1750px; display:flex; align-items:center; gap:17px;
+  margin: 18px max(18px,calc((100% - 1750px)/2)); padding:19px 26px;
+  background:var(--tak); border-radius:14px; color:white; box-shadow:0 3px 12px #163e360c;
+}
+.linde-kop img {width:63px;height:63px;background:white;border-radius:10px;padding:5px}
+.linde-kop strong {font-size:23px;font-weight:800}
+.linde-kop div div {font-size:14px;margin-top:2px}
+body .linde-kop a {
+  display:block;margin:0 0 0 auto;width:auto;color:white;background:#30594ebf;
+  padding:10px 16px;border:1px solid #ffffff73;border-radius:9px;font-size:14px;font-weight:600;text-decoration:none;
+}
+body .linde-kop a:hover {background:#21493e}
+.schoolbeheerder main:has(#keuzes:not([hidden])),body.inspectiebeheer main#beheer {
+  max-width:1116px;margin:20px auto;padding:0 18px 26px;
+}
+.schoolbeheerder main:has(#keuzes:not([hidden])) > #bericht {
+  font-size:14px; color:var(--grijs);font-weight:400;margin:0;overflow-wrap:anywhere
+}
+.schoolbeheerder #keuzes {background:none;margin:0;padding:0;scroll-margin-top:100px}
+.beheer-titel {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.beheer-titel h1,.inspectiebeheer main h1 {margin:0;font-size:31px;letter-spacing:-.8px}
+#keuzes #beheerjaar {font-size:14px;color:var(--grijs)}
+#keuzes h2 {font-size:19px;margin:22px 0 10px}
+#keuzes .snelpost {background:var(--mist);border-radius:16px;border:1px solid var(--randje);padding:16px 19px 18px}
+#keuzes .snelpost h2 {margin:0 0 11px}
+.snelpost h2 span {font-size:14px;color:var(--grijs);font-weight:400;margin-left:10px}
+.schoolbeheerder #keuzes nav[aria-label] {grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0}
+.schoolbeheerder #keuzes #leerlingroutes nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+.schoolbeheerder #keuzes nav[aria-label="Andere taken"] {margin-top:14px}
+.schoolbeheerder #keuzes nav[aria-label] :is(button,a) {
+  display:flex;align-items:center;gap:12px;padding:15px 19px;min-width:0;
+  background:white;border:1px solid var(--randje);color:#204e42;
+  box-shadow:0 3px 10px #163e3605;border-radius:13px;font:600 16px "Segoe UI",sans-serif;
+}
+.schoolbeheerder #keuzes nav[aria-label] :is(button,a):is(:hover,:focus-visible,[aria-pressed=true]) {
+  border-color:#538275;box-shadow:0 4px 14px #28493b14
+}
+#keuzes nav svg {color:#33765f;flex:none}
+#keuzes nav b {margin-left:auto;font-size:23px;line-height:1;font-weight:400;color:#588074}
+.schoolbeheerder #keuzes .snelpost nav[aria-label] button {padding:12px 16px}
+.schoolbeheerder #keuzes nav[aria-label="Toegang regelen"] :is(button,a) {
+  flex-direction:column;align-items:stretch;padding:20px;border-radius:16px
+}
+#keuzes .taaktitel {display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700;color:var(--den)}
+.taaktitel i {display:grid;place-items:center;flex:none;width:42px;height:42px;background:#eaf5ee;border-radius:12px}
+[data-scherm="regeling"] i {background:#eaf3f9}
+#keuzes [data-scherm="regeling"] svg {color:#467795}
+#bezoek i {background:#f0eef9}
+#keuzes #bezoek svg {color:#766296}
+.schoolbeheerder #keuzes nav[aria-label] small {font-size:15px;color:var(--grijs);margin:0 0 6px;line-height:1.4}
+#keuzes .openen {align-self:flex-start;margin-top:auto;border-radius:22px;background:var(--blad);color:white;padding:9px 18px;font-size:15px;font-weight:700}
+.schoolbeheerder .taak,.inspectiebeheer #beheer .card,.inspectiebeheer #beheer .entry {
+  background:white;border:1px solid var(--randje);border-radius:16px;box-shadow:0 4px 14px #25443906;
+  padding:26px 32px;margin:24px auto;scroll-margin-top:100px;
+}
+.schoolbeheerder .taak:not(#overzicht) {max-width:800px}
+.schoolbeheerder .taak {margin-bottom: max(24px,calc(100vh - 620px))}
+.schoolbeheerder .taak h2 {font-size:27px;margin:10px 0 8px;letter-spacing:-.5px}
+.schoolbeheerder .taak h2:focus {outline:none}
+.schoolbeheerder .taak .terug {display:inline-block;background:none;width:auto;color:var(--blad);margin:0;padding:4px 0;font-size:15px;text-align:left}
+.schoolbeheerder .taak p:not([role]),.inspectiebeheer main p:not([role]) {color:var(--grijs);margin:8px 0 16px}
+.schoolbeheerder .taak small,.inspectiebeheer main small {font-size:14px;color:var(--grijs)}
+.schoolbeheerder .taak label,.inspectiebeheer main label {min-width:0;font-size:15px;font-weight:600}
+.schoolbeheerder .taak :is(input,textarea,select),.inspectiebeheer #beheer :is(input:not([type=checkbox]),textarea,select) {
+  font:16px "Segoe UI",sans-serif;min-width:0;width:100%;padding:11px;border:1px solid #bed7cd;
+  background:#fcfefd;color:var(--den);border-radius:9px;margin:6px 0 14px
+}
+.schoolbeheerder .taak textarea,.inspectiebeheer #beheer textarea {line-height:1.55;resize:vertical}
+.schoolbeheerder .taak :is(input,select,textarea):focus,.inspectiebeheer main :is(input,textarea):focus {outline:3px solid #def6ea;border-color:var(--blad)}
+.schoolbeheerder .taak :is(button,a:not(.terug)),.schoolbeheerder #naOpslag button,.inspectiebeheer main#beheer button {
+  background:var(--blad);color:white;border:0;border-radius:10px;font:600 15px "Segoe UI",sans-serif;
+  padding:11px 18px;width:auto;max-width:100%;margin:8px 5px 8px 0;text-decoration:none;
+}
+.schoolbeheerder .taak button.secondary,.schoolbeheerder #koppelingen article button+button,
+.inspectiebeheer main#beheer :is(#alles,#niets,#nogeen,.entry button) {background:var(--mist);color:#204e42}
+.schoolbeheerder .taak #stop,.schoolbeheerder #lopende button.stopzet {background:#942f37;color:white}
+.schoolbeheerder .taak button:not(:disabled):hover,.inspectiebeheer main button:not(:disabled):hover {filter:brightness(.92)}
+.schoolbeheerder .taak :disabled,.inspectiebeheer main button:disabled {opacity:.55;cursor:not-allowed}
+.schoolbeheerder .taak :is(summary,h3),.inspectiebeheer summary {color:#205947;font-weight:700}
+.schoolbeheerder #naOpslag,.schoolbeheerder #inplannen>small,.schoolbeheerder #omvang,
+.schoolbeheerder #wijzig>small,.schoolbeheerder #mailuitleg,.inspectiebeheer #gokTip {
+  background:var(--mist);border-radius:10px;padding:13px 16px;margin:12px 0;color:#30594e
+}
+.schoolbeheerder #naOpslag p {margin:0}
+#inplannen,#wijzig,#klaskeuze {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-items:start}
+#inplannen>:not(label),#inplannen>label:first-child,#wijzig>small,#uitlegKlas {grid-column:1/-1}
+.schoolbeheerder #inplannen button,.schoolbeheerder #wijzig button {justify-self:start}
+.schoolbeheerder #inplannen #plan {grid-column:1}
+.schoolbeheerder #inplannen .terug {grid-column:2;align-self:center}
+.schoolbeheerder #regeling #nieuw {margin:0 0 16px}
+.schoolbeheerder #koppelingen article {background:#f8fbfa;border-color:var(--randje)}
+.schoolbeheerder #mailvak button {width:100%;margin-top:28px}
+.schoolbeheerder #uit {display:block;width:auto;margin:22px auto;background:var(--mist);color:var(--den)}
+.schoolbeheerder [hidden] {display:none!important}
+.inspectiebeheer #beheer .entry {margin:0;padding:18px}
+.inspectiebeheer #beheer #keuzes {border-color:var(--randje);padding:14px}
+.inspectiebeheer #beheer #vakken label {background:#f5faf7;border-color:var(--randje)}
+.inspectiebeheer #vakken input {accent-color:var(--blad)}
+.inspectiebeheer #beheer :is(.controls,#lijst,#vakken) {min-width:0}
+.inspectiebeheer #beheer .entry strong+button {background:var(--blad);color:white}
+@media(max-width:850px){
+  body .linde-kop {padding:14px;flex-wrap:wrap;gap:10px;background:linear-gradient(110deg,#30594e,#538275);margin:12px}
+  .linde-kop strong {font-size:16px}
+  .linde-kop img {width:45px;height:45px}
+  .linde-kop div div {font-size:12px}
+  .schoolbeheerder #keuzes nav[aria-label],.schoolbeheerder #keuzes #leerlingroutes nav {grid-template-columns:1fr;gap:9px}
+  #keuzes .snelpost h2 span {display:block;margin:4px 0 10px}
+  #keuzes .snelpost {padding:14px}
+  .schoolbeheerder .taak,.inspectiebeheer #beheer .card {padding:16px;scroll-margin-top:130px}
+  .schoolbeheerder main:has(#keuzes:not([hidden])),body.inspectiebeheer main#beheer {padding:0 12px 18px}
+}
+@media(max-width:650px){
+  body .linde-kop a {width:100%;margin:0;text-align:center}
+  #inplannen,#wijzig,#klaskeuze {grid-template-columns:1fr}
+  .schoolbeheerder #inplannen .terug {grid-column:1}
+  .schoolbeheerder #mailvak button {margin:0 0 16px}
+  .schoolbeheerder .taak h2,.inspectiebeheer main h1 {font-size:23px}
+  .schoolbeheerder .taak button {max-width:100%;overflow-wrap:anywhere}
+  .inspectiebeheer #beheer .controls {grid-template-columns:minmax(0,1fr)}
+}
+@media screen {
+  .leerlingbeheer {
+    --ink:#163e36;--muted:#48655f;--line:#dce8e2;--soft:#f4faf7;
+    --sidebar-bg:#f0f6f3;--green:#d5eee3;--blue:#eaf3f1;
+    background:#f8fbfa;font-family:"Segoe UI",sans-serif
+  }
+  .leerlingbeheer #topbar {background:linear-gradient(110deg,#30594e,#538275)}
+  .leerlingbeheer #navAdministratie,.leerlingbeheer .sb-klas-btn.active:not(.has-test) {background:#d8ede4;border-color:#538275;color:var(--den)}
+  .leerlingbeheer #navAdministratie .sb-icon {color:var(--blad)}
+  .leerlingbeheer #main :is(input:not([type=checkbox],[type=radio]),select,textarea) {border-color:#bed7cd;border-radius:9px}
+  .leerlingbeheer #main button.primary {background:var(--blad);box-shadow:none;color:white}
+  .leerlingbeheer #main button.green {background:#d8ede4;color:#204e42}
+}
