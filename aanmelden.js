@@ -479,6 +479,16 @@ async function aanmelding(user){
  }
  meld('Aangemeld als '+mail);toon('verder');
  await beheer(p.rol);
+ if(p.rol==='beheerder' && user.emailVerified && mail==='isabel.rockele@bsdelinde.net' && auth.currentUser===user){
+   const {koppelProef}=await import('./beheer-proef.mjs?v=1');
+   koppelProef({auth,user,multiFactor,TOTP,controleerAccount,signOut,async toegelaten(){
+     const huidig=(await getDocFromServer(ref)).data();
+     const rol=(await getDocFromServer(rolRef)).data()?.rol;
+     return auth.currentUser===user && user.emailVerified && user.email?.toLowerCase()===mail &&
+       huidig?.actief && huidig.uid===user.uid && huidig.rol==='beheerder' && rol==='beheerder' &&
+       (!huidig.tot || huidig.tot.toMillis()>Date.now());
+   }});
+ }
 }
 
 async function beheer(rol,simulatie=false){

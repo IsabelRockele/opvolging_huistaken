@@ -148,3 +148,13 @@ body .linde-kop a:hover {background:#21493e}
   .leerlingbeheer #main button.primary {background:var(--blad);box-shadow:none;color:white}
   .leerlingbeheer #main button.green {background:#d8ede4;color:#204e42}
 }
+.schoolbeheerder #proefknop {width:auto;max-width:100%;margin:0 0 16px;padding:11px 18px;font-weight:600;background:#216c56}
+#proefvenster {width:min(94vw,490px);max-height:92dvh;border:1px solid #dce8e2;border-radius:18px;padding:22px;color:#163e36;overflow:auto}
+#proefvenster::backdrop {background:#0b261e66}
+#keuzes #proeftitel {margin:0;font-size:22px}
+#proefvenster p {margin:12px 0}
+#proefvenster button {font-weight:600;margin:8px 0 0}
+#proefbeeld {display:block;width:min(100%,260px);margin:auto;image-rendering:pixelated}
+#proefvenster details {padding:8px 0 14px;color:#205947}
+#proefsleutel {overflow-wrap:anywhere;user-select:all}
+#proefcode {margin:6px 0;letter-spacing:.3em;text-align:center;font-size:21px}

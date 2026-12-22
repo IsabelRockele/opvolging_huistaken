@@ -41,7 +41,7 @@ body main{max-width:920px;margin:2vh auto}
 nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}nav button{margin:0}section{overflow-wrap:anywhere}#lopende button{width:auto;display:inline-block;margin-right:8px}#lopende button+button{background:#942f37}summary{cursor:pointer}#melding{color:#942f37}
 </style>
 <link rel="stylesheet" href="schooltools-linde.css?v=1">
-<link rel="stylesheet" href="beheer-linde.css?v=1">
+<link rel="stylesheet" href="beheer-linde.css?v=2">
 <body class="schoolbeheerder">
 <header class="linde-kop"><img src="afbeeldingen/schoollogo.png" alt=""><div><strong>GO! Basisschool De Linde</strong><div>Schooltools De Linde</div></div><a href="index.html">← Terug naar mijn schooltools</a></header>
 <main><small>OPVOLGING HUISTAKEN</small><h1>Beheer</h1>
@@ -82,6 +82,27 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <section id="keuzes" tabindex="-1" hidden>
 <div id="naOpslag" hidden><p id="opslagtekst" role="status"></p><button id="naOpslagMail" type="button" hidden>Voorbeeldmail openen</button></div>
 <div class="beheer-titel"><h1>Beheer</h1><p id="beheerjaar"></p></div>
+<button id="proefknop" type="button" hidden>Tweestapsverificatie testen</button>
+<dialog id="proefvenster" aria-labelledby="proeftitel">
+  <h2 id="proeftitel">Tweestapsverificatie testen</h2>
+  <p id="proefstatus" role="status"></p>
+  <div id="proefstart" hidden>
+    <p>Na het koppelen heb je je gsm nodig bij elke nieuwe aanmelding met dit account, ook op het losse Bibi Contractbord. Andere accounts blijven ongewijzigd.</p>
+    <button id="proefqr" type="button">Nieuwe QR-code maken</button>
+  </div>
+  <form id="proefform" hidden>
+    <p>Open Microsoft Authenticator en kies <strong>+ → Ander account</strong>. Scan deze QR-code. Gebruik de nieuwe vermelding <strong>Schooltools / DeLindeProef</strong>.</p>
+    <img id="proefbeeld" alt="Persoonlijke QR-code voor Microsoft Authenticator" hidden>
+    <details><summary>Lukt het scannen niet?</summary>
+      <p>Voer bij Ander account de volgende sleutel handmatig in. Kies een tijdgebonden code. Deel de sleutel met niemand.</p>
+      <code id="proefsleutel"></code>
+    </details>
+    <label>Nieuwe zescijferige code<input id="proefcode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label>
+    <button id="proefbewaar">Authenticator koppelen</button>
+  </form>
+  <button type="button" id="proeflogin" hidden>Afmelden en opnieuw inloggen</button>
+  <button type="button" id="proefsluit" class="secondary">Sluiten</button>
+</dialog>
 <div class="snelpost"><h2>Voorbeeldmails <span>Kies een mail om de tekst te bekijken en te kopiëren.</span></h2>
 <nav aria-label="Voorbeeldmails">
 <button data-mail="vast"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg>Nieuwe collega<b aria-hidden="true">›</b></button>
@@ -196,4 +217,4 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <label>Toegang tot en met<input type="date" id="einde"></label>
 <small>Gebruik voor een tijdelijke collega ‘Vervanging regelen’. Na het bewaren kun je de voorbeeldmail kopiëren.</small>
 <button>Toegang opslaan</button><button type="button" id="stop" hidden>Toegang intrekken</button>
-</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=beheer2"></script></html>
+</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=proef3"></script></html>
