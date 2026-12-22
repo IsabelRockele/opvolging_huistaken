@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html data-linde="handelingsplan" lang="nl">
 <head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
 <style>html.zorg-toegang-controleren body{visibility:hidden}html.zorg-toegang-controleren::after{content:'Toegang controleren...';position:fixed;inset:0;display:grid;place-items:center;background:#fff;color:#315b2b;font:18px Arial;z-index:2147483647}</style>
 <script>document.documentElement.classList.add('zorg-toegang-controleren');</script>
@@ -7,6 +7,7 @@
   <meta name="referrer" content="same-origin">
   <title>Individueel handelingsplan</title>
   <link rel="stylesheet" href="handelingsplan.css?v=20261012-pdf-een-bewaar">
+<link rel="stylesheet" media="screen" href="schooltools-schermen.css?v=1">
 </head>
 <body>
   <header>

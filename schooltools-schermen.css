@@ -1,0 +1,239 @@
+/* Alleen schermopmaak. Laat de kleurcodes van leerlingen, vakken en statussen intact. */
+@media screen {
+  html[data-linde] {
+    --linde-donker: #163e36;
+    --linde-groen: #216c56;
+    --linde-rand: #dce8e2;
+    --linde-licht: #e6f3ed;
+    --linde-papier: #f8fbfa;
+    --linde-kop: url("afbeeldingen/lindetak.svg") 61% center / auto min(100%,104px) no-repeat,
+      linear-gradient(110deg,#30594e,#538275);
+    --ink: var(--linde-donker);
+    --tekst: var(--ink);
+    --text: var(--ink);
+    --muted: #506b63;
+    --tekst-zacht: var(--muted);
+    --line: var(--linde-rand);
+    --border: var(--linde-rand);
+    --rand: var(--linde-rand);
+    --rand-donker: #93b7a9;
+    --bg: var(--linde-papier);
+    --cream: var(--bg);
+    --creme: var(--bg);
+    --creme-warm: #eff6f2;
+    --soft: #edf5f1;
+    --brown: #234e43;
+    --brown-light: #42675e;
+    --header-bg: #30594e;
+    --accent-licht: #d9eee5;
+    --accent-donker: #185643;
+    --mint: #d6efe4;
+    --green-soft: var(--soft);
+    --green-light: var(--soft);
+    background-color: var(--bg);
+    color: var(--ink);
+  }
+  [data-linde]:not([data-linde^="klasagenda_"],[data-linde="oude_versie_1stegraad"]) body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", Arial, sans-serif;
+  }
+  [data-linde] :where(button, input, textarea, select) {font-family:inherit}
+  [data-linde] :where(input:not([type]),input[type=text],input[type=url],input[type=search],select,textarea):not([style]):not(:focus) {
+    border-color:#bed7cd;
+  }
+  [data-linde] :where(button,a,input,select,textarea):focus-visible {
+    outline: 3px solid #498877;
+    outline-offset: 2px;
+  }
+
+  /* De werkbalken blijven op hun eigen plaats, ook als ze vast staan. */
+  [data-linde] body > header,
+  [data-linde] body > .header,
+  [data-linde] .container header,
+  [data-linde] .wrap > header,
+  [data-linde] .leerlingbeheer #topbar,
+  [data-linde="klasagenda_archief"] .topbar {
+    background:var(--linde-kop);
+    border-color:transparent;
+    border-radius:15px;
+    color:white;
+    box-shadow:0 3px 12px #163e360c;
+  }
+  [data-linde] body > header:not(#topbar) {
+    margin:clamp(8px,1.3vw,18px);
+    flex-wrap:wrap;
+  }
+  [data-linde] .leerlingbeheer #topbar {border-radius:0 0 12px 12px}
+  [data-linde] :is(body > header,body > .header,.container header,.wrap > header,.topbar) h1 {
+    color:white;
+    letter-spacing:-.4px;
+    font-weight:700;
+  }
+  [data-linde] :is(body > header,body > .header,.container header,.wrap > header) :is(.ondertitel,.header-text p,.sub,.subtitle,div > p,.lead) {
+    color:#f1faf6;
+    opacity:1;
+  }
+  [data-linde] :is(body > header,body > .header,.container header,.wrap > header) :is(a[href$="index.html"],.back,.back-btn,.ghost,.header-actions button,.header-knoppen button,.acties button,.topbar-buttons button,#logoutBtn),
+  [data-linde="klasagenda_archief"] .topbar a {
+    background:#234f43;
+    color:#fff;
+    border:1px solid #ffffff59;
+    border-radius:10px;
+    font-weight:600;
+    text-decoration:none;
+    box-shadow:none;
+  }
+  [data-linde] :is(body > header,body > .header,.container header) :is(button:not(:disabled),a):hover {
+    background:#163e36;
+    color:white;
+  }
+  [data-linde] :is(body > header,body > .header,.container header) :is(button,a):focus-visible {outline-color:white}
+  [data-linde] :is(.header-logo,.header-merk,.brand,.topbar-merk,.header-text,.titels) {min-width:0}
+  [data-linde] :is(body > header > img,.header-logo img,.header-merk img,header .brand img,header img.logo) {
+    object-fit:contain;background:white;border-radius:10px;
+  }
+  [data-linde] :is(.panel,.card,.modus-container,.tabel-wrap,.scherm-laden-kaart) {
+    border-color:var(--linde-rand);
+    box-shadow:0 4px 16px #163e3608;
+  }
+  [data-linde] :is(main > .panel,main > .card,.modus-container,.wrap > .grid > .card) {
+    background-color:white;border-radius:17px;
+  }
+  [data-linde] :is(.panel,.card,.modus-container) > h2 {color:var(--ink);letter-spacing:-.3px}
+
+  /* Een compact logo voor pagina's waar de kop nog geen logo bevat. */
+  :is([data-linde="qr-maker"],[data-linde="foto-overzicht"],[data-linde="schooloverzicht"]) body > header > div:first-child::before,
+  [data-linde^="kleuterrapporten"] body > header h1::before {
+    content:"";float:left;width:52px;height:52px;border-radius:10px;margin-right:15px;
+    background:white url("afbeeldingen/schoollogo.png") center / 90% no-repeat;
+  }
+  [data-linde^="kleuterrapporten"] body > header h1 {display:flex;align-items:center}
+  [data-linde^="kleuterrapporten"] body > header a {padding:8px 13px}
+  [data-linde^="kleuterrapporten"] body > header h1::before {flex-shrink:0}
+
+  /* Primaire acties. Kleuren voor waarschuwingen en vakken blijven apart. */
+  [data-linde] :is(#kiesModusWeek,#kiesModusDag,#addLeerlingBtn,#toonOverzichtBtn,.actieknoop,
+      #lijstNieuwBtn,#emptyNieuwBtn,#pdfAlleBtn,#openLeerling,#bewaar,#saveBtn:not(header *),
+      #addStudentBtn,#quickAddTopBtn,.toolbar button.primary,.wrap a.btn:not(.secondary),.start-btn,
+      .invoer button.primary,#download,.knop.groen) {
+    background:var(--linde-groen);color:white;border-color:var(--linde-groen);
+    border-radius:10px;box-shadow:none;font-weight:600;
+  }
+  [data-linde] :is(#kiesModusWeek,#kiesModusDag,.actieknoop,.invoer button.primary,#download,.knop.groen,.wrap a.btn):enabled:hover {
+    background:#174e3f;color:white;
+  }
+  [data-linde="dashboard"] .extra-acties button,
+  [data-linde="dashboard"] .beheer-container select,
+  [data-linde="qr-maker"] .acties button:not(#download) {
+    background:var(--linde-licht);color:#175541;border-color:#c5ded3;border-radius:10px;
+  }
+  [data-linde="dashboard"] :is(.modus-container,.beheer-container,.directe-laadmelding) {
+    background:white;border:1px solid var(--line);border-radius:16px;
+  }
+  [data-linde="dashboard"] :is(.titelbalk,.extra-acties,.modus-container) h2 {color:var(--ink)}
+  [data-linde="dashboard"] .header {flex-wrap:wrap}
+  [data-linde="dashboard"] .header-knoppen {flex-wrap:wrap}
+  [data-linde="handelingsplan"] .savebar {background:var(--bg)}
+  [data-linde="handelingsplan"] :is(.history-grid p,.history-text,.goal-item p) {color:var(--ink)}
+  [data-linde] :is(.header-actions,.header-knoppen,.header-inner) {max-width:100%}
+  [data-linde] :is(.vak-card,.student-card,.modal-content) {border-radius:14px}
+  [data-linde] :is(.vak-card-body textarea:focus,.panel input:focus) {border-color:#458370}
+  [data-linde] :is(.fiche-header,.modal-header,.methode-kop) {
+    background:linear-gradient(110deg,#30594e,#406f60);
+    color:white;
+  }
+  [data-linde] :is(.fiche-header,.modal-header,.methode-kop) :is(h2,h3) {color:white}
+  [data-linde] :is(.leerling-row.active,.oc-card.active,.student-workbar button.active,
+    .blokwerk-keuze button.active,.transfer-section-btn.active,.fiche-nav-btn.active) {
+    background:#e2f2ea;border-color:#216c56;color:#164b3c;
+  }
+  [data-linde] .leerling-row.active .lr-naam {color:#164b3c}
+  [data-linde] :is(#newGroupBtn,#saveGroupBtn,#klasobservatieSave,#pdfBtn,#zipBtn,#btnOpslaan,
+    #pdfBtnWerk,#deurPdfBtn,#bewerkOcBtn,#toonKlaslijstWerkbladBtn,#toonFichesWerkbladBtn,
+    #toonBlokWerkbladBtn,.dialog-knoppen button,.wissel-knop,.pane-actions button) {
+    background:#e0f1e9;color:#154e3c;border-color:#bfded1;box-shadow:none;
+  }
+  [data-linde] :is(#saveGroupBtn,#klasobservatieSave,#btnOpslaan,.klasnav-knop.actief) {
+    background:#216c56;color:white;border-color:#216c56;
+  }
+  [data-linde="overgangsbespreking"] header .tabs {background:#234f43;border-radius:0 0 14px 14px}
+  [data-linde="overgangsbespreking"] header .tabs .tab[data-tab] {
+    background:white;color:#31584c;border-bottom-color:#dce8e2;
+  }
+  [data-linde="overgangsbespreking"] header .tabs .tab[data-tab]:is(.active,:hover) {
+    background:#e3f2eb;color:#174e3f;border-bottom-color:#216c56;
+  }
+  [data-linde="oudercontact"] .fiche-tijd-input::placeholder {color:#fff}
+  [data-linde] :is(.team-balk,.klas-balk,.methode-toevoegen,.deel-toevoegen) {
+    background:#edf5f1;color:var(--ink);border-color:#d6e8df;
+  }
+  [data-linde="klasbeheer"] .tabs .tab.actief {
+    background:#e3f2eb;color:#174e3f;border-color:#216c56;
+  }
+  [data-linde="klasbeheer"] .leerjaar-knop.actief {
+    background:#216c56;color:white;border-color:#216c56;
+  }
+
+  /* Zelfde bediening in de verschillende schooljaren en graden. */
+  [data-linde] :is(.tab,.leerjaar-knop,.knop,.btn,.button) {font-family:inherit}
+  [data-linde="bestellingen"] .tabs {background:#fff;border-color:var(--line)}
+  [data-linde="bestellingen"] .tabs .tab[data-tab]:not(.actief):not(:hover) {
+    background:white;color:#42645a;border-bottom-color:transparent;
+  }
+  [data-linde="bestellingen"] .tabs .tab.actief[data-tab],
+  [data-linde="bestellingen"] .tabs .tab[data-tab]:hover {
+    background:var(--linde-licht);color:#144e3f;border-bottom-color:#216c56;
+  }
+  [data-linde="bestellingen"] .leerjaar-knop.actief[data-leerjaar],
+  [data-linde] .knop:not(.groen,.grijs,.blauw,.rood,.oranje,.paars,.geel,[style]) {
+    background:#216c56;color:white;border-color:#216c56;
+  }
+  [data-linde="bestellingen"] .container,
+  [data-linde="klasbeheer"] .container {border-radius:16px;box-shadow:0 4px 16px #163e360c}
+  [data-linde="bestellingen"] :is(.paneel,.tabs) h2 {color:var(--ink)}
+  [data-linde="bestellingen"] table thead th:not([style]) {background:#edf5f1;color:#294c43}
+  [data-linde="bestellingen"] .tab {box-shadow:none}
+  [data-linde="intelligent-puntenboek"] {--green:#216c56;--green2:#2d7b6d}
+  [data-linde="intelligent-puntenboek"] .sidebar {background:linear-gradient(#254e43,#335f52)}
+  [data-linde="intelligent-puntenboek"] .topbar {
+    background:var(--linde-kop);padding:16px;border-radius:15px;color:white;
+  }
+  [data-linde="intelligent-puntenboek"] .topbar :is(h1,.eyebrow){color:white}
+  [data-linde="intelligent-puntenboek"] .topbar .ghost {background:white;color:var(--ink)}
+
+  /* Enkel de bediening van agenda's vormgeven, niet de afdrukbare weekbladen. */
+  [data-linde^="klasagenda"],[data-linde="oude_versie_1stegraad"] {--brand:#216c56}
+  [data-linde] .wrap > header {padding:22px 16px}
+  [data-linde] .wrap > header .lead {margin-bottom:0}
+  [data-linde="klasagendav2"] nav a[href] {background:#216c56;color:white;border-radius:10px}
+  :is([data-linde^="klasagenda_"],[data-linde="oude_versie_1stegraad"]) body > .toolbar {
+    background:#e9f4ef;border-color:#bfd8cd;box-shadow:0 3px 12px #163e360c;
+    font-family:"Segoe UI",sans-serif;
+  }
+  :is([data-linde^="klasagenda_"],[data-linde="oude_versie_1stegraad"]) .toolbar :is(button,select) {
+    border-radius:8px;
+  }
+
+  /* De zebra en de kleuren van de spelonderdelen blijven herkenbaar. */
+  [data-linde] #setup .setup-zijbalk {background:#e8f4ee;border-color:#ccdfd6}
+  [data-linde] #setup .setup-inhoud {background:var(--bg)}
+  [data-linde] #setup .setup-hero {background:var(--linde-kop);border:0;box-shadow:none}
+  [data-linde] #setup .setup-hero :is(h2,p) {color:white}
+  [data-linde] #setup .setup-sectie {background:white;border-color:var(--line);box-shadow:none}
+  [data-linde] #setup :is(.setup-zijbalk h1,.setup-sectie h3,.subtitel,.namen-leeg,.afsp-rij.actief .afsp-tekst) {color:#185643}
+  [data-linde] #setup :is(.afsp-rij.actief,.afsp-rij:hover,.menu-btn,.zijbalk-tip,.zijbalk-footer) {
+    background:#f6fbf9;border-color:#bfd8cd;color:var(--ink);
+  }
+  [data-linde] #setup .afsp-rij.actief {background:#dff3ea;border-color:#418369}
+  @media(max-width:850px) {
+    html[data-linde] {--linde-kop:linear-gradient(110deg,#30594e,#487669)}
+    [data-linde] body > header:not(#topbar) {padding:14px;gap:12px}
+    [data-linde] body > header:has(.header-inner) {padding:0}
+    [data-linde] .header-inner {padding:14px}
+    [data-linde] body > header :is(.bar,.brand,.row,.header-actions,.header-logo,.actions) {flex-wrap:wrap;min-width:0}
+    [data-linde] body > header h1 {font-size:20px;overflow-wrap:anywhere}
+    [data-linde] body > header :is(.brand,.header-logo) > div {max-width:100%}
+    [data-linde] .wrap > header {padding:16px}
+  }
+}

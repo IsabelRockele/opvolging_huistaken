@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html data-linde="zorgoverleg" lang="nl">
 <head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
 <style>html.zorg-toegang-controleren body{visibility:hidden}html.zorg-toegang-controleren::after{content:'Toegang controleren...';position:fixed;inset:0;display:grid;place-items:center;background:#fff;color:#315b2b;font:18px Arial;z-index:2147483647}</style>
 <script>document.documentElement.classList.add('zorg-toegang-controleren');</script>
@@ -150,6 +150,7 @@
     @media(max-width:1100px){.toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}.toolbar .titel-label{grid-column:1/-1}.download-actions{grid-column:span 2}}
     @media(max-width:900px){.toolbar,.grid,.grid2,.group-action,.timeline-grid,.fiche-grid,.zorgfase-card,.fasevragen-grid,.zorgoverdracht-grid{grid-template-columns:1fr}.download-actions{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr))}.download-actions button{white-space:normal}.fasevragen .breed{grid-column:auto}.student-tab{min-width:180px}}
   </style>
+<link rel="stylesheet" media="screen" href="schooltools-schermen.css?v=1">
 </head>
 <body>
 <div class="save-toast" id="saveToast" role="status" aria-live="polite" style="display:none"></div>

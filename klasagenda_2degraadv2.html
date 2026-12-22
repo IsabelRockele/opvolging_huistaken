@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html data-linde="klasagenda_2degraadv2" lang="nl">
 <head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -436,6 +436,7 @@
 }
   }
 </style>
+<link rel="stylesheet" media="screen" href="schooltools-schermen.css?v=1">
 </head>
 <body spellcheck="false">
   <!-- Klas-tabs -->

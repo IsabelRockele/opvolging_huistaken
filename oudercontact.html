@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html data-linde="oudercontact" lang="nl">
 <head><script>window.schoolFilter=function(fn,...args){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");return c?.klas?fn("__name__","==",c.jaar+"_"+c.klas):fn(...args)};window.schoolPas=function(p){const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(!c)return p;if(c.id!==p?.extra?.id||!p.extra.actief||c.uid!==p.uid||Date.now()>=c.tot)throw Error("Vervanging verlopen");return {...p,...p.extra}};addEventListener("load",()=>{const c=JSON.parse(sessionStorage.getItem("lindeKlasKeuze")||"null");if(c)import("./bewaking.mjs").then(m=>m.bewaak(c)).catch(()=>location.replace("./index.html"))});</script>
 <style>html.zorg-toegang-controleren body{visibility:hidden}html.zorg-toegang-controleren::after{content:'Toegang controleren...';position:fixed;inset:0;display:grid;place-items:center;background:#fff;color:#315b2b;font:18px Arial;z-index:2147483647}</style>
 <script>document.documentElement.classList.add('zorg-toegang-controleren');</script>
@@ -169,6 +169,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 }
 .startwegwijzer{background:#eef7f1;border:1px solid #c9ded0;border-radius:12px;padding:11px 13px;margin-bottom:14px;font-size:13px;line-height:1.45;color:#355044}
 </style>
+<link rel="stylesheet" media="screen" href="schooltools-schermen.css?v=1">
 </head>
 <body>
 
