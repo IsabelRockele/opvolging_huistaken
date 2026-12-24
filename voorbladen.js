@@ -18,8 +18,8 @@ function naamSorteersleutel(s){return `${achternaam(s)}${voornaam(s)}`.normalize
 function leerlingId(s,i){return String(s.id||`${achternaam(s)}_${voornaam(s)}_${i}`)}
 function actief(s){return leerlingActief(s,$('schooljaar').value.trim())}
 function gekozen(){return leerlingen.map((s,i)=>({id:leerlingId(s,i),naam:volledigeNaam(s)})).filter(x=>geselecteerd.has(x.id)&&x.naam)}
-function magAlleKlassen(){return role==='zorgleerkracht'}
-function magGebruiken(){return role==='zorgleerkracht'||!['secretariaat','directie','zorgcoordinator','beheerder'].includes(role)}
+function magAlleKlassen(){return ['directie','zorgleerkracht'].includes(role)}
+function magGebruiken(){return magAlleKlassen()||role==='klasleerkracht'||role===''}
 
 function render(){
   const opties=leerlingen.map((s,i)=>({id:leerlingId(s,i),naam:volledigeNaam(s)})),keuze=gekozen();
@@ -30,7 +30,7 @@ function render(){
   $('bladBadge').textContent=`${keuze.length} ${keuze.length===1?'blad':'bladen'}`;
   $('voorbeeldTitel').textContent=$('voorbeeldType').value;$('voorbeeldJaar').textContent=$('schooljaar').value;$('voorbeeldNaam').textContent=`Naam: ${keuze[0]?.naam||''}`;
 }
-async function laadRol(){const s=await getDoc(doc(db,'schoolrollen',user.uid));role=s.exists()?String(s.data().rol||'').toLowerCase():'';if(role==='beheerder')role=localStorage.getItem('lindeSimuleerRol_'+user.uid)||'beheerder';if(!magGebruiken())throw new Error('Deze functie is alleen beschikbaar voor klasleerkrachten en zorgleerkrachten.')}
+async function laadRol(){const s=await getDoc(doc(db,'schoolrollen',user.uid));role=s.exists()?String(s.data().rol||'').toLowerCase():'';if(role==='beheerder')role=localStorage.getItem('lindeSimuleerRol_'+user.uid)||'beheerder';if(!magGebruiken())throw new Error('Deze functie is niet beschikbaar voor deze rol.')}
 async function laadKlassen(){
   const jaar=$('schooljaar').value.trim();
   if(magAlleKlassen()){const snap=await getDocs(collection(db,'schoolbeheer',jaar,'klassen'));klassen=[...new Set([...DEFAULT_CLASSES,...snap.docs.map(d=>d.id)])]}

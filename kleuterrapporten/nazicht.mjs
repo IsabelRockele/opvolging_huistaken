@@ -58,7 +58,8 @@ export function volgNazicht(api,db,jaar,alleenAantal,toon,fout) {
     }
     for(const p of periodes) {
       const map=collection(ref,'kleuterrapporten',p,'kinderen');
-      const bron=alleenAantal?query(map,where('status','==','klaar')):map;
+      const gedeeld=query(map,where('feedback','==',''));
+      const bron=alleenAantal?query(gedeeld,where('status','==','klaar')):gedeeld;
       g.stops.push(onSnapshot(bron,snap=>{
         if(snap.metadata.hasPendingWrites) return;
         g[p]=new Map(snap.docs.map(d=>{

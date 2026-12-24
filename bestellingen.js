@@ -397,6 +397,9 @@ async function opzoekenTeam() {
 async function laadBestellingenRolEnKlassen() {
   const rolSnap = await getDoc(doc(db, 'schoolrollen', huidigeUser.uid));
   rol = rolSnap.exists() ? String(rolSnap.data().rol || '').toLowerCase() : '';
+  if (rol === 'beheerder' && localStorage.getItem('lindeSimuleerRol_'+huidigeUser.uid) === 'directie') {
+    rol = 'directie';
+  }
   isSecretariaatGebruiker = rol === 'secretariaat';
 
   if (isSchoolBreedBestellingen()) {

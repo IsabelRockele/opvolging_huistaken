@@ -8,7 +8,7 @@ import {maakPdf} from './kleuterrapporten/pdf.mjs?v=4';
 import {startEditor,leesweergave} from './kleuterrapporten/babbelbox.mjs';
 import {vorigeJuni} from './kleuterrapporten/overgang.mjs';
 import * as firestore from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import {volgNazicht,testOverzicht,telWachtend,melding,periodeNaam} from './kleuterrapporten/nazicht.mjs';
+import {volgNazicht,testOverzicht,telWachtend,melding,periodeNaam} from './kleuterrapporten/nazicht.mjs?v=10';
 import {directieOverzicht} from './kleuterrapporten/directie.mjs?v=7';
 
 const app=initializeApp((await import('./config.js')).firebaseConfig);
@@ -30,7 +30,7 @@ let kinderen=[],rapporten=new Map(),index=0,versie=0,kruisjes=[],vuil=false,feed
 const huidig=()=>kinderen[index];
 const rapport=kind=>rapporten.get(kind.id) || {versie:0,status:'leeg',tekst:'',feedback:'',kruisjes:[]};
 const meld=t=>$('melding').textContent=t;
-let stopNazicht,nazichtJaar;
+let stopNazicht,nazichtJaar,simulatie=false;
 const hoofd=document.querySelector('main');
 let leesRonde=false;
 const directie=directieOverzicht((groep,p,id,wachtend)=>actie(async()=>{
@@ -162,9 +162,15 @@ onAuthStateChanged(getAuth(app),async user=>{
         await laad(false);
       });
     } else {
+      simulatie=echt==='beheerder';
       kiesRol(echt==='beheerder'?localStorage.getItem('lindeSimuleerRol_'+user.uid)||'klasleerkracht':echt);
-      if(!magKleuterrapporten(rol,profiel?.kleuterrapporten,true)) throw Error('Geen toegang tot kleuterrapporten.');
-      $('testmelding').hidden=echt!=='beheerder';
+      const kleuterzorg=simulatie?sessionStorage.getItem('lindeKleuterRol_'+user.uid)==='zorgleerkracht':profiel?.kleuterrapporten;
+      if(!magKleuterrapporten(rol,kleuterzorg,true)) throw Error('Geen toegang tot kleuterrapporten.');
+      $('testmelding').hidden=!simulatie;
+      if(simulatie&&controle){
+        $('testmelding').prepend('Directievoorbeeld · Je kunt alle klassen bekijken. Feedback en goedkeuring zijn voorbehouden aan de directie. ');
+        for(const id of ['feedback','goed','terug']) $(id).disabled=true;
+      }
     }
     $('keuze').hidden=false;
     await laad(true);
@@ -352,7 +358,7 @@ $('juniOpen').onclick=()=>{
   });
 };
 
-const magFeedback=()=>['','klasleerkracht','directie'].includes(rol);
+const magFeedback=()=>!simulatie&&['','klasleerkracht','directie'].includes(rol);
 const leesRapporten=map=>magFeedback()?map:query(map,where('feedback','==',''));
 const persoonlijk=new Map();
 const opmerking=k=>oefenen?rapport(k).feedback:persoonlijk.get(k.id);
@@ -563,6 +569,7 @@ async function bewaar(doel='concept') {
   clearTimeout(timer);
   if(bezig && !await bezig) return false;
   if(doel==='concept'&&!vuil) return true;
+  if(simulatie&&controle) return false;
   const kind=huidig(),basis=versie;
   const review=['aanpassen','nagelezen'].includes(doel);
   const tekst=review?rapport(kind).tekst:editor.waarde(),keuzes=[...kruisjes],feedback=$('feedback').value.trim();

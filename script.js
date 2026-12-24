@@ -5,7 +5,7 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, on
 import { getFirestore, doc, getDoc, collection, query, where, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { kleuterKlassen, magKleuterrapporten } from './kleuterrapporten/rapport.mjs';
 import * as rapportFirestore from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { volgNazicht, testOverzicht, telWachtend, melding as nazichtMelding } from './kleuterrapporten/nazicht.mjs';
+import { volgNazicht, testOverzicht, telWachtend, melding as nazichtMelding } from './kleuterrapporten/nazicht.mjs?v=10';
 import { oefenklas } from './kleuterrapporten/testklas.mjs';
 import { deadlineVoorbij } from './nieuwjaarsbrieven-model.mjs';
 
@@ -66,7 +66,7 @@ onAuthStateChanged(auth, async (user) => {
           a.title='Beheer bekijken zonder iets te wijzigen';
         }
         if(p.rol==='beheerder'&&!voorbeeld){
-          if(!keuze||keuze==='beheerder') document.querySelector('.banner-account-tekst')?.after(a);
+          if(keuze==='beheerder'||new URLSearchParams(location.search).get('beheerder')==='1') document.querySelector('.banner-account-tekst')?.after(a);
         } else {
           a.className='portaal-pdfknop';
           a.style.cssText='display:inline-flex;background:#006961;color:white;padding:10px 24px;border-radius:10px;margin-bottom:12px;font-weight:bold;text-decoration:none';
@@ -240,6 +240,7 @@ function pasRustigePortaalrubriekenToe(rolNaam, isSecretariaat, heeftKlasbeheer,
   if (gekozen && !zichtbareSecties.some(s => sleutelVan(s) === gekozen)) gekozen = sleutelVan(zichtbareSecties[0] || secties[0]);
 
   secties.forEach(sectie => {
+    sectie.style.display = zichtbareTegels(sectie) ? '' : 'none';
     const kop = sectie.querySelector('.portaal-sectie-kop');
     if (!kop) return;
     const sleutel = sleutelVan(sectie);
@@ -397,7 +398,7 @@ function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestelling
   const naametikettenKnop = document.getElementById('naametikettenKeuzeKnop');
   if (naametikettenKnop) naametikettenKnop.style.display = (isSchoolBreed || isSecretariaat || heeftKlasbeheer) ? '' : 'none';
   const woSpelenKnop = document.getElementById('woSpelenKeuzeKnop');
-  const magWoSpelen = heeftKlasbeheer || ['zorgleerkracht', 'zorgcoordinator'].includes(rolNaam);
+  const magWoSpelen = heeftKlasbeheer || ['directie', 'zorgleerkracht', 'zorgcoordinator'].includes(rolNaam);
   if (woSpelenKnop) woSpelenKnop.style.display = magWoSpelen ? '' : 'none';
   const zisaSpelgeneratorKnop = document.getElementById('zisaSpelgeneratorKeuzeKnop');
   if (zisaSpelgeneratorKnop) zisaSpelgeneratorKnop.style.display = !isSecretariaat ? '' : 'none';
@@ -409,10 +410,10 @@ function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestelling
   const klasnummersKnop = document.getElementById('klasnummersKeuzeKnop');
   if (klasnummersKnop) klasnummersKnop.style.display = (isSchoolBreed || heeftKlasbeheer) && !isSecretariaat ? '' : 'none';
   const afwezigheidsattestenKnop = document.getElementById('afwezigheidsattestenKeuzeKnop');
-  const magAfwezigheidsattesten = heeftKlasbeheer || ['beheerder','zorgcoordinator','zorgleerkracht'].includes(rolNaam);
+  const magAfwezigheidsattesten = heeftKlasbeheer || ['beheerder','directie','zorgcoordinator','zorgleerkracht'].includes(rolNaam);
   if (afwezigheidsattestenKnop) afwezigheidsattestenKnop.style.display = magAfwezigheidsattesten && !isSecretariaat ? '' : 'none';
   const voorbladenKnop = document.getElementById('voorbladenKeuzeKnop');
-  if (voorbladenKnop) voorbladenKnop.style.display = (heeftKlasbeheer || rolNaam === 'zorgleerkracht') ? '' : 'none';
+  if (voorbladenKnop) voorbladenKnop.style.display = (heeftKlasbeheer || ['directie','zorgleerkracht'].includes(rolNaam)) ? '' : 'none';
   const gokOverzichtKnop = document.getElementById('gokOverzichtKeuzeKnop');
   if (gokOverzichtKnop) gokOverzichtKnop.style.display = !isSecretariaat && (heeftKlasbeheer || isSchoolBreed) ? '' : 'none';
   const fotoOverzichtKnop = document.getElementById('fotoOverzichtKeuzeKnop');
@@ -428,7 +429,7 @@ function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestelling
     }
   }
   toonNieuwjaarsHerinnering(schoolbeheerKnop, !isSecretariaat && (isSchoolBreed || heeftKlasbeheer));
-  if (bestellingenKnop) bestellingenKnop.style.display = (isSecretariaat || heeftKlasbeheer) ? '' : 'none';
+  if (bestellingenKnop) bestellingenKnop.style.display = (isSecretariaat || heeftKlasbeheer || rolNaam === 'directie') ? '' : 'none';
   const schoolverkoopKnop = document.getElementById('schoolverkoopKeuzeKnop');
   const magSchoolverkoop = ['beheerder', 'directie', 'secretariaat'].includes(rolNaam);
   if (schoolverkoopKnop) schoolverkoopKnop.style.display = magSchoolverkoop ? '' : 'none';
@@ -460,7 +461,7 @@ function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestelling
     organisatieTegels.forEach(tegel => { if (!tegel.id) tegel.style.display = ''; });
   }
 
-  pasRustigePortaalrubriekenToe(rolNaam, isSecretariaat, heeftKlasbeheer, isSchoolBreed);
+
 
   if (isSecretariaat) {
     if (huistakenKnop) huistakenKnop.style.display = 'none';
@@ -486,14 +487,17 @@ function toonBeheerderRolwissel(user) {
   if (bestaand) bestaand.remove();
 
   const simuleerSleutel = 'lindeSimuleerRol_' + user.uid;
-  const huidigeSimulatie = localStorage.getItem(simuleerSleutel) || 'beheerder';
+  const huidigeSimulatie = localStorage.getItem(simuleerSleutel) || 'klasleerkracht';
+  const kleuter = sessionStorage.getItem('lindeKleuterRol_'+user.uid)===huidigeSimulatie;
 
   const rollen = [
     { id: 'beheerder',     label: '🛠 Beheerder' },
-    { id: 'klasleerkracht', label: '👩‍🏫 Klasleerkracht' },
+    { id: 'klasleerkracht', label: 'Klasleerkracht · lager' },
+    { id: 'klasleerkracht', label: 'Klasleerkracht · kleuter', kleuterRol:true },
     { id: 'directie', label: 'Directie' },
     { id: 'zorgcoordinator', label: 'Zorgcoördinator' },
-    { id: 'zorgleerkracht', label: '💛 Zorgleerkracht' },
+    { id: 'zorgleerkracht', label: 'Zorgleerkracht · lager' },
+    { id: 'zorgleerkracht', label: 'Zorgleerkracht · kleuter', kleuterRol:true },
     { id: 'secretariaat',   label: '📋 Secretariaat' },
     { id: 'inspectie', label: '📖 Inspectie (alleen lezen)' },
   ];
@@ -501,7 +505,7 @@ function toonBeheerderRolwissel(user) {
   const paneel = document.createElement('details');
   paneel.id = 'beheerder-rolwissel';
   const knop = document.createElement('summary');
-  knop.textContent = 'Rol aanpassen · '+rollen.find(r=>r.id===huidigeSimulatie).label;
+  knop.textContent = 'Rol aanpassen · '+rollen.find(r=>r.id===huidigeSimulatie && !!r.kleuterRol===kleuter).label;
   const menu = document.createElement('div');
   paneel.append(knop,menu);
   paneel.addEventListener('keydown',e=>{
@@ -509,10 +513,10 @@ function toonBeheerderRolwissel(user) {
   });
   document.addEventListener('click',e=>{if(!paneel.contains(e.target)) paneel.open=false;});
 
-  rollen.forEach(({ id, label }) => {
+  rollen.forEach(({ id, label, kleuterRol=false }) => {
     const knop = document.createElement('button');
     knop.textContent = label;
-    const actief = id === huidigeSimulatie;
+    const actief = id === huidigeSimulatie && kleuterRol===kleuter;
     knop.style.cssText = [
       'border:none', 'border-radius:8px', 'padding:7px 12px',
       'font-size:13px', 'cursor:pointer', 'text-align:left',
@@ -521,6 +525,7 @@ function toonBeheerderRolwissel(user) {
         : 'background:#334155; color:#cbd5e1;'
     ].join(';');
     knop.onclick = () => {
+      sessionStorage.setItem('lindeKleuterRol_'+user.uid,kleuterRol?id:'');
       localStorage.setItem(simuleerSleutel, id);
       sessionStorage.setItem('lindeGekozenRol_' + user.uid, id);
       location.reload();
@@ -704,22 +709,26 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
       }
       document.body.classList.add('beheerder-account');
 
-      initAccountbeheer(app, auth);
+
 
       toonBeheerderRolwissel(user);
       const simuleerSleutel = 'lindeSimuleerRol_' + user.uid;
       const gesimuleerdRol = localStorage.getItem(simuleerSleutel) || 'beheerder';
-      if(oefenKnop) oefenKnop.style.display='';
-      startRapportMeldingen(user,gesimuleerdRol,true);
+      const beheer = gesimuleerdRol==='beheerder';
+      const kleuter = sessionStorage.getItem('lindeKleuterRol_'+user.uid)===gesimuleerdRol;
+      if(beheer) initAccountbeheer(app,auth);
+      if(oefenKnop) oefenKnop.style.display=beheer?'':'none';
+      startRapportMeldingen(user,gesimuleerdRol,beheer);
       const puntenboekKnop = document.getElementById('puntenboekKeuzeKnop');
       if (puntenboekKnop) {
-        puntenboekKnop.style.display = magPuntenboek(user) ? '' : 'none';
+        puntenboekKnop.style.display = beheer && magPuntenboek(user) ? '' : 'none';
       }
       const { isSchoolBreed, isSecretariaat, heeftKlasbeheer } = gesimuleerdePaspoorten(gesimuleerdRol);
       pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestellingenKnop, oudercontactKnop, schoolKnop, groeigroepenKnop, zorgoverlegKnop, huiswerkklasKnop,
         klasafsprakenKnop,
-        isSchoolBreed, isSecretariaat, heeftKlasbeheer, gesimuleerdRol, magKleuterrapporten(gesimuleerdRol,false,gekoppeld));
-      if (klasafsprakenKnop) klasafsprakenKnop.style.display = gesimuleerdRol !== 'inspectie' && magKlasafsprakenTesten(user) ? '' : 'none';
+        isSchoolBreed, isSecretariaat, heeftKlasbeheer, gesimuleerdRol, magKleuterrapporten(gesimuleerdRol,kleuter,kleuter));
+      if (klasafsprakenKnop) klasafsprakenKnop.style.display = beheer && magKlasafsprakenTesten(user) ? '' : 'none';
+      pasRustigePortaalrubriekenToe(gesimuleerdRol,isSecretariaat,heeftKlasbeheer,isSchoolBreed);
       toonPortaalLaden(false);
       toonOpvallendeStartmeldingen(user, gesimuleerdRol, [uidResult.value, emailResult.value].filter(Boolean)).catch(console.warn);
       return;
@@ -754,6 +763,7 @@ async function toonSchooloverzichtKnopAlsNodig(user) {
       isSchoolBreed, isSecretariaat, heeftKlasbeheer, rol, magKleuterrapporten(rol,rolSnap.data()?.kleuterrapporten,gekoppeld));
     if(rol==='directie') startRapportMeldingen(user,rol);
     if (klasafsprakenKnop) klasafsprakenKnop.style.display = magKlasafsprakenTesten(user) ? '' : 'none';
+    pasRustigePortaalrubriekenToe(rol,isSecretariaat,heeftKlasbeheer,isSchoolBreed);
     toonPortaalLaden(false);
     const rolVoorMeldingen = heeftKlasbeheer && !isSchoolBreed ? 'klasleerkracht' : rol;
     toonOpvallendeStartmeldingen(user, rolVoorMeldingen, [uidResult.value, emailResult.value].filter(Boolean)).catch(console.warn);
@@ -886,6 +896,7 @@ if ('serviceWorker' in navigator) {
 window.uitloggenVanIndex = function () {
   stopRapportMeldingen?.();
   if(auth.currentUser) {
+    sessionStorage.removeItem('lindeKleuterRol_'+auth.currentUser.uid);
     sessionStorage.removeItem('lindeGekozenRol_'+auth.currentUser.uid);
     localStorage.removeItem('lindeSimuleerRol_'+auth.currentUser.uid);
   }
