@@ -23,7 +23,8 @@ try{
    const {code}=await r.json();
    if(!r.ok||!/^[a-zA-Z0-9_-]{43}$/.test(code||''))throw Error();
    sessionStorage.setItem('zisaGestart','1');
-   location.replace('https://tools.jufzisa.be/school-start.html#'+code);
+   // De openbare aanvraagcode koppelt het antwoord aan het juiste appvenster.
+   location.replace('https://tools.jufzisa.be/school-start.html#'+code+'.'+stap);
  }
 }catch{status.textContent='Je schooltoegang kon niet worden bevestigd. Meld je opnieuw aan bij Schooltools en open de tegel Zisa’s Tools.'}
 </script></html>

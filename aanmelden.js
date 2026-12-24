@@ -545,8 +545,12 @@ async function aanmelding(user){
    if(nu.uid!==user.uid || !nu.actief || nu.rol!==p.rol) throw Error();
    if(rol?.rol!==nu.rol) tx.set(rolRef,{rol:nu.rol},{merge:true});
  });
- if(terugNaarGratis())return;
  const terug=new URLSearchParams(location.search).get('naLogin');
+ if(terug==='huiswerkklas-gsm' && location.pathname.endsWith('/aanmelden.html')){
+   sessionStorage.removeItem('zisaTerug');
+   location.replace('huiswerkklas.html?modus=gsm&naCode=1');return;
+ }
+ if(terugNaarGratis())return;
  if(['huiswerkklas','huiswerkklas-gsm'].includes(terug)) el('verder').href+='?naLogin='+terug;
  if(!location.pathname.endsWith('/beheer.html') || !['directie','secretariaat','zorgcoordinator','beheerder'].includes(p.rol)){
    location.replace(el('verder').href);return;

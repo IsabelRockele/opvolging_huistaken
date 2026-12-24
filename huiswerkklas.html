@@ -829,11 +829,41 @@ function downloadParticipantsPdf(){
   for(let i=1;i<=pages;i++){pdf.setPage(i);pdf.setTextColor(117,104,85);pdf.setFont("helvetica","normal");pdf.setFontSize(8);pdf.text(`GO! Basisschool De Linde  •  pagina ${i} van ${pages}`,pageW/2,pageH-7,{align:"center"});}
   pdf.save(`huiswerkklas_alle_klassen_${schooljaar}.pdf`);
 }
+const gsmLogin="aanmelden.html?naLogin=huiswerkklas-gsm";
+function meldGsmProbleem(tekst){
+  const vak=document.createElement("main");
+  vak.className="notice";
+  const melding=document.createElement("p"),link=document.createElement("a");
+  melding.textContent=tekst;
+  link.href=gsmLogin; link.textContent="Naar de schoolaanmelding";
+  vak.append(melding,link);document.body.replaceChildren(vak);
+}
 onAuthStateChanged(auth,async u=>{
-  if(!u){location.href=`index.html?naLogin=${qrMobileMode?"huiswerkklas-gsm":"huiswerkklas"}`;return;}
+  if(qrMobileMode){
+    const naCode=new URLSearchParams(location.search).get("naCode")==="1";
+    try{
+      const {schoolcode,bewaakHerstel}=await import("./schoolcode.mjs");
+      const claims=u&&(await u.getIdTokenResult()).claims;
+      if(!u||!schoolcode(claims)){
+        sessionStorage.removeItem("lindeKlasKeuze");
+        if(naCode)meldGsmProbleem("De aanmelding bleef niet actief in dit venster. Open Huiswerkklas in Chrome en blijf in hetzelfde tabblad.");
+        else location.replace(gsmLogin);
+        return;
+      }
+      const {portaal}=await import("./bewaking.mjs");
+      const pas=portaal((await getDoc(doc(db,"schooltoegang",u.email.toLowerCase()))).data(),u);
+      user=u;
+      await loadRole();
+      if(!pas.actief||!realRole||pas.rol!==realRole)throw Error("Geen geldige schoolrol");
+      bewaakHerstel(claims);
+      if(naCode)history.replaceState(null,"","huiswerkklas.html?modus=gsm");
+    }catch{
+      meldGsmProbleem("De schooltoegang voor Huiswerkklas kon niet worden bevestigd. Controleer je verbinding en je schoolaccount.");return;
+    }
+  }else if(!u){location.href="index.html?naLogin=huiswerkklas";return;}
   user=u; $("schooljaarInput").value=schooljaar; $("monthInput").value=month; $("dateInput").value=date;
   $("mobileAccount").textContent=`Aangemeld als ${u.email||"onbekend account"}`;
-  await loadRole();
+  if(!qrMobileMode)await loadRole();
   demoMode=false;
   $("saveBtn").onclick=save;
   const toggleQuickAdd=()=>{const paneel=$("quickAddPanel");paneel.open=!paneel.open;if(paneel.open){const dag=mobileDagSleutel(mobileSelectedDate||todayIso());if(dag)$("quickAddDays").value=dag;paneel.scrollIntoView({behavior:"smooth",block:"start"});}};
@@ -871,7 +901,7 @@ onAuthStateChanged(auth,async u=>{
   $("quickAddBtn").onclick=()=>quickAddStudent().catch(err=>{console.error(err);alert("Toevoegen lukte niet: "+err.message);});
   $("schooljaarInput").onchange=loadData; $("monthInput").onchange=()=>openMonth($("monthInput").value); $("dateInput").onchange=()=>{date=$("dateInput").value;secretaryMoreOpen=false;render();$("attendancePanel").scrollIntoView({behavior:"smooth",block:"start"});};
   $("logoutBtn").onclick=()=>signOut(auth).then(()=>location.href="index.html");
-  $("mobileLogoutBtn").onclick=()=>signOut(auth).then(()=>location.href="index.html?naLogin=huiswerkklas-gsm");
+  $("mobileLogoutBtn").onclick=()=>signOut(auth).then(()=>location.replace(gsmLogin));
   try{await loadData()}catch(err){
     console.error(err);$("status").textContent="Laden mislukt";$("mobileDate").value="";$("mobileDate").disabled=true;$("mobileSaveBtn").disabled=true;
     $("mobileTodayBody").innerHTML=`<div class="notice"><strong>De huiswerkklasgegevens konden niet worden geladen.</strong><p class="muted">Controleer of bovenaan het juiste schoolmailadres staat. Tik anders op Ander account / uitloggen en meld opnieuw aan.</p><small class="muted">Fout: ${esc(err?.code||err?.message||"onbekend")}</small></div>`;
