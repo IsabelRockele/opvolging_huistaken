@@ -6,7 +6,7 @@ import {getAuth,signInAnonymously,signOut,setPersistence,browserLocalPersistence
 import {getFirestore,doc,setDoc,getDocFromServer,deleteDoc,onSnapshot}
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import {firebaseConfig} from './config.js';
-import {proefAccount,schoolcode} from './schoolcode.mjs?v=gsm7a';
+import {schoolcode} from './schoolcode.mjs?v=gsm7a';
 
 const naam='huiswerk-gsm-v1';
 const pas=(db,uid)=>doc(db,'huiswerkToestellen',uid);
@@ -26,16 +26,27 @@ export async function vergeetPas(){
   }finally{await signOut(auth)}
 }
 
-export async function maakPas(school,schoolDb,user,t){
-  if(!proefAccount(t)||schoolcode(t)!=='code'||school.currentUser!==user)throw Error('Geen toegang');
+// Een vast personeelslid met een extra opdracht behoudt de eigen vaste toegang.
+export function maakBewijs(user,t,p){
+  let tot=p.tot??null;
+  if(p.los&&(!tot||p.extra.tot.toMillis()<tot.toMillis()))tot=p.extra.tot;
+  return {door:user.uid,start:t.auth_time,mail:user.email.toLowerCase(),rol:p.rol,
+    opdracht:p.los?p.extra.id:p.bron,tot,wijziging:p.op??null};
+}
+export function pasEinde(b){
+  return Math.min((b.start+604800)*1000,b.tot?.toMillis()??Infinity);
+}
+export async function maakPas(school,schoolDb,user,t,bewijs){
+  if(schoolcode(t)!=='code'||school.currentUser!==user||bewijs.door!==user.uid)throw Error('Geen toegang');
   await vergeetPas();
   const {auth,db}=await eigenApp();
   try{
     await setPersistence(auth,browserLocalPersistence);
     const {user:kind}=await signInAnonymously(auth);
     if(!kind.isAnonymous||school.currentUser!==user)throw Error('Ongeldige sessie');
-    await setDoc(pas(schoolDb,kind.uid),{door:user.uid,start:t.auth_time});
+    await setDoc(pas(schoolDb,kind.uid),bewijs);
     if(!(await getDocFromServer(pas(db,kind.uid))).exists())throw Error('Geen toegang');
+    sessionStorage.removeItem('lindeKlasKeuze');
     await signOut(school);
   }catch(e){
     await signOut(auth);
@@ -60,7 +71,7 @@ export async function leesPas(){
     await signOut(auth);return null;
   }
   if(!snap.exists()){await signOut(auth);return null}
-  const einde=(snap.data().start+604800)*1000;
+  const einde=pasEinde(snap.data());
   if(!Number.isFinite(einde)||Date.now()>=einde){await signOut(auth);return null}
   return {auth,db,u,ref,einde};
 }

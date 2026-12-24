@@ -1,4 +1,5 @@
 import {proefAccount,proefEinde,schoolcode} from './schoolcode.mjs?v=gsm7a';
+import {kies} from './regeling.mjs';
 import {signOut}
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import {doc,getDocFromServer,onSnapshot,setDoc,serverTimestamp}
@@ -13,17 +14,20 @@ function gsm(){
 
 // Alleen na een nieuwe, geslaagde codecontrole en een bevestigde eigen schoolpas.
 export async function kiesToestel(auth,db,user,t,pas){
-  if(!gsm()||!proefAccount(t)||schoolcode(t)!=='code'||pas.uid!==user.uid||
-     pas.rol!=='beheerder'||pas.los||pas.bron||!pas.actief||auth.currentUser!==user)return;
-  const einde=Math.min(proefEinde(t),pas.tot?.toMillis()??Infinity);
+  if(!gsm()||schoolcode(t)!=='code'||!Number.isSafeInteger(t.auth_time)||!kies(pas,null)||
+     pas.uid!==user.uid||auth.currentUser!==user||
+     !['beheerder','directie','secretariaat','zorgcoordinator','klasleerkracht','zorgleerkracht'].includes(pas.rol))return;
+  const {maakPas,pasEinde,maakBewijs}=await import('./huiswerkpas.mjs?v=gsm7team1');
+  const bewijs=maakBewijs(user,t,pas),einde=pasEinde(bewijs);
+  if(!(einde>Date.now()))return;
   const vak=document.createElement('dialog');
   vak.style.cssText='color:#184638;border:1px solid #b5d7c8;border-radius:20px;padding:22px;width:min(92vw,400px);background:#f8fcfa';
   vak.innerHTML=`<form method="dialog"><h2>Je bent aangemeld</h2>
     <label style="display:flex;align-items:center;gap:12px;font-weight:bold">
     <input type="checkbox" autocomplete="off" style="flex:none;margin:0;width:22px;height:22px;accent-color:#286550">
-    Alleen Huiswerkklas 7 dagen vertrouwen</label>
+    Alleen Huiswerkklas maximaal 7 dagen vertrouwen</label>
     <p>Gebruik dit alleen op je eigen vergrendelde gsm. Wie je gsm opent, kan de aanwezigheden bekijken en invullen.</p>
-    <p>Dit geldt tot <strong></strong>. Voor andere schooltools meld je opnieuw aan met je wachtwoord en code.</p>
+    <p>Dit geldt tot <strong></strong> en stopt eerder als je toegang eindigt. Voor andere schooltools meld je opnieuw aan met je wachtwoord en code.</p>
     <button value="verder">Verder</button></form>`;
   vak.querySelector('strong').textContent=datum(einde);
   document.body.append(vak);
@@ -34,8 +38,7 @@ export async function kiesToestel(auth,db,user,t,pas){
   vak.remove();
   if(auth.currentUser!==user||Date.now()>=einde)throw Error('Aanmelding verlopen');
   if(onthouden){
-    const {maakPas}=await import('./huiswerkpas.mjs');
-    await maakPas(auth,db,user,t);
+    await maakPas(auth,db,user,t,bewijs);
   }
 }
 

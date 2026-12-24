@@ -131,9 +131,10 @@ service cloud.firestore {
     match /schoolAfmeldingen/{uid} {
       allow get: if schoolWachtwoord() && proefAccount() && request.auth.uid == uid
         && request.auth.token.get('email_verified',false);
-      allow create, update: if schoolWachtwoord() && proefAccount() && request.auth.uid == uid
+      // Voor collega's trekt dit alleen hun eigen Huiswerkklaspassen in.
+      allow create, update: if personeel() && request.auth.uid == uid
         && request.auth.token.firebase.get('sign_in_second_factor','') == 'totp'
-        && isBeheerder() && request.resource.data.keys().hasOnly(['totEnMet'])
+        && (!proefAccount() || isBeheerder()) && request.resource.data.keys().hasOnly(['totEnMet'])
         && request.resource.data.totEnMet == request.time;
     }
     function basisPas() {
@@ -235,10 +236,13 @@ service cloud.firestore {
       return (p.rol=='klasleerkracht' && p.get('los',false)) || p.get('bron','') != '';
     }
     function klasbron(p) {
+      return klasbronMail(p,inspectieEmail());
+    }
+    function klasbronMail(p,mail) {
       let k = get(/databases/$(database)/documents/klasleerkrachten/$(p.jaar + '_' + p.klas)).data;
       return p.rol == 'klasleerkracht' && p.jaar == hpJaar() && p.tot is timestamp
         && p.bron in k.leerkracht_uids && k.get('actief',true)
-        && inspectieEmail() in k.leerkracht_emails;
+        && mail in k.leerkracht_emails;
     }
     function vervanging(jaar,klas) {
       return personeel() && tijdelijk() && pas().jaar == jaar && pas().klas == klas;
@@ -333,30 +337,43 @@ service cloud.firestore {
         && (graadBestelling() || eigenWijziging('L1','L2') || eigenWijziging('L2','L1'));
     }
 
-    // De aparte gsm-aanmelding is geen schoolaccount. Alleen Isabel kan een pas afgeven.
+    // Een gsm-pas geeft alleen dagregistratie, nooit de rol van de uitgevende gebruiker.
     function anoniemeGsm() {
       return request.auth != null && request.auth.token.firebase.get('sign_in_provider','') == 'anonymous';
     }
     function heeftGsmPas() {
       return anoniemeGsm() && exists(/databases/$(database)/documents/huiswerkToestellen/$(request.auth.uid));
     }
-    function vasteBeheerder(uid) {
-      let mail = 'isabel.rockele@bsdelinde.net';
+    function zelfdeOpdracht(b,p) {
+      let los = p.get('los',false);
+      let einde = los && (p.tot == null || p.extra.tot < p.tot) ? p.extra.tot : p.tot;
+      return b.rol == p.rol && b.tot == einde && b.wijziging == p.get('op',null)
+        && b.opdracht == (los ? p.extra.id : p.bron);
+    }
+    function geldigeGsmHouder(b) {
+      // De eerste beheerderproef had alleen door en start.
+      let mail = b.get('mail','isabel.rockele@bsdelinde.net');
       let p = get(/databases/$(database)/documents/schooltoegang/$(mail)).data;
-      return p.uid == uid && p.rol == 'beheerder' && p.bron == '' && !p.get('los',false)
-        && geldig(p) && get(/databases/$(database)/documents/schoolrollen/$(uid)).data.rol == 'beheerder';
+      return geldig(p) && p.uid == b.door
+        && get(/databases/$(database)/documents/schoolrollen/$(b.door)).data.rol == p.rol
+        && (p.bron == '' || klasbronMail(p,mail))
+        && ('mail' in b ? zelfdeOpdracht(b,p) :
+          p.rol == 'beheerder' && p.bron == '' && !p.get('los',false));
     }
     function pasLoopt(p) {
       let stop = /databases/$(database)/documents/schoolAfmeldingen/$(p.door);
-      return request.time.toMillis() < (p.start+604800)*1000 && vasteBeheerder(p.door)
+      return request.time.toMillis() < (p.start+604800)*1000 && geldigeGsmHouder(p)
         && (!exists(stop) || p.start*1000 > get(stop).data.totEnMet.toMillis());
     }
     match /huiswerkToestellen/{id} {
-      allow create: if schoolLogin() && proefAccount() && id != request.auth.uid
+      allow create: if schoolLogin() && id != request.auth.uid
         && request.auth.token.firebase.get('sign_in_second_factor','') == 'totp'
-        && vasteBeheerder(request.auth.uid) && request.resource.data.keys().hasOnly(['door','start'])
+        && request.resource.data.keys().hasOnly(['door','start','mail','rol','opdracht','tot','wijziging'])
+        && request.resource.data.mail == inspectieEmail()
         && request.resource.data.door == request.auth.uid && request.resource.data.start is int
-        && request.resource.data.start == request.auth.token.auth_time;
+        && request.resource.data.start == request.auth.token.auth_time
+        && request.resource.data.start > 0 && request.resource.data.start*1000 <= request.time.toMillis()
+        && pasLoopt(request.resource.data);
       allow get: if anoniemeGsm() && request.auth.uid == id && pasLoopt(resource.data);
       allow delete: if anoniemeGsm() && request.auth.uid == id;
     }

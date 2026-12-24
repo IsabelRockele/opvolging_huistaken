@@ -107,7 +107,7 @@
 <div class="save-toast" id="saveToast" role="status" aria-live="polite" style="display:none"></div>
 <header>
   <div class="brand"><img src="afbeeldingen/schoollogo.png" alt="logo" onerror="this.style.display='none'"><div><h1>Huiswerkklas</h1><div id="status" class="sub">Laden...</div></div></div>
-  <div class="bar"><a class="button ghost" href="index.html">Keuzescherm</a><button id="logoutBtn" class="ghost">Uitloggen</button></div>
+  <div class="bar"><a class="button ghost" href="index.html">Keuzescherm</a><button id="stopGsmPassen" type="button" class="ghost" style="display:none">Mijn gsm-passen intrekken</button><button id="logoutBtn" class="ghost">Uitloggen</button></div>
 </header>
 <main>
   <section class="panel desktop-controls">
@@ -852,7 +852,7 @@ onAuthStateChanged(auth,async u=>{
   if(metHuiswerkpas){location.reload();return}
   if(qrMobileMode&&!u&&gsmToestel){
     try{
-      const pas=await (await import("./huiswerkpas.mjs?v=gsm7b")).openPas(gsmLogin);
+      const pas=await (await import("./huiswerkpas.mjs?v=gsm7team1")).openPas(gsmLogin);
       if(pas){
         metHuiswerkpas=true;db=pas.db;u=pas.user;
         $("mobileSaveBtn").textContent="Aanwezigheden bewaren";
@@ -867,7 +867,7 @@ onAuthStateChanged(auth,async u=>{
     try{
       const {schoolcode,bewaakHerstel,proefAccount}=await import("./schoolcode.mjs?v=gsm7a");
       const claims=u&&(await u.getIdTokenResult()).claims;
-      const proef=proefAccount(claims)?await import("./toestelproef.mjs"):null;
+      const proef=proefAccount(claims)?await import("./toestelproef.mjs?v=gsm7team1"):null;
       if(!u||!schoolcode(claims)||(proef&&!await proef.controleerProef(auth,db,u,claims))){
         sessionStorage.removeItem("lindeKlasKeuze");
         if(naCode)meldGsmProbleem("De aanmelding bleef niet actief in dit venster. Open Huiswerkklas in Chrome en blijf in hetzelfde tabblad.");
@@ -889,6 +889,26 @@ onAuthStateChanged(auth,async u=>{
   user=u; $("schooljaarInput").value=schooljaar; $("monthInput").value=month; $("dateInput").value=date;
   $("mobileAccount").textContent=metHuiswerkpas?"Vertrouwde gsm · alleen aanwezigheden":`Aangemeld als ${u.email||"onbekend account"}`;
   if(!qrMobileMode)await loadRole();
+  const stopPassen=$("stopGsmPassen");
+  stopPassen.style.display="none";
+  if(!qrMobileMode&&magAanwezighedenInvullen()){
+    const magIntrekken=await import("./schoolcode.mjs?v=gsm7a").then(async({schoolcode,proefAccount})=>{
+      const t=(await u.getIdTokenResult()).claims;
+      return !proefAccount(t)&&schoolcode(t)==="code";
+    }).catch(()=>false);
+    if(magIntrekken&&auth.currentUser===u){
+      stopPassen.style.display="inline-block";
+      stopPassen.onclick=async()=>{
+        if(!confirm("Alle gsm-passen van jouw account voor Huiswerkklas intrekken? Op je gsm moet je daarna opnieuw aanmelden met wachtwoord en code."))return;
+        stopPassen.disabled=true;
+        try{
+          await firestoreSetDoc(doc(db,"schoolAfmeldingen",u.uid),{totEnMet:serverTimestamp()});
+          alert("Je gsm-passen voor Huiswerkklas zijn ingetrokken.");
+        }catch{alert("Intrekken kon niet worden bevestigd. Controleer je verbinding en probeer opnieuw.")}
+        finally{stopPassen.disabled=false}
+      };
+    }
+  }
   demoMode=false;
   $("saveBtn").onclick=save;
   const toggleQuickAdd=()=>{const paneel=$("quickAddPanel");paneel.open=!paneel.open;if(paneel.open){const dag=mobileDagSleutel(mobileSelectedDate||todayIso());if(dag)$("quickAddDays").value=dag;paneel.scrollIntoView({behavior:"smooth",block:"start"});}};
@@ -928,12 +948,12 @@ onAuthStateChanged(auth,async u=>{
   $("logoutBtn").onclick=()=>signOut(auth).then(()=>location.href="index.html");
   $("mobileLogoutBtn").onclick=async()=>{
     if(metHuiswerkpas){
-      try{await (await import("./huiswerkpas.mjs")).vergeetPas()}
+      try{await (await import("./huiswerkpas.mjs?v=gsm7team1")).vergeetPas()}
       catch{alert("Controleer de afmelding via Beheer op een ander toestel.")}
       location.replace(gsmLogin);return;
     }
-    if(qrMobileMode&&u.email?.toLowerCase()===(await import("./schoolcode.mjs?v=gsm7a")).proefMail){
-      await (await import("./zisa-koppeling.mjs?v=gsm7a")).afmeldenGratis(auth);
+    if(qrMobileMode&&gsmToestel&&u.email){
+      await (await import("./zisa-koppeling.mjs?v=gsm7team1")).afmeldenGratis(auth);
     }
     await signOut(auth);location.replace(gsmLogin);
   };

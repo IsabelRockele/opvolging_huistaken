@@ -321,7 +321,7 @@ function verbindMails(alle){
 }
 
 import {schoolcode,bewaakHerstel,proefAccount} from './schoolcode.mjs?v=gsm7a';
-import {terugNaarGratis,afmeldenGratis} from './zisa-koppeling.mjs?v=gsm7a';
+import {terugNaarGratis,afmeldenGratis} from './zisa-koppeling.mjs?v=gsm7team1';
 import {firebaseConfig,fase} from './config.js';
 import {controleerAccount} from './schoolcontrole.mjs';
 import {backUp} from './beheer-backup.js';
@@ -368,7 +368,7 @@ async function toonGsmKnop(){
   gsmKnop.hidden=true;
   if(document.hidden||auth.currentUser||loginBegonnen||sessionStorage.getItem('zisaTerug'))return;
   try{
-    const {leesPas}=await import('./huiswerkpas.mjs?v=gsm7c');
+    const {leesPas}=await import('./huiswerkpas.mjs?v=gsm7team1');
     const geldig=await leesPas();
     gsmKnop.hidden=!geldig||document.hidden||!!auth.currentUser||loginBegonnen;
   }catch{gsmKnop.hidden=true}
@@ -383,7 +383,7 @@ async function hervatHuiswerk(){
   if(!huiswerkGsm||!gsmToestel||loginBegonnen||controleBezig||auth.currentUser)return false;
   controleBezig=true;
   try{
-    const {leesPas}=await import('./huiswerkpas.mjs?v=gsm7c');
+    const {leesPas}=await import('./huiswerkpas.mjs?v=gsm7team1');
     if(await leesPas()&&!loginBegonnen&&!auth.currentUser){
       openGsmLijst();return true;
     }
@@ -457,7 +457,7 @@ actie('controle','submit',async()=>{
 });
 async function start(user,verseCode=false){
  if(fase==='school'&&proefAccount(user)){
-   const {controleerProef}=await import('./toestelproef.mjs');
+   const {controleerProef}=await import('./toestelproef.mjs?v=gsm7team1');
    if(!await controleerProef(auth,db,user,(await user.getIdTokenResult()).claims)){
      await aanmelding(null);meld('Je aanmelding is verlopen of beëindigd. Meld je opnieuw aan.');return;
    }
@@ -586,15 +586,16 @@ async function aanmelding(user,verseCode=false){
    if(!nu.uid) tx.update(ref,{uid:user.uid});
  });
  const rolRef=doc(db,'schoolrollen',user.uid);
- await runTransaction(db,async tx=>{
+ const bevestigd=await runTransaction(db,async tx=>{
    const nu=(await tx.get(ref)).data(), rol=(await tx.get(rolRef)).data();
    if(nu.uid!==user.uid || !nu.actief || nu.rol!==p.rol) throw Error();
    if(rol?.rol!==nu.rol) tx.set(rolRef,{rol:nu.rol},{merge:true});
+   return nu;
  });
  const terug=new URLSearchParams(location.search).get('naLogin');
- if(verseCode&&proefAccount(token.claims)&&huiswerkGsm){
-   const {kiesToestel}=await import('./toestelproef.mjs');
-   try{await kiesToestel(auth,db,user,token.claims,p)}
+ if(verseCode&&gsmToestel&&huiswerkGsm&&stap==='code'){
+   const {kiesToestel}=await import('./toestelproef.mjs?v=gsm7team1');
+   try{await kiesToestel(auth,db,user,token.claims,bevestigd)}
    catch{
      await signOut(auth);
      await aanmelding(null);
@@ -610,7 +611,7 @@ async function aanmelding(user,verseCode=false){
  bewaakHerstel(token.claims);meld('Aangemeld als '+mail);toon('verder');
  await beheer(p.rol);
  if(p.rol==='beheerder'&&proefAccount(token.claims)){
-   (await import('./toestelproef.mjs')).bewaakProef(auth,db,user,token.claims);
+   (await import('./toestelproef.mjs?v=gsm7team1')).bewaakProef(auth,db,user,token.claims);
  }
  if(p.rol==='beheerder')toon('herstelUitleg');
 }
@@ -696,6 +697,6 @@ if(gsmKnop){
 }
 if(!await hervatHuiswerk())start(auth.currentUser).catch(()=>meld('Aanmelden mislukt. Meld af en probeer opnieuw.'));
 if(gsmToestel&&(huiswerkGsm||gsmKnop)&&!auth.currentUser){
-  import('./huiswerkpas.mjs?v=gsm7c').then(m=>m.volgPas(huiswerkGsm?hervatHuiswerk:toonGsmKnop))
+  import('./huiswerkpas.mjs?v=gsm7team1').then(m=>m.volgPas(huiswerkGsm?hervatHuiswerk:toonGsmKnop))
     .catch(()=>{if(gsmKnop)gsmKnop.hidden=true});
 }
