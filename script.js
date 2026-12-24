@@ -461,6 +461,13 @@ function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestelling
     organisatieTegels.forEach(tegel => { if (!tegel.id) tegel.style.display = ''; });
   }
 
+  if (rolNaam === 'secretariaat') {
+    document.querySelectorAll('.zorgblok .portaal-tegel').forEach(tegel => {
+      tegel.style.display = tegel === gokOverzichtKnop ? '' : 'none';
+    });
+    const uitleg = gokOverzichtKnop?.querySelector('.portaal-desc');
+    if (uitleg) uitleg.textContent = 'Bekijk de GOK-gegevens per klas. Alleen lezen.';
+  }
 
 
   if (isSecretariaat) {

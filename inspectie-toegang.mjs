@@ -53,8 +53,8 @@ export function vereisZorgToegang(tool) {
         document.documentElement.classList.remove('zorg-toegang-controleren');
         return {...t,alleenLezen:true};
       }
-      if(t.rol==='secretariaat'||(t.rol==='beheerder'&&localStorage.getItem('lindeSimuleerRol_'+user.uid)==='secretariaat')){
-        blokkeer('Deze zes tools voor leerling en zorg zijn niet beschikbaar voor het secretariaat.');return new Promise(()=>{});
+      if(tool!=='gok' && (t.rol==='secretariaat'||(t.rol==='beheerder'&&localStorage.getItem('lindeSimuleerRol_'+user.uid)==='secretariaat'))){
+        blokkeer('Voor leerling en zorg kan het secretariaat alleen het GOK-overzicht bekijken.');return new Promise(()=>{});
       }
       document.documentElement.classList.remove('zorg-toegang-controleren');
       return t;
