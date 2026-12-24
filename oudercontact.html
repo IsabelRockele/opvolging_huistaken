@@ -1688,8 +1688,12 @@ async function pdfDeuroverzicht() {
 
   doc.setTextColor(44, 31, 14);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(23);
-  doc.text('Oudercontact', PW / 2, M + 10, { align: 'center' });
+  const klas = activeKlasNaam.trim() || beheerKlas.trim() || activeKlasId.trim();
+  const titel = klas ? `Oudercontact - ${klas}` : 'Oudercontact';
+  doc.setFontSize(30);
+  const titelBreedte = doc.getTextWidth(titel);
+  if (titelBreedte > PW - 2 * M) doc.setFontSize(30 * (PW - 2 * M) / titelBreedte);
+  doc.text(titel, PW / 2, M + 10, { align: 'center' });
   doc.setFontSize(12);
   doc.setFont('helvetica', 'normal');
   const sub = [oc.naam, oc.datum ? formatDatum(oc.datum) : ''].filter(Boolean).join(' - ');
