@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Huiswerkklas – De Linde</title>
-  <link rel="manifest" href="huiswerkklas-manifest.json?v=20260910-gsm-1">
+  <link rel="manifest" href="huiswerkklas-manifest.json?v=gsm7b">
   <link rel="apple-touch-icon" href="icon-192x192.png">
   <meta name="theme-color" content="#356d4c">
   <style>
@@ -204,7 +204,10 @@ import { probeerVeiligheidskopie } from "./firebase-veiligheid.js";
 import {firebaseConfig as firebaseConfig} from './config.js';
 const app=getApps().some(a=>a.name==='[DEFAULT]')?getApp():initializeApp(firebaseConfig), auth=getAuth(app);
 let db=getFirestore(app),metHuiswerkpas=false;
-const qrMobileMode=new URLSearchParams(location.search).get("modus")==="gsm";
+// Oude Android-iconen starten zonder ?modus=gsm.
+const gsmToestel=navigator.userAgentData?.mobile??/Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent);
+const qrMobileMode=new URLSearchParams(location.search).get("modus")==="gsm"||
+  (gsmToestel&&(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true));
 if(qrMobileMode)document.body.classList.add("qr-mobile");
 const DEFAULT_CLASSES=["K1","K2","K3","1A","2A","3A","4A","5A","6A"], COLORS=["#93c47d","#6fa8dc","#ffd966","#e6a5c8","#b4a7d6","#76a5af","#f6b26b","#8fce00","#c27ba0"];
 const DEFAULT_SUPERVISORS=["Stevens Lara","Verheyden Leen","Boeykens Steffi","De Bruyn Lotte","Vanhorenbeeck Kelly","Bierbooms Laura"];
@@ -836,7 +839,7 @@ function downloadParticipantsPdf(){
   for(let i=1;i<=pages;i++){pdf.setPage(i);pdf.setTextColor(117,104,85);pdf.setFont("helvetica","normal");pdf.setFontSize(8);pdf.text(`GO! Basisschool De Linde  •  pagina ${i} van ${pages}`,pageW/2,pageH-7,{align:"center"});}
   pdf.save(`huiswerkklas_alle_klassen_${schooljaar}.pdf`);
 }
-const gsmLogin="aanmelden.html?naLogin=huiswerkklas-gsm";
+const gsmLogin="aanmelden.html?naLogin=huiswerkklas-gsm&v=gsm7b";
 function meldGsmProbleem(tekst){
   const vak=document.createElement("main");
   vak.className="notice";
@@ -847,9 +850,9 @@ function meldGsmProbleem(tekst){
 }
 onAuthStateChanged(auth,async u=>{
   if(metHuiswerkpas){location.reload();return}
-  if(qrMobileMode&&!u&&(navigator.userAgentData?.mobile??/Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent))){
+  if(qrMobileMode&&!u&&gsmToestel){
     try{
-      const pas=await (await import("./huiswerkpas.mjs")).openPas(gsmLogin);
+      const pas=await (await import("./huiswerkpas.mjs?v=gsm7b")).openPas(gsmLogin);
       if(pas){
         metHuiswerkpas=true;db=pas.db;u=pas.user;
         $("mobileSaveBtn").textContent="Aanwezigheden bewaren";

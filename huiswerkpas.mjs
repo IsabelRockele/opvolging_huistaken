@@ -43,7 +43,7 @@ export async function maakPas(school,schoolDb,user,t){
   }
 }
 
-export async function openPas(terug){
+export async function leesPas(){
   if(!(navigator.userAgentData?.mobile??/Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent)))return null;
   const {auth,db}=await eigenApp(),u=auth.currentUser;
   if(!u?.isAnonymous)return null;
@@ -56,6 +56,13 @@ export async function openPas(terug){
   if(!snap.exists()){await signOut(auth);return null}
   const einde=(snap.data().start+604800)*1000;
   if(!Number.isFinite(einde)||Date.now()>=einde){await signOut(auth);return null}
+  return {auth,db,u,ref,einde};
+}
+
+export async function openPas(terug){
+  const geldig=await leesPas();
+  if(!geldig)return null;
+  const {auth,db,u,ref,einde}=geldig;
   let klaar=false;
   const sluit=async()=>{
     if(klaar)return;
@@ -69,7 +76,11 @@ export async function openPas(terug){
   const controle=async()=>{
     if(document.hidden)return;
     if(Date.now()>=einde)return sluit();
-    try{if(!(await getDocFromServer(ref)).exists())sluit()}catch{sluit()}
+    try{if(!(await getDocFromServer(ref)).exists())sluit()}catch(e){
+      if(e.code==='permission-denied')return sluit();
+      // Bij een netwerkonderbreking eerst opnieuw controleren. De pas niet wissen.
+      if(!klaar)location.reload();
+    }
   };
   document.addEventListener('visibilitychange',controle);
   window.addEventListener('pageshow',e=>{if(e.persisted)controle()});

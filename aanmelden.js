@@ -355,6 +355,30 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)toonWachtwo
 window.addEventListener('pagehide',()=>toonWachtwoord(false));
 
 const meld=t=>el('bericht').textContent=t;
+const terugDoel=new URLSearchParams(location.search).get('naLogin');
+const gsmToestel=navigator.userAgentData?.mobile??/Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent);
+const huiswerkGsm=fase==='school'&&location.pathname.endsWith('/aanmelden.html')&&
+  (terugDoel==='huiswerkklas-gsm'||(terugDoel==='huiswerkklas'&&gsmToestel));
+function openGsmLijst(){
+  sessionStorage.removeItem('zisaTerug');
+  location.replace('huiswerkklas.html?modus=gsm&naCode=1&v=gsm7b');
+}
+// Een geïnstalleerde app kan een eerder geopend aanmeldscherm hervatten.
+let controleBezig=false,loginBegonnen=false;
+async function hervatHuiswerk(){
+  if(!huiswerkGsm||!gsmToestel||loginBegonnen||controleBezig||auth.currentUser)return false;
+  controleBezig=true;
+  try{
+    const {leesPas}=await import('./huiswerkpas.mjs?v=gsm7b');
+    if(await leesPas()&&!loginBegonnen&&!auth.currentUser){
+      openGsmLijst();return true;
+    }
+  }catch{
+    // Een onbereikbare pas geeft nooit toegang tot gegevens.
+    meld('Controleer je verbinding. De gsm-pas kon niet worden gecontroleerd.');
+  }finally{controleBezig=false}
+  return false;
+}
 const pas=mail=>doc(db,'schooltoegang',mail);
 const rollen={klasleerkracht:'Klasleerkracht',zorgleerkracht:'Zorgleerkracht',
  directie:'Directie',zorgcoordinator:'Zorgcoördinator',secretariaat:'Secretariaat'};
@@ -394,6 +418,7 @@ actie('herstel','click',async()=>{
  meld('Controleer je mailbox als je al een account hebt.');
 });
 actie('account','submit',async e=>{
+ loginBegonnen=true;
  if(fase==='school')await setPersistence(auth,browserSessionPersistence);
  const login=e.submitter?.value==='nieuw'?createUserWithEmailAndPassword:signInWithEmailAndPassword;
  try {
@@ -553,7 +578,7 @@ async function aanmelding(user,verseCode=false){
    if(rol?.rol!==nu.rol) tx.set(rolRef,{rol:nu.rol},{merge:true});
  });
  const terug=new URLSearchParams(location.search).get('naLogin');
- if(verseCode&&proefAccount(token.claims)&&fase==='school'&&terug==='huiswerkklas-gsm'&&location.pathname.endsWith('/aanmelden.html')){
+ if(verseCode&&proefAccount(token.claims)&&huiswerkGsm){
    const {kiesToestel}=await import('./toestelproef.mjs');
    try{await kiesToestel(auth,db,user,token.claims,p)}
    catch{
@@ -562,10 +587,7 @@ async function aanmelding(user,verseCode=false){
      meld('Huiswerkklas kon deze gsm niet onthouden. Meld opnieuw aan en laat het vinkje uit.');return;
    }
  }
- if(terug==='huiswerkklas-gsm' && location.pathname.endsWith('/aanmelden.html')){
-   sessionStorage.removeItem('zisaTerug');
-   location.replace('huiswerkklas.html?modus=gsm&naCode=1');return;
- }
+ if(huiswerkGsm){openGsmLijst();return}
  if(terugNaarGratis())return;
  if(['huiswerkklas','huiswerkklas-gsm'].includes(terug)) el('verder').href+='?naLogin='+terug;
  if(!location.pathname.endsWith('/beheer.html') || !['directie','secretariaat','zorgcoordinator','beheerder'].includes(p.rol)){
@@ -650,4 +672,8 @@ async function beheer(rol,simulatie=false){
 }
 await auth.authStateReady();
 if(fase==='school')await setPersistence(auth,browserSessionPersistence);
-start(auth.currentUser).catch(()=>meld('Aanmelden mislukt. Meld af en probeer opnieuw.'));
+if(huiswerkGsm){
+  document.querySelector('#account h2').textContent='Aanmelden bij Huiswerkklas';
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)hervatHuiswerk()});
+}
+if(!await hervatHuiswerk())start(auth.currentUser).catch(()=>meld('Aanmelden mislukt. Meld af en probeer opnieuw.'));
