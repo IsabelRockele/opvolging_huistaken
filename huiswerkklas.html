@@ -202,7 +202,8 @@ import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/fi
 import { getFirestore, doc, getDoc, setDoc as firestoreSetDoc, collection, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { probeerVeiligheidskopie } from "./firebase-veiligheid.js";
 import {firebaseConfig as firebaseConfig} from './config.js';
-const app=getApps().length?getApp():initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const app=getApps().some(a=>a.name==='[DEFAULT]')?getApp():initializeApp(firebaseConfig), auth=getAuth(app);
+let db=getFirestore(app),metHuiswerkpas=false;
 const qrMobileMode=new URLSearchParams(location.search).get("modus")==="gsm";
 if(qrMobileMode)document.body.classList.add("qr-mobile");
 const DEFAULT_CLASSES=["K1","K2","K3","1A","2A","3A","4A","5A","6A"], COLORS=["#93c47d","#6fa8dc","#ffd966","#e6a5c8","#b4a7d6","#76a5af","#f6b26b","#8fce00","#c27ba0"];
@@ -253,8 +254,8 @@ function supervisorKey(x){return String(x.uid||x.email||x.name||"").trim().toLow
 function supervisorNameKey(x){return String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).filter(Boolean).sort().join(" ")}
 function supervisorMatchesName(x,name){const doel=supervisorNameKey(name),mailNaam=supervisorNameKey(String(x?.email||"").split("@")[0]);return supervisorNameKey(x?.name)===doel||!!mailNaam&&mailNaam===doel}
 function isConfiguredSupervisor(){const email=(user?.email||"").toLowerCase();return supervisorConfig.some(x=>(x.uid&&x.uid===user?.uid)||(x.email&&x.email.toLowerCase()===email));}
-function magPlannen(){return isSecretariaat()||realRole==="beheerder"||isConfiguredSupervisor();}
-function magAanwezighedenInvullen(){return ["beheerder","directie","secretariaat","zorgcoordinator","klasleerkracht","zorgleerkracht"].includes(realRole);}
+function magPlannen(){return !metHuiswerkpas&&(isSecretariaat()||realRole==="beheerder"||isConfiguredSupervisor());}
+function magAanwezighedenInvullen(){return metHuiswerkpas||["beheerder","directie","secretariaat","zorgcoordinator","klasleerkracht","zorgleerkracht"].includes(realRole);}
 function enkelAanwezigheden(){return magAanwezighedenInvullen()&&!magPlannen();}
 async function bewaarAanwezigheden(){
   const mobiel=gebruiktMobielFormulier(),dag=mobiel?mobileSelectedDate:gekozenWerkdatum();
@@ -324,8 +325,9 @@ async function loadSupervisorConfig(){
 }
 async function loadData(){
   schooljaar=$("schooljaarInput").value||schooljaar; month=$("monthInput").value||month; date=$("dateInput").value||date;
-  await loadSupervisorConfig();
-  if(enkelAanwezigheden()&&!isSchoolBreed()){
+  if(!metHuiswerkpas)await loadSupervisorConfig();
+  if(metHuiswerkpas){allClasses=[];ownClasses=[]}
+  else if(enkelAanwezigheden()&&!isSchoolBreed()){
     // Lees geen klasdossiers van andere klassen om de daglijst op te bouwen.
     const mail=user.email.toLowerCase();
     const koppelingen=await Promise.all([getDocs(query(collection(db,"klasleerkrachten"),window.schoolFilter(where,"leerkracht_emails","array-contains",mail))),getDocs(query(collection(db,"klasleerkrachten"),window.schoolFilter(where,"leerkracht_uids","array-contains",user.uid)))]);
@@ -342,7 +344,7 @@ async function loadData(){
       if(start&&end&&!calendarFreeDays.some(v=>v.start===start&&v.end===end))calendarFreeDays.push({start,end});
     }
   }));
-  const hwSnap=await getDoc(monthRef());
+  const hwSnap=metHuiswerkpas?await (await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js")).getDocFromServer(monthRef()):await getDoc(monthRef());
   hw=hwSnap.exists()?hwSnap.data():(demoMode?maakTestgegevens():{enrolled:{},attendance:{},dates:[],processedDates:{},supervisors:{}});
   hw.enrolled||={}; hw.attendance||={}; hw.dates||=[]; hw.processedDates||={}; hw.supervisors||={}; hw.cancelledDates||={};
   if(enkelAanwezigheden()) {
@@ -599,7 +601,7 @@ function renderMobileToday(){
     body.innerHTML='<div class="notice"><strong>Alleen aangeduide begeleiders kunnen de huiswerkklas invullen.</strong><p class="muted">Vraag secretariaat of de beheerder om je bij Begeleiders aan te vinken wanneer je de huiswerkklas begeleidt.</p></div>';
     $("mobileSaveBtn").disabled=true;$("mobileDateTools").style.display="none";return;
   }
-  $("mobileDateTools").style.display="block";
+  $("mobileDateTools").style.display=metHuiswerkpas?"none":"block";
   keuze.disabled=false;
   keuze.onchange=()=>openMobileDate(keuze.value);
   if(!dates.length){mobileSelectedDate="";keuze.value=todayIso();annuleerKnop.style.display="none";body.innerHTML='<div class="empty">Tik op de kalender en kies de dinsdag of donderdag die je wilt invullen.</div>';$("mobileSaveBtn").disabled=true;return}
@@ -629,7 +631,11 @@ function renderAttendanceSupervisorPicker(){
   doel.querySelectorAll("[data-supervisor-date]").forEach(ch=>ch.onchange=()=>{collectSupervisors();autoSave();});
 }
 function bindProcessedCheckboxes(){document.querySelectorAll("[data-lock-date]").forEach(ch=>ch.onchange=()=>{document.querySelectorAll(`[data-lock-date="${ch.dataset.lockDate}"]`).forEach(andere=>andere.checked=ch.checked);autoSave();});}
-function render(){ $("status").textContent=demoMode?`TESTMODUS · ${schooljaar} - ${month}`:`${schooljaar} - ${month}`; renderRoleTools(); renderQuickAddClasses(); renderPlanningOverview(); renderSupervisors(); renderAttendanceSupervisorPicker(); renderTable(); renderMobileToday(); bindProcessedCheckboxes(); }
+function render(){
+  $("status").textContent=demoMode?`TESTMODUS · ${schooljaar} - ${month}`:`${schooljaar} - ${month}`;
+  if(metHuiswerkpas){renderMobileToday();return}
+  renderRoleTools(); renderQuickAddClasses(); renderPlanningOverview(); renderSupervisors(); renderAttendanceSupervisorPicker(); renderTable(); renderMobileToday(); bindProcessedCheckboxes();
+}
 function gebruiktMobielFormulier(){return qrMobileMode||window.matchMedia("(max-width: 900px)").matches;}
 function collectSupervisors(){
   // Beide formulieren staan in de DOM. Lees alleen het zichtbare formulier.
@@ -678,6 +684,7 @@ function autoSave(){
   autoSaveTimer=setTimeout(()=>saveNoRender().catch(err=>{console.error(err);$("status").textContent="Bewaren mislukt";alert("Bewaren lukte niet: "+err.message);}),350);
 }
 async function openMonth(value,gewensteDatum=""){
+  if(metHuiswerkpas&&value!==currentMonth())return alert("Met de gsm-pas kun je enkel de huidige maand openen.");
   if(!/^\d{4}-\d{2}$/.test(value))return;
   month=value;date=gewensteDatum&&gewensteDatum.slice(0,7)===value?gewensteDatum:`${value}-01`;secretaryDayView=false;secretaryMoreOpen=false;$("monthInput").value=value;$("dateInput").value=date;mobileSelectedDate="";await loadData();
 }
@@ -839,12 +846,26 @@ function meldGsmProbleem(tekst){
   vak.append(melding,link);document.body.replaceChildren(vak);
 }
 onAuthStateChanged(auth,async u=>{
-  if(qrMobileMode){
+  if(metHuiswerkpas){location.reload();return}
+  if(qrMobileMode&&!u&&(navigator.userAgentData?.mobile??/Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent))){
+    try{
+      const pas=await (await import("./huiswerkpas.mjs")).openPas(gsmLogin);
+      if(pas){
+        metHuiswerkpas=true;db=pas.db;u=pas.user;
+        $("mobileSaveBtn").textContent="Aanwezigheden bewaren";
+        $("mobileTodayBody").nextElementSibling.querySelector("p").textContent="Kies een geplande dag van deze maand. Vink de aanwezige kinderen aan en tik op bewaren. Voor de overige functies meld je aan via Schooltools.";
+        $("quickAddPanel").style.display="none";
+        history.replaceState(null,"","huiswerkklas.html?modus=gsm");
+      }
+    }catch{meldGsmProbleem("Controle van de gsm-pas mislukt. Controleer je verbinding en probeer opnieuw.");return}
+  }
+  if(qrMobileMode&&!metHuiswerkpas){
     const naCode=new URLSearchParams(location.search).get("naCode")==="1";
     try{
-      const {schoolcode,bewaakHerstel}=await import("./schoolcode.mjs");
+      const {schoolcode,bewaakHerstel,proefAccount}=await import("./schoolcode.mjs?v=gsm7a");
       const claims=u&&(await u.getIdTokenResult()).claims;
-      if(!u||!schoolcode(claims)){
+      const proef=proefAccount(claims)?await import("./toestelproef.mjs"):null;
+      if(!u||!schoolcode(claims)||(proef&&!await proef.controleerProef(auth,db,u,claims))){
         sessionStorage.removeItem("lindeKlasKeuze");
         if(naCode)meldGsmProbleem("De aanmelding bleef niet actief in dit venster. Open Huiswerkklas in Chrome en blijf in hetzelfde tabblad.");
         else location.replace(gsmLogin);
@@ -856,13 +877,14 @@ onAuthStateChanged(auth,async u=>{
       await loadRole();
       if(!pas.actief||!realRole||pas.rol!==realRole)throw Error("Geen geldige schoolrol");
       bewaakHerstel(claims);
+      proef?.bewaakProef(auth,db,u,claims);
       if(naCode)history.replaceState(null,"","huiswerkklas.html?modus=gsm");
     }catch{
       meldGsmProbleem("De schooltoegang voor Huiswerkklas kon niet worden bevestigd. Controleer je verbinding en je schoolaccount.");return;
     }
   }else if(!u){location.href="index.html?naLogin=huiswerkklas";return;}
   user=u; $("schooljaarInput").value=schooljaar; $("monthInput").value=month; $("dateInput").value=date;
-  $("mobileAccount").textContent=`Aangemeld als ${u.email||"onbekend account"}`;
+  $("mobileAccount").textContent=metHuiswerkpas?"Vertrouwde gsm · alleen aanwezigheden":`Aangemeld als ${u.email||"onbekend account"}`;
   if(!qrMobileMode)await loadRole();
   demoMode=false;
   $("saveBtn").onclick=save;
@@ -901,7 +923,17 @@ onAuthStateChanged(auth,async u=>{
   $("quickAddBtn").onclick=()=>quickAddStudent().catch(err=>{console.error(err);alert("Toevoegen lukte niet: "+err.message);});
   $("schooljaarInput").onchange=loadData; $("monthInput").onchange=()=>openMonth($("monthInput").value); $("dateInput").onchange=()=>{date=$("dateInput").value;secretaryMoreOpen=false;render();$("attendancePanel").scrollIntoView({behavior:"smooth",block:"start"});};
   $("logoutBtn").onclick=()=>signOut(auth).then(()=>location.href="index.html");
-  $("mobileLogoutBtn").onclick=()=>signOut(auth).then(()=>location.replace(gsmLogin));
+  $("mobileLogoutBtn").onclick=async()=>{
+    if(metHuiswerkpas){
+      try{await (await import("./huiswerkpas.mjs")).vergeetPas()}
+      catch{alert("Controleer de afmelding via Beheer op een ander toestel.")}
+      location.replace(gsmLogin);return;
+    }
+    if(qrMobileMode&&u.email?.toLowerCase()===(await import("./schoolcode.mjs?v=gsm7a")).proefMail){
+      await (await import("./zisa-koppeling.mjs?v=gsm7a")).afmeldenGratis(auth);
+    }
+    await signOut(auth);location.replace(gsmLogin);
+  };
   try{await loadData()}catch(err){
     console.error(err);$("status").textContent="Laden mislukt";$("mobileDate").value="";$("mobileDate").disabled=true;$("mobileSaveBtn").disabled=true;
     $("mobileTodayBody").innerHTML=`<div class="notice"><strong>De huiswerkklasgegevens konden niet worden geladen.</strong><p class="muted">Controleer of bovenaan het juiste schoolmailadres staat. Tik anders op Ander account / uitloggen en meld opnieuw aan.</p><small class="muted">Fout: ${esc(err?.code||err?.message||"onbekend")}</small></div>`;

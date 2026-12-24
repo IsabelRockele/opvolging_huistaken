@@ -5,8 +5,8 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import {getAuth,signOut} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import {firebaseConfig} from './config.js';
-import {schoolcode} from './schoolcode.mjs';
-import {onthoud,afmeldenGratis} from './zisa-koppeling.mjs';
+import {schoolcode,proefAccount} from './schoolcode.mjs?v=gsm7a';
+import {onthoud,afmeldenGratis} from './zisa-koppeling.mjs?v=gsm7a';
 const a=getAuth(initializeApp(firebaseConfig));
 const stap=new URL(location.href).searchParams.get('stap');
 const status=document.querySelector('#status');
@@ -15,7 +15,10 @@ try{
  if(stap==='afmelden'){
    await afmeldenGratis(a);await signOut(a);location.replace('aanmelden.html');
  }else if(!/^[a-zA-Z0-9_-]{43}$/.test(stap||''))throw Error();
- else if(!a.currentUser||!schoolcode((await a.currentUser.getIdTokenResult()).claims)){
+ else if(!a.currentUser||!schoolcode((await a.currentUser.getIdTokenResult()).claims)||
+   (proefAccount(a.currentUser)&&!await (await import('./toestelproef.mjs')).controleerProef(
+     a,(await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')).getFirestore(a.app),
+     a.currentUser,(await a.currentUser.getIdTokenResult()).claims))){
    onthoud(stap);location.replace('aanmelden.html');
  }else{
    const token=await a.currentUser.getIdToken(true);

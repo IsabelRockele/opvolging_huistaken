@@ -10,7 +10,7 @@ import { oefenklas } from './kleuterrapporten/testklas.mjs';
 import { deadlineVoorbij } from './nieuwjaarsbrieven-model.mjs';
 
 import {firebaseConfig} from './config.js';
-import {afmeldenGratis,gratisActief,oefening as lokaleBrug} from './zisa-koppeling.mjs';
+import {afmeldenGratis,gratisActief,oefening as lokaleBrug} from './zisa-koppeling.mjs?v=gsm7a';
 const app = initializeApp(firebaseConfig);
 import { initAccountbeheer } from './accountbeheer-info.js?v=20260904-1';
 import { initKlassenBackup } from './klassen-backup.js?v=20260904-1';
@@ -49,13 +49,16 @@ onAuthStateChanged(auth, async (user) => {
   if (isIndex) {
     try {
       const t = (await user.getIdTokenResult()).claims;
-      const {schoolcode,bewaakHerstel}=await import('./schoolcode.mjs');
+      const {schoolcode,bewaakHerstel,proefAccount}=await import('./schoolcode.mjs?v=gsm7a');
       if (!schoolcode(t)) throw Error();
+      const proef=proefAccount(t)?await import('./toestelproef.mjs'):null;
+      if(proef&&!await proef.controleerProef(auth,db,user,t))throw Error();
       bewaakHerstel(t);
       const p = (await import('./bewaking.mjs')).portaal((await getDoc(doc(db,'schooltoegang', user.email.toLowerCase()))).data(),user);
       if (!p?.actief || p.uid !== user.uid || (p.tot && p.tot.toMillis() <= Date.now())) throw Error();
       window.vervangKlas = p.bron ? p.klas : '';
       if ((await getDoc(doc(db,'schoolrollen',user.uid))).data()?.rol!==p.rol) throw Error();
+      proef?.bewaakProef(auth,db,user,t);
       if (['beheerder','secretariaat','zorgcoordinator','directie'].includes(p.rol)) {
         const a=document.createElement('a');
         a.href='beheer.html'; a.textContent='Beheer'; a.className='knop-banner'; a.id='schoolBeheerKnop';

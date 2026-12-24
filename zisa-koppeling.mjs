@@ -19,8 +19,12 @@ export function terugNaarGratis(){
 }
 export async function afmeldenGratis(auth){
  sessionStorage.removeItem(sleutel);
+ if(auth.currentUser?.email&&(await import('./schoolcode.mjs?v=gsm7a')).proefAccount(auth.currentUser)){
+   try{await (await import('./huiswerkpas.mjs')).vergeetPas()}catch{alert('Controleer de afmelding ook in Huiswerkklas.')}
+ }
  if(!gratisActief||!auth.currentUser)return;
- if(!oefening&&!sessionStorage.getItem('zisaGestart'))return;
+ if(!oefening&&!sessionStorage.getItem('zisaGestart')&&
+    !(await import('./schoolcode.mjs?v=gsm7a')).proefAccount(auth.currentUser))return;
  sessionStorage.removeItem('zisaGestart');
  try{
    const token=await auth.currentUser.getIdToken();

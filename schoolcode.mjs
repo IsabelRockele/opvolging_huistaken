@@ -1,7 +1,13 @@
 // Dezelfde grenzen gelden in firestore.rules, ook bij rechtstreeks geopende tools.
+export const proefMail='isabel.rockele@bsdelinde.net';
+export const proefAccount=t=>t?.email?.toLowerCase()===proefMail;
+export function proefEinde(t){
+  if(!proefAccount(t)||t.firebase?.sign_in_second_factor!=='totp')return Infinity;
+  return Number.isSafeInteger(t.auth_time)&&t.auth_time>0?(t.auth_time+604800)*1000:0;
+}
 export function schoolcode(t,nu=Date.now()){
   if(t.firebase?.sign_in_provider!=='password'||t.email_verified!==true)return null;
-  if(t.firebase.sign_in_second_factor==='totp')return 'code';
+  if(t.firebase.sign_in_second_factor==='totp')return nu<proefEinde(t)?'code':null;
   const vanaf=t.schoolHerstelVanaf;
   if(Number.isSafeInteger(vanaf)&&vanaf>0&&t.auth_time>=vanaf&&nu>=vanaf*1000&&nu<(vanaf+3600)*1000)return 'herstel';
   return null;

@@ -112,9 +112,29 @@ service cloud.firestore {
       return vanaf is int && vanaf > 0 && request.auth.token.get('auth_time',0) >= vanaf
         && request.time.toMillis() >= vanaf * 1000 && request.time.toMillis() < (vanaf + 3600) * 1000;
     }
+    function proefAccount() {
+      return request.auth.token.get('email','').lower() == 'isabel.rockele@bsdelinde.net';
+    }
+    function proefGeldig() {
+      let start = request.auth.token.get('auth_time',0);
+      let stop = /databases/$(database)/documents/schoolAfmeldingen/$(request.auth.uid);
+      return start is int && start > 0 && start*1000 <= request.time.toMillis()
+        && (request.auth.token.firebase.get('sign_in_second_factor','') != 'totp'
+          || request.time.toMillis() < (start+604800)*1000)
+        && (!exists(stop) || start*1000 > get(stop).data.totEnMet.toMillis());
+    }
     function schoolLogin() {
       return schoolWachtwoord() && request.auth.token.get('email_verified',false)
+        && (!proefAccount() || proefGeldig())
         && (request.auth.token.firebase.get('sign_in_second_factor','') == 'totp' || tijdelijkHerstel());
+    }
+    match /schoolAfmeldingen/{uid} {
+      allow get: if schoolWachtwoord() && proefAccount() && request.auth.uid == uid
+        && request.auth.token.get('email_verified',false);
+      allow create, update: if schoolWachtwoord() && proefAccount() && request.auth.uid == uid
+        && request.auth.token.firebase.get('sign_in_second_factor','') == 'totp'
+        && isBeheerder() && request.resource.data.keys().hasOnly(['totEnMet'])
+        && request.resource.data.totEnMet == request.time;
     }
     function basisPas() {
       return get(/databases/$(database)/documents/schooltoegang/$(inspectieEmail())).data;
@@ -313,6 +333,33 @@ service cloud.firestore {
         && (graadBestelling() || eigenWijziging('L1','L2') || eigenWijziging('L2','L1'));
     }
 
+    // De aparte gsm-aanmelding is geen schoolaccount. Alleen Isabel kan een pas afgeven.
+    function anoniemeGsm() {
+      return request.auth != null && request.auth.token.firebase.get('sign_in_provider','') == 'anonymous';
+    }
+    function heeftGsmPas() {
+      return anoniemeGsm() && exists(/databases/$(database)/documents/huiswerkToestellen/$(request.auth.uid));
+    }
+    function vasteBeheerder(uid) {
+      let mail = 'isabel.rockele@bsdelinde.net';
+      let p = get(/databases/$(database)/documents/schooltoegang/$(mail)).data;
+      return p.uid == uid && p.rol == 'beheerder' && p.bron == '' && !p.get('los',false)
+        && geldig(p) && get(/databases/$(database)/documents/schoolrollen/$(uid)).data.rol == 'beheerder';
+    }
+    function pasLoopt(p) {
+      let stop = /databases/$(database)/documents/schoolAfmeldingen/$(p.door);
+      return request.time.toMillis() < (p.start+604800)*1000 && vasteBeheerder(p.door)
+        && (!exists(stop) || p.start*1000 > get(stop).data.totEnMet.toMillis());
+    }
+    match /huiswerkToestellen/{id} {
+      allow create: if schoolLogin() && proefAccount() && id != request.auth.uid
+        && request.auth.token.firebase.get('sign_in_second_factor','') == 'totp'
+        && vasteBeheerder(request.auth.uid) && request.resource.data.keys().hasOnly(['door','start'])
+        && request.resource.data.door == request.auth.uid && request.resource.data.start is int
+        && request.resource.data.start == request.auth.token.auth_time;
+      allow get: if anoniemeGsm() && request.auth.uid == id && pasLoopt(resource.data);
+      allow delete: if anoniemeGsm() && request.auth.uid == id;
+    }
     // Aanwezigheden voor het hele schoolteam. De andere maandvelden blijven beschermd.
     match /huiswerkklas/{jaar}/maanden/{maand} {
       function dagRegistratie() {
@@ -332,7 +379,13 @@ service cloud.firestore {
           && nieuw.attendance[dag].diff(oud.get(dag,{})).affectedKeys().hasOnly(resource.data.get('enrolled',{}).keys())
           && nieuw.attendance[dag].values().hasOnly([true,false]);
       }
-      allow update: if personeel() && dagRegistratie();
+      function gsmMaand() {
+        return anoniemeGsm() && jaar == hpJaar() && maand.matches('[0-9]{4}-[0-9]{2}')
+          && hpDag().matches(maand + '-[0-9]{2}') && heeftGsmPas()
+          && pasLoopt(get(/databases/$(database)/documents/huiswerkToestellen/$(request.auth.uid)).data);
+      }
+      allow get: if gsmMaand();
+      allow update: if (personeel() || gsmMaand()) && dagRegistratie();
     }
 
     // Inspectie krijgt uitsluitend expliciete, tijdelijke leesrechten hieronder.
@@ -347,6 +400,9 @@ service cloud.firestore {
       return request.auth != null && (eigenSchoolRol() == 'inspectie'
         || (eigenSchoolRol() == '' && request.auth.token.get('email', '') != ''
           && exists(/databases/$(database)/documents/inspectiebezoeken/$(inspectieEmail()))));
+    }
+    function beperktAccount() {
+      return heeftGsmPas() || isInspectieAccount();
     }
     function isActieveInspectie() {
       let pad = /databases/$(database)/documents/inspectiebezoeken/$(inspectieEmail());
@@ -544,13 +600,20 @@ function isGekoppeldAanGroep(groep) {
         && (request.auth.uid == userId || isSchoolBreed()));
 
       match /borden/contractbord {
-        allow read, write: if !isInspectieAccount() && (request.auth != null
-          && (request.auth.uid == userId || isSchoolBreed()));
-
-        allow read: if !isInspectieAccount() && (request.auth != null && request.auth.uid != userId);
-
-        allow update: if !isInspectieAccount() && (request.auth != null
-          && request.auth.uid != userId
+        // De aparte kindmodus mag een bekend bord openen en alleen cellen wijzigen.
+        function kind() {
+          return request.auth != null && request.auth.uid != userId
+            && request.auth.token.firebase.get('sign_in_provider','') == 'anonymous' && !heeftGsmPas();
+        }
+        function bordBeheer() {
+          return schoolWachtwoord() && !isInspectieAccount() && (
+            (personeel() && (request.auth.uid == userId || isSchoolBreed()))
+            || (request.auth.uid == userId && !proefAccount() && eigenSchoolRol() == ''
+                && !exists(/databases/$(database)/documents/schooltoegang/$(inspectieEmail()))));
+        }
+        allow get: if kind() || bordBeheer();
+        allow create, delete: if bordBeheer();
+        allow update: if bordBeheer() || (kind()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cellen']));
       }
     }
@@ -1015,8 +1078,8 @@ match /schoolbeheer_groepen/{groepDocId} {
 }
 
    match /tafelexpeditie_klassen/{toegangscode} {
-  allow get: if !isInspectieAccount() && (request.auth != null);
-  allow list: if !isInspectieAccount() && (false);
+  allow get: if !beperktAccount() && (request.auth != null);
+  allow list: if !beperktAccount() && (false);
 
   allow create: if personeel() && (request.auth != null
     && (
@@ -1039,8 +1102,8 @@ match /schoolbeheer_groepen/{groepDocId} {
     ));
 
   match /leerlingen/{geheimeLeerlingSleutel} {
-    allow get: if !isInspectieAccount() && (request.auth != null);
-    allow list: if !isInspectieAccount() && (false);
+    allow get: if !beperktAccount() && (request.auth != null);
+    allow list: if !beperktAccount() && (false);
 
     allow create: if personeel() && (request.auth != null
       && (
@@ -1062,7 +1125,7 @@ match /schoolbeheer_groepen/{groepDocId} {
         )
       ));
 
-    allow update: if !isInspectieAccount() && (request.auth != null
+    allow update: if !beperktAccount() && (request.auth != null
   && (
     request.resource.data.diff(resource.data).affectedKeys()
       .hasOnly([
@@ -1103,23 +1166,23 @@ match /schoolbeheer_groepen/{groepDocId} {
 
     match /taalgroei_config/{docId} {
       // Nodig zodat ook de kindpagina weet dat de veilige pilot actief is.
-      allow get: if !isInspectieAccount() && (true);
-      allow list: if !isInspectieAccount() && (false);
-      allow create, update: if !isInspectieAccount() && (isSchoolBreed());
-      allow delete: if !isInspectieAccount() && (isBeheerder());
+      allow get: if !beperktAccount() && (true);
+      allow list: if !beperktAccount() && (false);
+      allow create, update: if !beperktAccount() && (isSchoolBreed());
+      allow delete: if !beperktAccount() && (isBeheerder());
     }
 
     match /taalgroei_kinderen/{kindCode} {
       // Een kind kan uitsluitend het document met zijn lange, geheime code
       // openen. De volledige leerlinglijst kan nooit publiek opgevraagd worden.
-      allow get: if !isInspectieAccount() && (true);
-      allow list: if !isInspectieAccount() && (request.auth != null
+      allow get: if !beperktAccount() && (true);
+      allow list: if !beperktAccount() && (request.auth != null
         && isTaalgroeiMedewerkerVoor(resource.data));
 
-      allow create: if !isInspectieAccount() && (isTaalgroeiMedewerkerVoor(request.resource.data));
-      allow delete: if !isInspectieAccount() && (isTaalgroeiMedewerkerVoor(resource.data));
+      allow create: if !beperktAccount() && (isTaalgroeiMedewerkerVoor(request.resource.data));
+      allow delete: if !beperktAccount() && (isTaalgroeiMedewerkerVoor(resource.data));
 
-      allow update: if !isInspectieAccount() && (isTaalgroeiMedewerkerVoor(resource.data)
+      allow update: if !beperktAccount() && (isTaalgroeiMedewerkerVoor(resource.data)
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'voortgang',
           'laatstActief',
@@ -1131,26 +1194,26 @@ match /schoolbeheer_groepen/{groepDocId} {
     }
 
     match /taalgroei_instellingen/{docId} {
-      allow read: if !isInspectieAccount() && (true);
-      allow write: if !isInspectieAccount() && (request.auth != null);
+      allow read: if !beperktAccount() && (true);
+      allow write: if !beperktAccount() && (request.auth != null);
     }
 
     match /taalgroei_klastaken/{taakId} {
-      allow get: if !isInspectieAccount() && (true);
-      allow list: if !isInspectieAccount() && (request.auth != null);
-      allow write: if !isInspectieAccount() && (request.auth != null);
+      allow get: if !beperktAccount() && (true);
+      allow list: if !beperktAccount() && (request.auth != null);
+      allow write: if !beperktAccount() && (request.auth != null);
     }
 
     match /taalgroei_rapportperiodes/{docId} {
-      allow read, write: if !isInspectieAccount() && (request.auth != null);
+      allow read, write: if !beperktAccount() && (request.auth != null);
     }
 
     match /taalgroei_schooljaren/{docId} {
-      allow read, write: if !isInspectieAccount() && (request.auth != null);
+      allow read, write: if !beperktAccount() && (request.auth != null);
     }
 
     match /taalgroei_rapporten/{docId} {
-      allow read, write: if !isInspectieAccount() && (request.auth != null);
+      allow read, write: if !beperktAccount() && (request.auth != null);
     }
 
     // Zisa-klasrace: each game has its own owner and approved membership.
@@ -1169,15 +1232,15 @@ match /schoolbeheer_groepen/{groepDocId} {
           && exists(/databases/$(database)/documents/zisa_klasrace/$(code)/players/$(request.auth.uid))
           && get(/databases/$(database)/documents/zisa_klasrace/$(code)/players/$(request.auth.uid)).data.approved == true;
       }
-      allow get: if !isInspectieAccount() && (request.auth != null);
-      allow list: if !isInspectieAccount() && (false);
-      allow create: if !isInspectieAccount() && (klasraceTeacher() && code.matches('^[A-Z2-9]{6}$')
+      allow get: if !beperktAccount() && (request.auth != null);
+      allow list: if !beperktAccount() && (false);
+      allow create: if !beperktAccount() && (klasraceTeacher() && code.matches('^[A-Z2-9]{6}$')
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.className is string && request.resource.data.className.size() <= 60
         && request.resource.data.status == 'waiting'
         && request.resource.data.approvedCount == 0 && request.resource.data.pendingCount == 0
         && request.resource.data.expires <= request.time.toMillis() + 86410000);
-      allow update: if !isInspectieAccount() && (active() && (
+      allow update: if !beperktAccount() && (active() && (
         (owner() && request.resource.data.owner == resource.data.owner
           && request.resource.data.approvedCount >= 0 && request.resource.data.approvedCount <= 32
           && request.resource.data.pendingCount >= 0 && request.resource.data.pendingCount <= 64)
@@ -1187,25 +1250,25 @@ match /schoolbeheer_groepen/{groepDocId} {
           && request.resource.data.pendingCount <= 64
           && !exists(/databases/$(database)/documents/zisa_klasrace/$(code)/players/$(request.auth.uid))
           && getAfter(/databases/$(database)/documents/zisa_klasrace/$(code)/players/$(request.auth.uid)).data.uid == request.auth.uid)));
-      allow delete: if !isInspectieAccount() && (owner());
+      allow delete: if !beperktAccount() && (owner());
       match /private/{id} {
-        allow get: if !isInspectieAccount() && (active() && (owner() || member()));
-        allow create: if !isInspectieAccount() && (klasraceTeacher()
+        allow get: if !beperktAccount() && (active() && (owner() || member()));
+        allow create: if !beperktAccount() && (klasraceTeacher()
           && getAfter(/databases/$(database)/documents/zisa_klasrace/$(code)).data.owner == request.auth.uid);
-        allow update, delete: if !isInspectieAccount() && (owner());
+        allow update, delete: if !beperktAccount() && (owner());
       }
       match /names/{name} {
-        allow get: if !isInspectieAccount() && (request.auth != null && active());
-        allow create: if !isInspectieAccount() && (request.auth != null && active() && room().status == 'waiting'
+        allow get: if !beperktAccount() && (request.auth != null && active());
+        allow create: if !beperktAccount() && (request.auth != null && active() && room().status == 'waiting'
           && request.resource.data.keys().hasOnly(['uid'])
           && request.resource.data.uid == request.auth.uid
           && getAfter(/databases/$(database)/documents/zisa_klasrace/$(code)/players/$(request.auth.uid)).data.name.lower() == name);
-        allow delete: if !isInspectieAccount() && (owner());
+        allow delete: if !beperktAccount() && (owner());
       }
       match /players/{uid} {
-        allow get: if !isInspectieAccount() && (request.auth != null && active() && (request.auth.uid == uid || owner() || member()));
-        allow list: if !isInspectieAccount() && (active() && (owner() || member()));
-        allow create: if !isInspectieAccount() && (request.auth != null && request.auth.uid == uid && active() && room().status == 'waiting'
+        allow get: if !beperktAccount() && (request.auth != null && active() && (request.auth.uid == uid || owner() || member()));
+        allow list: if !beperktAccount() && (active() && (owner() || member()));
+        allow create: if !beperktAccount() && (request.auth != null && request.auth.uid == uid && active() && room().status == 'waiting'
           && request.resource.data.keys().hasOnly(['uid','id','name','studentId','approved','score','mistakes','finished','round','corrected'])
           && request.resource.data.uid == uid && request.resource.data.id == uid
           && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 18
@@ -1215,7 +1278,7 @@ match /schoolbeheer_groepen/{groepDocId} {
           && request.resource.data.round == -1 && request.resource.data.corrected == 0
           && getAfter(/databases/$(database)/documents/zisa_klasrace/$(code)/names/$(request.resource.data.name.lower())).data.uid == uid
           && getAfter(/databases/$(database)/documents/zisa_klasrace/$(code)).data.pendingCount == room().pendingCount + 1);
-        allow update: if !isInspectieAccount() && (active() && (owner() || (
+        allow update: if !beperktAccount() && (active() && (owner() || (
           request.auth != null && request.auth.uid == uid && resource.data.approved == true
           && room().status == 'running'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['score','mistakes','finished','round','corrected'])
@@ -1225,16 +1288,16 @@ match /schoolbeheer_groepen/{groepDocId} {
           && (request.resource.data.round == resource.data.round || request.resource.data.round == room().round)
           && request.resource.data.corrected in [0,1]
           && (request.resource.data.finished == 0 || request.resource.data.score == room().settings.count))));
-        allow delete: if !isInspectieAccount() && (owner());
+        allow delete: if !beperktAccount() && (owner());
       }
     }
     match /zisa_klasrace_oefenen/{id} {
-      allow get: if !isInspectieAccount() && (resource.data.expires > request.time.toMillis());
-      allow list: if !isInspectieAccount() && (false);
-      allow create: if !isInspectieAccount() && (klasraceTeacher() && request.resource.data.owner == request.auth.uid
+      allow get: if !beperktAccount() && (resource.data.expires > request.time.toMillis());
+      allow list: if !beperktAccount() && (false);
+      allow create: if !beperktAccount() && (klasraceTeacher() && request.resource.data.owner == request.auth.uid
         && request.resource.data.entries is list && request.resource.data.entries.size() > 0 && request.resource.data.entries.size() <= 40
         && request.resource.data.expires <= request.time.toMillis() + 2592010000);
-      allow update, delete: if !isInspectieAccount() && (request.auth != null && resource.data.owner == request.auth.uid);
+      allow update, delete: if !beperktAccount() && (request.auth != null && resource.data.owner == request.auth.uid);
     }
 
     // BEGIN HANDELINGSPLAN - toevoeging, bestaande regels blijven ongewijzigd.
@@ -1347,7 +1410,7 @@ match /schoolbeheer_groepen/{groepDocId} {
     }
     // END HANDELINGSPLAN
     match /{document=**} {
-      allow read, write: if !isInspectieAccount() && (false);
+      allow read, write: if !beperktAccount() && (false);
     }
   }
 }

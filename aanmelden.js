@@ -320,8 +320,8 @@ function verbindMails(alle){
  };
 }
 
-import {schoolcode,bewaakHerstel} from './schoolcode.mjs';
-import {terugNaarGratis,afmeldenGratis} from './zisa-koppeling.mjs';
+import {schoolcode,bewaakHerstel,proefAccount} from './schoolcode.mjs?v=gsm7a';
+import {terugNaarGratis,afmeldenGratis} from './zisa-koppeling.mjs?v=gsm7a';
 import {firebaseConfig,fase} from './config.js';
 import {controleerAccount} from './schoolcontrole.mjs';
 import {backUp} from './beheer-backup.js';
@@ -394,6 +394,7 @@ actie('herstel','click',async()=>{
  meld('Controleer je mailbox als je al een account hebt.');
 });
 actie('account','submit',async e=>{
+ if(fase==='school')await setPersistence(auth,browserSessionPersistence);
  const login=e.submitter?.value==='nieuw'?createUserWithEmailAndPassword:signInWithEmailAndPassword;
  try {
    const {user}=await login(auth,el('mail').value.trim(),el('wachtwoord').value);
@@ -408,14 +409,20 @@ actie('account','submit',async e=>{
    el('code').focus();
    bevestig=async code=>{
      const {user}=await resolver.resolveSignIn(TOTP.assertionForSignIn(hint.uid,code));
-     await start(user);
+     await start(user,true);
    };
  } finally {el('wachtwoord').value=''}
 });
 actie('controle','submit',async()=>{
  const code=el('code').value;el('code').value='';await bevestig(code);
 });
-async function start(user){
+async function start(user,verseCode=false){
+ if(fase==='school'&&proefAccount(user)){
+   const {controleerProef}=await import('./toestelproef.mjs');
+   if(!await controleerProef(auth,db,user,(await user.getIdTokenResult()).claims)){
+     await aanmelding(null);meld('Je aanmelding is verlopen of beëindigd. Meld je opnieuw aan.');return;
+   }
+ }
  if(fase==='school' && user && location.pathname.endsWith('/beheer.html') && schoolcode((await user.getIdTokenResult()).claims)){
    const {voorbeeldRol,toonVoorbeeld}=await import('./beheervoorbeeld.mjs');
    const rol=voorbeeldRol(user);
@@ -459,7 +466,7 @@ async function start(user){
    });
    return;
  }
- await aanmelding(user);
+ await aanmelding(user,verseCode);
 }
 function wisSleutel(){
  el('code').value='';el('sleutel').textContent='';
@@ -508,7 +515,7 @@ async function instellen(user,ref){
    }finally{knop.disabled=false}
  };
 }
-async function aanmelding(user){
+async function aanmelding(user,verseCode=false){
  if(!user){
    netGekoppeld=sessionStorage.getItem('schoolcodeUitleg')==='ja';
    sessionStorage.removeItem('schoolcodeUitleg');
@@ -546,6 +553,15 @@ async function aanmelding(user){
    if(rol?.rol!==nu.rol) tx.set(rolRef,{rol:nu.rol},{merge:true});
  });
  const terug=new URLSearchParams(location.search).get('naLogin');
+ if(verseCode&&proefAccount(token.claims)&&fase==='school'&&terug==='huiswerkklas-gsm'&&location.pathname.endsWith('/aanmelden.html')){
+   const {kiesToestel}=await import('./toestelproef.mjs');
+   try{await kiesToestel(auth,db,user,token.claims,p)}
+   catch{
+     await signOut(auth);
+     await aanmelding(null);
+     meld('Huiswerkklas kon deze gsm niet onthouden. Meld opnieuw aan en laat het vinkje uit.');return;
+   }
+ }
  if(terug==='huiswerkklas-gsm' && location.pathname.endsWith('/aanmelden.html')){
    sessionStorage.removeItem('zisaTerug');
    location.replace('huiswerkklas.html?modus=gsm&naCode=1');return;
@@ -557,6 +573,9 @@ async function aanmelding(user){
  }
  bewaakHerstel(token.claims);meld('Aangemeld als '+mail);toon('verder');
  await beheer(p.rol);
+ if(p.rol==='beheerder'&&proefAccount(token.claims)){
+   (await import('./toestelproef.mjs')).bewaakProef(auth,db,user,token.claims);
+ }
  if(p.rol==='beheerder')toon('herstelUitleg');
 }
 
@@ -629,6 +648,6 @@ async function beheer(rol,simulatie=false){
  if(!simulatie){actie('wijzig','submit',()=>opslaan(true));actie('stop','click',()=>opslaan(false))}
  velden();await regelScherm(klassen,alle,jaar,lees,rol,simulatie);
 }
-if(fase==='school')await setPersistence(auth,browserSessionPersistence);
 await auth.authStateReady();
+if(fase==='school')await setPersistence(auth,browserSessionPersistence);
 start(auth.currentUser).catch(()=>meld('Aanmelden mislukt. Meld af en probeer opnieuw.'));
