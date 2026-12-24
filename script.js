@@ -10,6 +10,7 @@ import { oefenklas } from './kleuterrapporten/testklas.mjs';
 import { deadlineVoorbij } from './nieuwjaarsbrieven-model.mjs';
 
 import {firebaseConfig} from './config.js';
+import {afmeldenGratis,gratisActief,oefening as lokaleBrug} from './zisa-koppeling.mjs';
 const app = initializeApp(firebaseConfig);
 import { initAccountbeheer } from './accountbeheer-info.js?v=20260904-1';
 import { initKlassenBackup } from './klassen-backup.js?v=20260904-1';
@@ -401,7 +402,13 @@ function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestelling
   const magWoSpelen = heeftKlasbeheer || ['directie', 'zorgleerkracht', 'zorgcoordinator'].includes(rolNaam);
   if (woSpelenKnop) woSpelenKnop.style.display = magWoSpelen ? '' : 'none';
   const zisaSpelgeneratorKnop = document.getElementById('zisaSpelgeneratorKeuzeKnop');
-  if (zisaSpelgeneratorKnop) zisaSpelgeneratorKnop.style.display = !isSecretariaat ? '' : 'none';
+  if (zisaSpelgeneratorKnop) {
+    zisaSpelgeneratorKnop.style.display = gratisActief || !isSecretariaat ? '' : 'none';
+    if (gratisActief) {
+      zisaSpelgeneratorKnop.href = lokaleBrug ? 'http://localhost:18655/start' : 'https://tools.jufzisa.be/school-start.html#start';
+      zisaSpelgeneratorKnop.querySelector('.portaal-desc').textContent = 'Maak werkbladen, puzzels en leerspellen. Je bent al aangemeld via Schooltools.';
+    }
+  }
   const taalgroeiKnop = document.getElementById('taalgroeiKeuzeKnop');
   if (taalgroeiKnop) taalgroeiKnop.style.display = !isSecretariaat ? '' : 'none';
   const zisaKlasraceKnop = document.getElementById('zisaKlasraceKeuzeKnop');
@@ -911,7 +918,7 @@ window.uitloggenVanIndex = function () {
   document.body.classList.remove('beheerder-account');
   clearInterval(meldingenControleTimer);
   zetAppMeldingenBadge(0);
-  signOut(auth)
+  afmeldenGratis(auth).then(()=>signOut(auth))
     .then(() => {
       const kaart = document.getElementById('ingelogd-kaart');
       if (kaart) kaart.style.display = 'none';
@@ -975,6 +982,7 @@ window.wijzigEmailVanStart = async function () {
       `Het inlogadres is gewijzigd naar ${nieuwEmail}.\n\n` +
       "Geef dit adres door aan de beheerder, zodat zij het ook bij jouw klas invult. Log daarna opnieuw in met het nieuwe adres en je bestaande wachtwoord."
     );
+    await afmeldenGratis(auth);
     await signOut(auth);
   } catch (err) {
     const meldingen = {
