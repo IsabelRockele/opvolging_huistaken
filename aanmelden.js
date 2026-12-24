@@ -366,7 +366,8 @@ function actie(id,event,fn){
        err.code==='auth/requires-recent-login'?'Meld af, log opnieuw in en open meteen Beheer.':
        err.code==='auth/too-many-requests'?'Te veel pogingen. Probeer later opnieuw.':
        'Dit is niet gelukt. Meld opnieuw aan of vraag hulp aan de school.');
-     window.scrollTo(0,0);
+     if(id==='controle' && !el('factor').hidden) el('code').focus();
+     else window.scrollTo(0,0);
    } finally {knop.disabled=false}
  });
 }
@@ -387,7 +388,8 @@ actie('account','submit',async e=>{
    const resolver=getMultiFactorResolver(auth,err);
    const hint=resolver.hints.find(h=>h.factorId==='totp');
    if(!hint) throw err;
-   toon('login',false);toon('factor');toon('uit');meld('Open je authenticator-app.');
+   toon('login',false);toon('factor');toon('uit');meld('');
+   el('code').focus();
    bevestig=async code=>{
      const {user}=await resolver.resolveSignIn(TOTP.assertionForSignIn(hint.uid,code));
      await start(user);
