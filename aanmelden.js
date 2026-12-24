@@ -321,6 +321,7 @@ function verbindMails(alle){
 }
 
 import {schoolcode,bewaakHerstel} from './schoolcode.mjs';
+import {terugNaarGratis,afmeldenGratis} from './zisa-koppeling.mjs';
 import {firebaseConfig,fase} from './config.js';
 import {controleerAccount} from './schoolcontrole.mjs';
 import {backUp} from './beheer-backup.js';
@@ -381,6 +382,7 @@ function actie(id,event,fn){
 let netGekoppeld=false;
 async function uit(){
  wisSleutel();
+ if(!netGekoppeld)await afmeldenGratis(auth);
  await signOut(auth);
  if(netGekoppeld)sessionStorage.setItem('schoolcodeUitleg','ja');
  location.reload();
@@ -543,6 +545,7 @@ async function aanmelding(user){
    if(nu.uid!==user.uid || !nu.actief || nu.rol!==p.rol) throw Error();
    if(rol?.rol!==nu.rol) tx.set(rolRef,{rol:nu.rol},{merge:true});
  });
+ if(terugNaarGratis())return;
  const terug=new URLSearchParams(location.search).get('naLogin');
  if(['huiswerkklas','huiswerkklas-gsm'].includes(terug)) el('verder').href+='?naLogin='+terug;
  if(!location.pathname.endsWith('/beheer.html') || !['directie','secretariaat','zorgcoordinator','beheerder'].includes(p.rol)){

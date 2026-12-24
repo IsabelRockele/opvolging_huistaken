@@ -1,0 +1,29 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Schooltools · Zisa’s Tools</title>
+<style>body{background:#f4f9f6;color:#184639;font:18px/1.5 system-ui}main{margin:12vh auto;padding:24px;max-width:520px;background:white;border-radius:20px}a{color:#075947}</style>
+<main><h1>Zisa’s Tools</h1><p id="status" role="status">Even je schooltoegang controleren…</p><a href="index.html">Terug naar Schooltools</a></main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth,signOut} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {firebaseConfig} from './config.js';
+import {schoolcode} from './schoolcode.mjs';
+import {onthoud,afmeldenGratis} from './zisa-koppeling.mjs';
+const a=getAuth(initializeApp(firebaseConfig));
+const stap=new URL(location.href).searchParams.get('stap');
+const status=document.querySelector('#status');
+try{
+ await a.authStateReady();
+ if(stap==='afmelden'){
+   await afmeldenGratis(a);await signOut(a);location.replace('aanmelden.html');
+ }else if(!/^[a-zA-Z0-9_-]{43}$/.test(stap||''))throw Error();
+ else if(!a.currentUser||!schoolcode((await a.currentUser.getIdTokenResult()).claims)){
+   onthoud(stap);location.replace('aanmelden.html');
+ }else{
+   const token=await a.currentUser.getIdToken(true);
+   const r=await fetch('https://delinde-zisa-gratis.rockele.workers.dev/start',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,vraag:stap}),signal:AbortSignal.timeout(20000)});
+   const {code}=await r.json();
+   if(!r.ok||!/^[a-zA-Z0-9_-]{43}$/.test(code||''))throw Error();
+   sessionStorage.setItem('zisaGestart','1');
+   location.replace('https://tools.jufzisa.be/school-start.html#'+code);
+ }
+}catch{status.textContent='Je schooltoegang kon niet worden bevestigd. Meld je opnieuw aan bij Schooltools en open de tegel Zisa’s Tools.'}
+</script></html>
