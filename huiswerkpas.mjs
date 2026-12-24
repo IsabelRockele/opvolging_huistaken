@@ -43,6 +43,12 @@ export async function maakPas(school,schoolDb,user,t){
   }
 }
 
+// Ook als een ander venster de pas pas na het hervatten doorgeeft.
+export async function volgPas(controle){
+  const {auth}=await eigenApp();
+  return onAuthStateChanged(auth,()=>{if(!document.hidden)controle()});
+}
+
 export async function leesPas(){
   if(!(navigator.userAgentData?.mobile??/Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent)))return null;
   const {auth,db}=await eigenApp(),u=auth.currentUser;

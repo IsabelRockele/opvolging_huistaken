@@ -56,6 +56,7 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
   </header>
   <form id="account"><div class="inhoud"><div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M7.5 10V7a4.5 4.5 0 019 0v3M12 14v3"/></svg></div>
 <h2>Aanmelden bij Schooltools</h2><p class="intro">Gebruik je klasmail of schooladres.</p>
+<button type="button" class="primair" id="openHuiswerkpas" hidden>Huiswerkklas openen zonder code</button>
 <div id="schoolmelding"></div>
 <label for="mail">E-mailadres</label><div class="veld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="m3 6 9 7 9-7"/></svg><input required type="email" id="mail" aria-label="E-mailadres" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
 <label for="wachtwoord">Wachtwoord</label><div class="veld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M7.5 10V7a4.5 4.5 0 019 0v3M12 14v3"/></svg><input required type="password" id="wachtwoord" aria-label="Wachtwoord" autocomplete="current-password" autocapitalize="none" spellcheck="false" autocorrect="off"><button type="button" class="oog" aria-label="Wachtwoord tonen" id="oog" aria-pressed="false" title="Wachtwoord tonen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
@@ -198,4 +199,4 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <label>Toegang tot en met<input type="date" id="einde"></label>
 <small>Gebruik voor een tijdelijke collega ‘Vervanging regelen’. Na het bewaren kun je de voorbeeldmail kopiëren.</small>
 <button>Toegang opslaan</button><button type="button" id="stop" hidden>Toegang intrekken</button>
-</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=gsm7b"></script></html>
+</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=gsm7c"></script></html>

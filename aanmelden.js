@@ -359,6 +359,20 @@ const terugDoel=new URLSearchParams(location.search).get('naLogin');
 const gsmToestel=navigator.userAgentData?.mobile??/Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent);
 const huiswerkGsm=fase==='school'&&location.pathname.endsWith('/aanmelden.html')&&
   (terugDoel==='huiswerkklas-gsm'||(terugDoel==='huiswerkklas'&&gsmToestel));
+// Een snelkoppeling kan ook op de algemene login uitkomen. Daar nooit automatisch
+// doorsturen: dezelfde pagina dient voor de beveiligde toegang tot Schooltools.
+const gsmKnop=fase==='school'&&gsmToestel&&!terugDoel&&location.pathname.endsWith('/aanmelden.html')
+  ?el('openHuiswerkpas'):null;
+async function toonGsmKnop(){
+  if(!gsmKnop)return;
+  gsmKnop.hidden=true;
+  if(document.hidden||auth.currentUser||loginBegonnen||sessionStorage.getItem('zisaTerug'))return;
+  try{
+    const {leesPas}=await import('./huiswerkpas.mjs?v=gsm7c');
+    const geldig=await leesPas();
+    gsmKnop.hidden=!geldig||document.hidden||!!auth.currentUser||loginBegonnen;
+  }catch{gsmKnop.hidden=true}
+}
 function openGsmLijst(){
   sessionStorage.removeItem('zisaTerug');
   location.replace('huiswerkklas.html?modus=gsm&naCode=1&v=gsm7b');
@@ -369,7 +383,7 @@ async function hervatHuiswerk(){
   if(!huiswerkGsm||!gsmToestel||loginBegonnen||controleBezig||auth.currentUser)return false;
   controleBezig=true;
   try{
-    const {leesPas}=await import('./huiswerkpas.mjs?v=gsm7b');
+    const {leesPas}=await import('./huiswerkpas.mjs?v=gsm7c');
     if(await leesPas()&&!loginBegonnen&&!auth.currentUser){
       openGsmLijst();return true;
     }
@@ -676,4 +690,12 @@ if(huiswerkGsm){
   document.querySelector('#account h2').textContent='Aanmelden bij Huiswerkklas';
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)hervatHuiswerk()});
 }
+if(gsmKnop){
+  gsmKnop.onclick=openGsmLijst;
+  document.addEventListener('visibilitychange',toonGsmKnop);
+}
 if(!await hervatHuiswerk())start(auth.currentUser).catch(()=>meld('Aanmelden mislukt. Meld af en probeer opnieuw.'));
+if(gsmToestel&&(huiswerkGsm||gsmKnop)&&!auth.currentUser){
+  import('./huiswerkpas.mjs?v=gsm7c').then(m=>m.volgPas(huiswerkGsm?hervatHuiswerk:toonGsmKnop))
+    .catch(()=>{if(gsmKnop)gsmKnop.hidden=true});
+}
