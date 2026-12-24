@@ -103,9 +103,18 @@ service cloud.firestore {
       }
     }
 
-    function schoolLogin() {
+    function schoolWachtwoord() {
       return request.auth != null && request.auth.token.firebase.get('sign_in_provider','') == 'password'
         && request.auth.token.get('email','') != '';
+    }
+    function tijdelijkHerstel() {
+      let vanaf = request.auth.token.get('schoolHerstelVanaf',0);
+      return vanaf is int && vanaf > 0 && request.auth.token.get('auth_time',0) >= vanaf
+        && request.time.toMillis() >= vanaf * 1000 && request.time.toMillis() < (vanaf + 3600) * 1000;
+    }
+    function schoolLogin() {
+      return schoolWachtwoord() && request.auth.token.get('email_verified',false)
+        && (request.auth.token.firebase.get('sign_in_second_factor','') == 'totp' || tijdelijkHerstel());
     }
     function basisPas() {
       return get(/databases/$(database)/documents/schooltoegang/$(inspectieEmail())).data;
@@ -152,7 +161,7 @@ service cloud.firestore {
         ));
     }
     match /schooltoegang/{mail} {
-      allow get: if (schoolLogin() && inspectieEmail() == mail
+      allow get: if (schoolWachtwoord() && inspectieEmail() == mail
         && (request.auth.token.get('email_verified',false) || resource.data.uid == request.auth.uid)) || magBeheren();
       allow list: if magBeheren();
       allow create: if magToewijzen(mail, request.resource.data) && request.resource.data.uid == '';

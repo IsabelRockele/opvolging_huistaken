@@ -201,7 +201,13 @@ Gebruik je onze schooltools voor het eerst?
 2. Open de bevestigingsmail van noreply@huiswerkapp-a311e.firebaseapp.com en bevestig je e-mailadres. Kijk ook bij ongewenste e-mail.
 3. Ga terug naar de aanmeldpagina en kies ‘Inloggen’.
 
-Vraagt het scherm om een authenticator te koppelen? Open Microsoft Authenticator op je gsm, tik op + en kies ‘Ander account’. Scan de QR-code op je computer en vul de zes cijfers van Schooltools / DeLinde in. Meld je daarna opnieuw aan met je wachtwoord en de actuele code. Heb je Schooltools al gekoppeld? Gebruik dan de bestaande code voor Schooltools.
+Heb je Schooltools al gekoppeld? Gebruik de code die nu bij Schooltools staat. Anders helpt het aanmeldscherm je stap voor stap.
+
+1. Zoek Microsoft Authenticator op je gsm. Het icoon is een blauw hangslot met een poppetje. Heb je de app nog niet? Installeer Microsoft Authenticator van Microsoft Corporation via Google Play of de App Store.
+2. Open de app. Tik rechtsboven op + en kies ‘Ander account (Google, Facebook, enzovoort)’.
+3. Klik op je laptop op ‘Mijn QR-code maken’. Scan de QR-code met de app. Typ de zes cijfers bij Schooltools / DeLinde op je laptop en klik op ‘Code bevestigen’.
+4. Klik na de bevestiging op ‘Afmelden’. Meld je opnieuw aan met je e-mailadres en wachtwoord.
+5. Wacht tot de zes cijfers in de app veranderen. Vul de nieuwe code in en klik op ‘Code bevestigen’. Nu ben je aangemeld.
 
 ${v.klas?(tijdelijk&&!p.los?'Kies op de startpagina ‘Naar vervanging '+v.klas+'’. ':'')+'Controleer of je '+v.klas+' ziet. Werk verder met de bestaande klaslijst.':'Je vindt de zorgtools op de startpagina.'} Klopt er iets niet? Antwoord gerust op deze mail. Deel je wachtwoord, QR-code of zescijferige code met niemand.
 
@@ -314,6 +320,7 @@ function verbindMails(alle){
  };
 }
 
+import {schoolcode,bewaakHerstel} from './schoolcode.mjs';
 import {firebaseConfig,fase} from './config.js';
 import {controleerAccount} from './schoolcontrole.mjs';
 import {backUp} from './beheer-backup.js';
@@ -358,7 +365,7 @@ function actie(id,event,fn){
    knop.disabled=true;
    try {await fn(e)}
    catch(err){
-     meld(err.code==='auth/invalid-verification-code'?'Controleer de actuele code.':
+     meld(['auth/invalid-verification-code','auth/invalid-totp-code','auth/invalid-totp-verification-code'].includes(err.code)?'Wacht op de volgende code in je app en probeer opnieuw.':
        err.code==='auth/invalid-credential'?'Controleer je e-mailadres en wachtwoord.':
        err.code==='auth/email-already-in-use'?'Je hebt al een account. Kies Inloggen.':
        err.code==='auth/weak-password'?'Kies een sterker wachtwoord.':
@@ -371,7 +378,13 @@ function actie(id,event,fn){
    } finally {knop.disabled=false}
  });
 }
-async function uit(){await signOut(auth);location.reload()}
+let netGekoppeld=false;
+async function uit(){
+ wisSleutel();
+ await signOut(auth);
+ if(netGekoppeld)sessionStorage.setItem('schoolcodeUitleg','ja');
+ location.reload();
+}
 actie('uit','click',uit);
 actie('herstel','click',async()=>{
  if(!el('mail').reportValidity())return;
@@ -388,7 +401,8 @@ actie('account','submit',async e=>{
    const resolver=getMultiFactorResolver(auth,err);
    const hint=resolver.hints.find(h=>h.factorId==='totp');
    if(!hint) throw err;
-   toon('login',false);toon('factor');toon('uit');meld('');
+   toon('login',false);toon('factor');toon('uit');
+   meld(netGekoppeld?'Wacht tot de zes cijfers in Microsoft Authenticator veranderen. Vul de nieuwe code in en klik op Code bevestigen.':'');
    el('code').focus();
    bevestig=async code=>{
      const {user}=await resolver.resolveSignIn(TOTP.assertionForSignIn(hint.uid,code));
@@ -400,7 +414,7 @@ actie('controle','submit',async()=>{
  const code=el('code').value;el('code').value='';await bevestig(code);
 });
 async function start(user){
- if(fase==='school' && location.pathname.endsWith('/beheer.html')){
+ if(fase==='school' && user && location.pathname.endsWith('/beheer.html') && schoolcode((await user.getIdTokenResult()).claims)){
    const {voorbeeldRol,toonVoorbeeld}=await import('./beheervoorbeeld.mjs');
    const rol=voorbeeldRol(user);
    if(rol){
@@ -445,8 +459,59 @@ async function start(user){
  }
  await aanmelding(user);
 }
+function wisSleutel(){
+ el('code').value='';el('sleutel').textContent='';
+ el('qr').removeAttribute('src');el('qr').hidden=true;
+ el('uitleg').querySelector('details').open=false;
+}
+window.addEventListener('pagehide',()=>{wisSleutel();bevestig=null});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+async function instellen(user,ref){
+ await user.reload();
+ const factor=multiFactor(user);
+ if(factor.enrolledFactors.length){
+   meld('Je authenticator is al gekoppeld. Meld af en opnieuw aan om je code in te vullen.');
+   return;
+ }
+ meld('Beveilig je schoolaccount. Je hoeft dit maar een keer in te stellen.');
+ toon('factor');toon('uitleg');toon('controle',false);toon('maakCode');
+ el('maakCode').onclick=async()=>{
+   const knop=el('maakCode');
+   knop.disabled=true;
+   try{
+     const geheim=await TOTP.generateSecret(await factor.getSession());
+     if(auth.currentUser!==user)return;
+     el('sleutel').textContent=geheim.secretKey;
+     if(typeof window.qrcode==='function'){
+       const qr=window.qrcode(0,'M');
+       qr.addData(geheim.generateQrCodeUrl('DeLinde','Schooltools'));
+       qr.make();el('qr').src=qr.createDataURL(6,24);toon('qr');
+     }else el('uitleg').querySelector('details').open=true;
+     toon('maakCode',false);toon('scanblok');toon('controle');
+     meld('Scan de QR-code of voer de sleutel handmatig in.');
+     el('scanblok').scrollIntoView({block:'start'});
+     bevestig=async code=>{
+       const p=(await getDocFromServer(ref)).data();
+       if(auth.currentUser!==user||!kies(p,null)||(p.uid&&p.uid!==user.uid)||factor.enrolledFactors.length)throw Error();
+       await factor.enroll(TOTP.assertionForEnrollment(geheim,code),'Schooltools De Linde');
+       wisSleutel();bevestig=null;toon('factor',false);
+       netGekoppeld=true;
+       meld('Je authenticator is gekoppeld!');
+       toon('laatsteStap');
+       el('uit').textContent='Afmelden';
+       el('uit').focus();
+     };
+   }catch{
+     wisSleutel();meld('De koppeling kon niet starten. Meld af en opnieuw aan of vraag de hoofdbeheerder om hulp.');
+   }finally{knop.disabled=false}
+ };
+}
 async function aanmelding(user){
- if(!user){toon('login');meld('');return}
+ if(!user){
+   netGekoppeld=sessionStorage.getItem('schoolcodeUitleg')==='ja';
+   sessionStorage.removeItem('schoolcodeUitleg');
+   toon('login');meld(netGekoppeld?'Meld je opnieuw aan met je e-mailadres en wachtwoord. Hou je gsm bij de hand.':'');return;
+ }
  toon('login',false);toon('factor',false);toon('uit');
  const token=await user.getIdTokenResult();
  if(token.claims.firebase?.sign_in_provider!=='password'){meld('Meld je aan met je schooladres en wachtwoord.');return}
@@ -454,7 +519,7 @@ async function aanmelding(user){
  let p;
  try{p=(await getDocFromServer(ref)).data()}
  catch(e){if(user.emailVerified||e.code!=='permission-denied')throw e}
- if(!user.emailVerified && p?.uid!==user.uid){
+ if(!user.emailVerified && (!p || (kies(p,null)&&(!p.uid||p.uid===user.uid)))){
    await sendEmailVerification(user);
    await signOut(auth);
    meld('Bevestig je e-mailadres via de mail. Kijk ook bij ongewenste mail. Meld daarna opnieuw aan.'+(fase==='proef'?' Open vervolgens Beheer.':''));
@@ -463,6 +528,10 @@ async function aanmelding(user){
 
  if(!kies(p,null) || (p.uid && p.uid!==user.uid) || (p.tot && p.tot.toMillis()<=Date.now())){
    meld('Er is geen actieve toegang voor dit account. Contacteer de school.');return;
+ }
+ const stap=schoolcode(token.claims);
+ if(!stap || (stap==='herstel' && new URLSearchParams(location.search).has('koppelen'))){
+   await instellen(user,ref);return;
  }
  if(!p.uid) await runTransaction(db,async tx=>{
    const nu=(await tx.get(ref)).data();
@@ -479,18 +548,9 @@ async function aanmelding(user){
  if(!location.pathname.endsWith('/beheer.html') || !['directie','secretariaat','zorgcoordinator','beheerder'].includes(p.rol)){
    location.replace(el('verder').href);return;
  }
- meld('Aangemeld als '+mail);toon('verder');
+ bewaakHerstel(token.claims);meld('Aangemeld als '+mail);toon('verder');
  await beheer(p.rol);
- if(p.rol==='beheerder' && user.emailVerified && mail==='isabel.rockele@bsdelinde.net' && auth.currentUser===user){
-   const {koppelProef}=await import('./beheer-proef.mjs?v=1');
-   koppelProef({auth,user,multiFactor,TOTP,controleerAccount,signOut,async toegelaten(){
-     const huidig=(await getDocFromServer(ref)).data();
-     const rol=(await getDocFromServer(rolRef)).data()?.rol;
-     return auth.currentUser===user && user.emailVerified && user.email?.toLowerCase()===mail &&
-       huidig?.actief && huidig.uid===user.uid && huidig.rol==='beheerder' && rol==='beheerder' &&
-       (!huidig.tot || huidig.tot.toMillis()>Date.now());
-   }});
- }
+ if(p.rol==='beheerder')toon('herstelUitleg');
 }
 
 async function beheer(rol,simulatie=false){

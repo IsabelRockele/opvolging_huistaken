@@ -48,7 +48,9 @@ onAuthStateChanged(auth, async (user) => {
   if (isIndex) {
     try {
       const t = (await user.getIdTokenResult()).claims;
-      if (t.firebase?.sign_in_provider !== 'password') throw Error();
+      const {schoolcode,bewaakHerstel}=await import('./schoolcode.mjs');
+      if (!schoolcode(t)) throw Error();
+      bewaakHerstel(t);
       const p = (await import('./bewaking.mjs')).portaal((await getDoc(doc(db,'schooltoegang', user.email.toLowerCase()))).data(),user);
       if (!p?.actief || p.uid !== user.uid || (p.tot && p.tot.toMillis() <= Date.now())) throw Error();
       window.vervangKlas = p.bron ? p.klas : '';

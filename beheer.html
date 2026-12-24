@@ -40,7 +40,7 @@ body main{max-width:920px;margin:2vh auto}
 @media(max-width:550px){body main{padding:12px}main section{padding:15px}#keuzes nav button{padding:11px}#keuzes nav button small{font-size:14px}}
 nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}nav button{margin:0}section{overflow-wrap:anywhere}#lopende button{width:auto;display:inline-block;margin-right:8px}#lopende button+button{background:#942f37}summary{cursor:pointer}#melding{color:#942f37}
 </style>
-<link rel="stylesheet" href="schooltools-linde.css?v=1">
+<link rel="stylesheet" href="schooltools-linde.css?v=schoolcode2">
 <link rel="stylesheet" href="beheer-linde.css?v=2">
 <body class="schoolbeheerder">
 <header class="linde-kop"><img src="afbeeldingen/schoollogo.png" alt=""><div><strong>GO! Basisschool De Linde</strong><div>Schooltools De Linde</div></div><a href="index.html">← Terug naar mijn schooltools</a></header>
@@ -66,43 +66,48 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <footer><details><summary><span>Nieuw op onze school?</span> <u>Eerste keer aanmelden</u></summary><p>Heeft de school je e-mailadres toegevoegd? Vul het hierboven in, kies een wachtwoord van minstens 6 tekens en klik hieronder op ‘Eerste keer registreren’.</p>
 <button type="submit" id="registreren" value="nieuw">Eerste keer registreren</button></details></footer></form>
 </section>
+<section id="laatsteStap" hidden>
+<h2>5. Meld je nog een keer aan</h2>
+<ol><li>Klik hieronder op <strong>Afmelden</strong>.</li>
+<li>Meld je opnieuw aan met je e-mailadres en wachtwoord.</li>
+<li>Wacht tot de zes cijfers bij Schooltools in Microsoft Authenticator veranderen.</li>
+<li>Typ de <strong>nieuwe code</strong> en klik op <strong>Code bevestigen</strong>. Nu ben je aangemeld.</li></ol>
+<small>De link in de beveiligingsmail maakt de koppeling ongedaan. Heb je zelf de app gekoppeld? Laat die link dan staan.</small>
+</section>
 <section id="factor" hidden><h2>Tweestapsverificatie</h2>
 <div id="uitleg" hidden>
-<p>Open Microsoft Authenticator op je gsm. Tik op <strong>+ → Ander account (Google, Facebook, enz.)</strong>. Laat je bestaande werk- of schoolaccount staan.</p>
-<p>Scan de QR-code vanuit de app. Zoek de nieuwe vermelding <strong>Schooltools / DeLinde</strong> en vul hieronder de zes cijfers in.</p>
-<img id="qr" hidden alt="Persoonlijke QR-code voor je authenticator" style="max-width:100%;display:block;margin:auto">
-<details><summary style="cursor:pointer;color:#006961;font-weight:700;padding:12px 0">QR-code niet ondersteund? Voer de sleutel handmatig in</summary>
-<ol><li>Kies in Authenticator bij ‘Ander account’ voor handmatig invoeren.</li>
-<li>Vul als accountnaam <strong>Schooltools DeLinde</strong> in. Typ de geheime sleutel hieronder over in het veld voor de sleutel. Kies een tijdgebonden code als de app erom vraagt.</li>
-<li>Sla op en vul de zes cijfers uit de app op deze pagina in. Laat deze pagina open tot je de code hebt bevestigd.</li></ol>
-<strong>Geheime sleutel</strong><br><code style="font-size:19px;letter-spacing:1px" id="sleutel"></code></details>
-<small>Hou de QR-code en sleutel privé. Maak geen schermafbeelding.</small></div>
-<form id="controle"><label>Code uit je authenticator-app<input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><button>Code bevestigen</button></form></section>
+<p>Open Schooltools bij voorkeur op je laptop en neem je gsm erbij.</p>
+<div class="appkeuze">
+<img src="afbeeldingen/microsoft-authenticator.png" width="72" height="72" alt="Blauw hangslot met een poppetje">
+<div><strong>1. Zoek Microsoft Authenticator op je gsm</strong>
+<p>Zie je dit blauwe icoon al? Open de app. Anders installeer je eerst <b>Microsoft Authenticator</b> van Microsoft Corporation via de winkel op je gsm.</p>
+<a href="https://play.google.com/store/apps/details?id=com.azure.authenticator&amp;hl=nl" target="_blank" rel="noopener noreferrer">Android · Google Play</a>
+<a href="https://apps.apple.com/be/app/microsoft-authenticator/id983156458" target="_blank" rel="noopener noreferrer">iPhone · App Store</a></div>
+</div>
+<h3>2. Voeg Schooltools toe</h3>
+<p>Tik in de app rechtsboven op <strong>+</strong>. Kies <strong>Ander account (Google, Facebook, enzovoort)</strong>. Laat de accounts die er al staan gewoon staan.</p>
+<h3>3. Scan je QR-code</h3>
+<p>Klik hieronder op <strong>Mijn QR-code maken</strong>. Richt de camera vanuit de app op de QR-code op je laptop. Vraagt de app toegang tot de camera? Tik op <strong>Toestaan</strong>.</p>
+<button id="maakCode" type="button" hidden>Mijn QR-code maken</button>
+<div id="scanblok" hidden>
+<img id="qr" hidden alt="Persoonlijke QR-code voor je authenticator">
+<details><summary>Alleen je gsm bij de hand of lukt scannen niet?</summary>
+<ol><li>Kies bij <strong>Ander account</strong> voor handmatig invoeren.</li>
+<li>Typ als accountnaam <strong>Schooltools DeLinde</strong>. Neem de geheime sleutel hieronder over. Kies een tijdgebonden code als de app erom vraagt.</li>
+<li>Sla op en ga terug naar dit scherm.</li></ol>
+<strong>Geheime sleutel</strong><br><code id="sleutel"></code></details>
+<small>Hou je QR-code, sleutel en cijfers voor jezelf. Maak geen schermafbeelding.</small>
+<h3>4. Bevestig de eerste code</h3>
+<p>Zoek <strong>Schooltools / DeLinde</strong> in de app. Typ de zes cijfers hieronder en klik op <strong>Code bevestigen</strong>.</p>
+</div></div>
+<form id="controle"><label>Code uit je authenticator-app<input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><button>Code bevestigen</button></form><details><summary>Geen code of gsm?</summary><p>Vraag de hoofdbeheerder persoonlijk om hulp. Deel nooit je wachtwoord, QR-code of cijfers. Ben je zelf hoofdbeheerder? Gebruik op de beheercomputer Schoolcode herstellen.</p></details></section>
 <a href="index.html" id="verder" hidden>Naar mijn schooltools</a>
 <section id="keuzes" tabindex="-1" hidden>
 <div id="naOpslag" hidden><p id="opslagtekst" role="status"></p><button id="naOpslagMail" type="button" hidden>Voorbeeldmail openen</button></div>
 <div class="beheer-titel"><h1>Beheer</h1><p id="beheerjaar"></p></div>
-<button id="proefknop" type="button" hidden>Tweestapsverificatie testen</button>
-<dialog id="proefvenster" aria-labelledby="proeftitel">
-  <h2 id="proeftitel">Tweestapsverificatie testen</h2>
-  <p id="proefstatus" role="status"></p>
-  <div id="proefstart" hidden>
-    <p>Na het koppelen heb je je gsm nodig bij elke nieuwe aanmelding met dit account, ook op het losse Bibi Contractbord. Andere accounts blijven ongewijzigd.</p>
-    <button id="proefqr" type="button">Nieuwe QR-code maken</button>
-  </div>
-  <form id="proefform" hidden>
-    <p>Open Microsoft Authenticator en kies <strong>+ → Ander account</strong>. Scan deze QR-code. Gebruik de nieuwe vermelding <strong>Schooltools / DeLindeProef</strong>.</p>
-    <img id="proefbeeld" alt="Persoonlijke QR-code voor Microsoft Authenticator" hidden>
-    <details><summary>Lukt het scannen niet?</summary>
-      <p>Voer bij Ander account de volgende sleutel handmatig in. Kies een tijdgebonden code. Deel de sleutel met niemand.</p>
-      <code id="proefsleutel"></code>
-    </details>
-    <label>Nieuwe zescijferige code<input id="proefcode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label>
-    <button id="proefbewaar">Authenticator koppelen</button>
-  </form>
-  <button type="button" id="proeflogin" hidden>Afmelden en opnieuw inloggen</button>
-  <button type="button" id="proefsluit" class="secondary">Sluiten</button>
-</dialog>
+<details id="herstelUitleg" hidden><summary>Hulp bij een verloren gsm of een geblokkeerde authenticator</summary>
+<p>Controleer persoonlijk wie hulp vraagt. Vraag geen wachtwoorden of codes. Open op de beheercomputer in de map tools het bestand <strong>Schoolcode herstellen.cmd</strong>. Kies eerst 1 om de koppeling te controleren. Kies alleen bij nood 2 om de koppeling te verwijderen en een uur toegang met het wachtwoord te geven. Dit kan ook voor je eigen schoolaccount.</p>
+<p>Laat de collega opnieuw aanmelden en bovenaan <strong>Authenticator nu koppelen</strong> kiezen. De rol, klas en einddatum blijven gelden.</p></details>
 <div class="snelpost"><h2>Voorbeeldmails <span>Kies een mail om de tekst te bekijken en te kopiëren.</span></h2>
 <nav aria-label="Voorbeeldmails">
 <button data-mail="vast"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg>Nieuwe collega<b aria-hidden="true">›</b></button>
@@ -217,4 +222,4 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <label>Toegang tot en met<input type="date" id="einde"></label>
 <small>Gebruik voor een tijdelijke collega ‘Vervanging regelen’. Na het bewaren kun je de voorbeeldmail kopiëren.</small>
 <button>Toegang opslaan</button><button type="button" id="stop" hidden>Toegang intrekken</button>
-</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=proef3"></script></html>
+</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=schoolcode2"></script></html>
