@@ -444,12 +444,14 @@ actie('account','submit',async e=>{
    const hint=resolver.hints.find(h=>h.factorId==='totp');
    if(!hint) throw err;
    toon('login',false);toon('factor');toon('uit');
-   meld(netGekoppeld?'Wacht tot de zes cijfers in Microsoft Authenticator veranderen. Vul de nieuwe code in. Na het zesde cijfer wordt de code automatisch gecontroleerd.':'');
+   meld(netGekoppeld?'Wacht tot de zes cijfers in Microsoft Authenticator veranderen. Vul de nieuwe code in.':'');
+   toon('koppelCode',false);toon('autoCode');
    bevestig=async code=>{
      const {user}=await resolver.resolveSignIn(TOTP.assertionForSignIn(hint.uid,code));
      await start(user,true);
    };
    const veld=el('code');
+   veld.setAttribute('aria-describedby','autoCode');
    veld.oninput=()=>{
      if(!veld.disabled && /^[0-9]{6}$/.test(veld.value)){
        veld.form.requestSubmit(veld.form.querySelector('button'));
@@ -527,6 +529,8 @@ window.addEventListener('pagehide',()=>{wisSleutel();bevestig=null});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 async function instellen(user,ref){
  el('code').oninput=null;
+ el('code').removeAttribute('aria-describedby');
+ toon('autoCode',false);toon('koppelCode');
  await user.reload();
  const factor=multiFactor(user);
  if(factor.enrolledFactors.length){

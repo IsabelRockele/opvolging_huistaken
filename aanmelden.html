@@ -98,7 +98,7 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <h3>4. Bevestig de eerste code</h3>
 <p>Zoek <strong>Schooltools / DeLinde</strong> in de app. Typ de zes cijfers hieronder en klik op <strong>Code bevestigen</strong>.</p>
 </div></div>
-<form id="controle"><label>Code uit je authenticator-app<input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><button>Code bevestigen</button></form><details><summary>Geen code of gsm?</summary><p>Vraag de hoofdbeheerder persoonlijk om hulp. Deel nooit je wachtwoord, QR-code of cijfers. Ben je zelf hoofdbeheerder? Gebruik op de beheercomputer Schoolcode herstellen.</p></details></section>
+<form id="controle"><label>Code uit je authenticator-app<input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><small id="autoCode" hidden>Na het zesde cijfer word je automatisch aangemeld.</small><button id="koppelCode">Code bevestigen</button></form><details><summary>Geen code of gsm?</summary><p>Vraag de hoofdbeheerder persoonlijk om hulp. Deel nooit je wachtwoord, QR-code of cijfers. Ben je zelf hoofdbeheerder? Gebruik op de beheercomputer Schoolcode herstellen.</p></details></section>
 <a href="index.html" id="verder" hidden>Naar mijn schooltools</a>
 <section id="keuzes" hidden>
 <div id="naOpslag" hidden><p id="opslagtekst" role="status"></p><button id="naOpslagMail" type="button" hidden>Voorbeeldmail openen</button></div>
@@ -199,4 +199,4 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <label>Toegang tot en met<input type="date" id="einde"></label>
 <small>Gebruik voor een tijdelijke collega ‘Vervanging regelen’. Na het bewaren kun je de voorbeeldmail kopiëren.</small>
 <button>Toegang opslaan</button><button type="button" id="stop" hidden>Toegang intrekken</button>
-</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=autocode1"></script></html>
+</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=autocode2"></script></html>
