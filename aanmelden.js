@@ -207,7 +207,7 @@ Heb je Schooltools al gekoppeld? Gebruik de code die nu bij Schooltools staat. A
 2. Open de app. Tik rechtsboven op + en kies ‘Ander account (Google, Facebook, enzovoort)’.
 3. Klik op je laptop op ‘Mijn QR-code maken’. Scan de QR-code met de app. Typ de zes cijfers bij Schooltools / DeLinde op je laptop en klik op ‘Code bevestigen’.
 4. Klik na de bevestiging op ‘Afmelden’. Meld je opnieuw aan met je e-mailadres en wachtwoord.
-5. Wacht tot de zes cijfers in de app veranderen. Vul de nieuwe code in en klik op ‘Code bevestigen’. Nu ben je aangemeld.
+5. Wacht tot de zes cijfers in de app veranderen. Vul de nieuwe code in. Na het zesde cijfer wordt de code automatisch gecontroleerd.
 
 ${v.klas?(tijdelijk&&!p.los?'Kies op de startpagina ‘Naar vervanging '+v.klas+'’. ':'')+'Controleer of je '+v.klas+' ziet. Werk verder met de bestaande klaslijst.':'Je vindt de zorgtools op de startpagina.'} Klopt er iets niet? Antwoord gerust op deze mail. Deel je wachtwoord, QR-code of zescijferige code met niemand.
 
@@ -444,16 +444,26 @@ actie('account','submit',async e=>{
    const hint=resolver.hints.find(h=>h.factorId==='totp');
    if(!hint) throw err;
    toon('login',false);toon('factor');toon('uit');
-   meld(netGekoppeld?'Wacht tot de zes cijfers in Microsoft Authenticator veranderen. Vul de nieuwe code in en klik op Code bevestigen.':'');
-   el('code').focus();
+   meld(netGekoppeld?'Wacht tot de zes cijfers in Microsoft Authenticator veranderen. Vul de nieuwe code in. Na het zesde cijfer wordt de code automatisch gecontroleerd.':'');
    bevestig=async code=>{
      const {user}=await resolver.resolveSignIn(TOTP.assertionForSignIn(hint.uid,code));
      await start(user,true);
    };
+   const veld=el('code');
+   veld.oninput=()=>{
+     if(!veld.disabled && /^[0-9]{6}$/.test(veld.value)){
+       veld.form.requestSubmit(veld.form.querySelector('button'));
+     }
+   };
+   veld.focus();
  } finally {el('wachtwoord').value=''}
 });
 actie('controle','submit',async()=>{
- const code=el('code').value;el('code').value='';await bevestig(code);
+ const veld=el('code'),code=veld.value;
+ if(veld.disabled || !/^[0-9]{6}$/.test(code))return;
+ veld.disabled=true;
+ veld.value='';
+ try{await bevestig(code)}finally{veld.disabled=false}
 });
 async function start(user,verseCode=false){
  if(fase==='school'&&proefAccount(user)){
@@ -508,6 +518,7 @@ async function start(user,verseCode=false){
  await aanmelding(user,verseCode);
 }
 function wisSleutel(){
+ el('code').oninput=null;
  el('code').value='';el('sleutel').textContent='';
  el('qr').removeAttribute('src');el('qr').hidden=true;
  el('uitleg').querySelector('details').open=false;
@@ -515,6 +526,7 @@ function wisSleutel(){
 window.addEventListener('pagehide',()=>{wisSleutel();bevestig=null});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 async function instellen(user,ref){
+ el('code').oninput=null;
  await user.reload();
  const factor=multiFactor(user);
  if(factor.enrolledFactors.length){
