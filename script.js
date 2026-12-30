@@ -15,6 +15,7 @@ const app = initializeApp(firebaseConfig);
 import { initAccountbeheer } from './accountbeheer-info.js?v=20260904-1';
 import { initKlassenBackup } from './klassen-backup.js?v=20260904-1';
 import {verbindTegel,bewaakDag} from './zisa-dag.mjs';
+import {verbindVerkoop} from './verkoop-tab.mjs';
 const auth = getAuth(app);
 const db = getFirestore(app);
 export { db };
@@ -443,8 +444,10 @@ function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestelling
   toonNieuwjaarsHerinnering(schoolbeheerKnop, !isSecretariaat && (isSchoolBreed || heeftKlasbeheer));
   if (bestellingenKnop) bestellingenKnop.style.display = (isSecretariaat || heeftKlasbeheer || rolNaam === 'directie') ? '' : 'none';
   const schoolverkoopKnop = document.getElementById('schoolverkoopKeuzeKnop');
-  const magSchoolverkoop = ['beheerder', 'directie', 'secretariaat'].includes(rolNaam);
+  // De tegel volgt de rolweergave. Schoolverkoop controleert zelf de drie toegelaten accounts.
+  const magSchoolverkoop = ['beheerder', 'secretariaat', 'zorgcoordinator'].includes(rolNaam);
   if (schoolverkoopKnop) schoolverkoopKnop.style.display = magSchoolverkoop ? '' : 'none';
+  if (schoolverkoopKnop && magSchoolverkoop) verbindVerkoop(schoolverkoopKnop,auth);
   const publiekeAgendaLinks = document.getElementById('publiekeAgendaLinks');
   if (publiekeAgendaLinks) publiekeAgendaLinks.style.display = 'none';
   const hulpbalk = document.getElementById('portaalHulpbalk');
