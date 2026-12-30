@@ -18,6 +18,7 @@ export function terugNaarGratis(){
  return true;
 }
 export async function afmeldenGratis(auth){
+ sessionStorage.removeItem('zisaSchooldag');
  sessionStorage.removeItem(sleutel);
  if(auth.currentUser?.email&&(navigator.userAgentData?.mobile??/Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent))){
    try{await (await import('./huiswerkpas.mjs?v=gsm7team1')).vergeetPas()}catch{alert('Controleer de afmelding ook in Huiswerkklas.')}

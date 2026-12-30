@@ -11,6 +11,19 @@ const a=getAuth(initializeApp(firebaseConfig));
 const stap=new URL(location.href).searchParams.get('stap');
 const status=document.querySelector('#status');
 try{
+ const tegel=location.hash.match(/^#tegel\.([a-f0-9-]{36})$/);
+ if(tegel&&/^[a-zA-Z0-9_-]{43}$/.test(stap||'')){
+   history.replaceState(null,'','zisa-start.html');
+   const kanaal=new BroadcastChannel('zisa-tegel-'+tegel[1]);
+   const code=await new Promise((ok,nee)=>{
+     const timer=setTimeout(nee,30000);
+     kanaal.onmessage=({data})=>{clearTimeout(timer);kanaal.close();ok(data?.code)};
+     kanaal.postMessage({vraag:stap});
+   });
+   if(!/^[a-zA-Z0-9_-]{43}$/.test(code||''))throw Error();
+   location.replace('https://tools.jufzisa.be/school-start.html#'+code+'.'+stap);
+   await new Promise(()=>{});
+ }
  await a.authStateReady();
  if(stap==='afmelden'){
    await afmeldenGratis(a);await signOut(a);location.replace('aanmelden.html');

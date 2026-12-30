@@ -14,6 +14,7 @@ import {afmeldenGratis,gratisActief,oefening as lokaleBrug} from './zisa-koppeli
 const app = initializeApp(firebaseConfig);
 import { initAccountbeheer } from './accountbeheer-info.js?v=20260904-1';
 import { initKlassenBackup } from './klassen-backup.js?v=20260904-1';
+import {verbindTegel,bewaakDag} from './zisa-dag.mjs';
 const auth = getAuth(app);
 const db = getFirestore(app);
 export { db };
@@ -409,6 +410,7 @@ function pasKnoppenToe(huistakenKnop, overgangKnop, schoolbeheerKnop, bestelling
     zisaSpelgeneratorKnop.style.display = gratisActief || !isSecretariaat ? '' : 'none';
     if (gratisActief) {
       zisaSpelgeneratorKnop.href = lokaleBrug ? 'http://localhost:18655/start' : 'https://tools.jufzisa.be/school-start.html#start';
+      if(!lokaleBrug){verbindTegel(zisaSpelgeneratorKnop,auth);bewaakDag(auth)}
       zisaSpelgeneratorKnop.querySelector('.portaal-desc').textContent = 'Maak werkbladen, puzzels en leerspellen. Je bent al aangemeld via Schooltools.';
     }
   }
