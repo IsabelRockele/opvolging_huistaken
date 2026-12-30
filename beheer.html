@@ -41,7 +41,7 @@ body main{max-width:920px;margin:2vh auto}
 nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}nav button{margin:0}section{overflow-wrap:anywhere}#lopende button{width:auto;display:inline-block;margin-right:8px}#lopende button+button{background:#942f37}summary{cursor:pointer}#melding{color:#942f37}
 </style>
 <link rel="stylesheet" href="schooltools-linde.css?v=schoolcode2">
-<link rel="stylesheet" href="beheer-linde.css?v=2">
+<link rel="stylesheet" href="beheer-linde.css?v=codeoverzicht1">
 <body class="schoolbeheerder">
 <header class="linde-kop"><img src="afbeeldingen/schoollogo.png" alt=""><div><strong>GO! Basisschool De Linde</strong><div>Schooltools De Linde</div></div><a href="index.html">← Terug naar mijn schooltools</a></header>
 <main><small>OPVOLGING HUISTAKEN</small><h1>Beheer</h1>
@@ -213,6 +213,16 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <section id="beheer" class="taak" hidden>
 <a class="terug" href="#keuzes">← Terug naar Beheer</a>
 <h2>Personeel en rollen</h2><p>Kies een bestaande collega of voeg een vaste collega toe. Gebruik bij tijdelijke afwezigheid <strong>Vervanging regelen</strong>. Laat de vaste klasleerkracht gekoppeld.</p>
+<details id="codeoverzicht" hidden>
+  <summary>Tweestapsverificatie van het personeel</summary>
+  <small>Alleen jij ziet dit overzicht. Het toont wie een authenticator gekoppeld heeft. Je ziet hier niet wie op dit moment ingelogd is.</small>
+  <p id="codestand" role="status"></p>
+  <div class="codeacties">
+    <button id="codefilter" type="button" class="secondary" aria-pressed="false" hidden>Alleen wie nog moet koppelen</button>
+    <button id="codeververs" type="button">Opnieuw controleren</button>
+  </div>
+  <ul id="coderijen" aria-label="Personeel en authenticator"></ul>
+</details>
 <label>Bestaande toegang<select id="lijst"></select></label>
 <form id="wijzig">
 <label>Persoonlijk e-mailadres<input required type="email" id="adres"></label>
@@ -223,4 +233,4 @@ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8p
 <label>Toegang tot en met<input type="date" id="einde"></label>
 <small>Gebruik voor een tijdelijke collega ‘Vervanging regelen’. Na het bewaren kun je de voorbeeldmail kopiëren.</small>
 <button>Toegang opslaan</button><button type="button" id="stop" hidden>Toegang intrekken</button>
-</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=autocode2"></script></html>
+</form></section><button id="uit" class="secondary" hidden>Afmelden</button></main><script src="vendor/qrcode-1.4.4.js"></script><script type="module" src="aanmelden.js?v=codeoverzicht1"></script></html>

@@ -158,3 +158,16 @@ body .linde-kop a:hover {background:#21493e}
 #proefvenster details {padding:8px 0 14px;color:#205947}
 #proefsleutel {overflow-wrap:anywhere;user-select:all}
 #proefcode {margin:6px 0;letter-spacing:.3em;text-align:center;font-size:21px}
+#codeoverzicht {margin:16px 0 22px;padding:14px 18px;background:#f2f8f5;border:1px solid #cde2d8;border-radius:14px}
+#codeoverzicht[hidden],#codeoverzicht [hidden] {display:none!important}
+#codeoverzicht summary {cursor:pointer;font-size:17px}
+#codeoverzicht small {margin-top:10px}
+#codestand {font-weight:600;margin:12px 0 0}
+#codeoverzicht .codeacties,#coderijen li {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 14px}
+#codeoverzicht #codefilter[aria-pressed=true] {background:#205947;color:white}
+#coderijen {list-style:none;padding:0;margin:6px 0 0}
+#coderijen li {border-top:1px solid #d5e6dd;padding:10px 0;overflow-wrap:anywhere;font-size:15px}
+#coderijen strong {font-size:14px;padding:4px 11px;border-radius:12px;background:#e4eaee;color:#394b56}
+#coderijen [data-status=gekoppeld] {background:#d6efdf;color:#165239}
+#coderijen [data-status=open] {background:#ffedc4;color:#744600}
+#coderijen [data-status=herstel] {background:#dcecff;color:#1f4776}

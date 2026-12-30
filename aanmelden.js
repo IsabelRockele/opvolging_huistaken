@@ -626,6 +626,10 @@ async function aanmelding(user,verseCode=false){
  }
  bewaakHerstel(token.claims);meld('Aangemeld als '+mail);toon('verder');
  await beheer(p.rol);
+ if(p.rol==='beheerder'&&proefAccount(token.claims)&&stap==='code'){
+   import('./codeoverzicht.mjs').then(m=>m.koppelOverzicht(auth,user,p.rol,token.claims))
+     .catch(()=>{el('codeoverzicht').hidden=true});
+ }
  if(p.rol==='beheerder'&&proefAccount(token.claims)){
    (await import('./toestelproef.mjs?v=gsm7team1')).bewaakProef(auth,db,user,token.claims);
  }
